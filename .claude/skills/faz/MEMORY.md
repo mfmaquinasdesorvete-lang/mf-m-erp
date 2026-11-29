@@ -38,7 +38,8 @@ Atualizado em 28/10/2026.
 - 26/11 08:41: conferência silenciosa, nada mudou.
 - 27/11 08:41: conferência silenciosa, nada mudou.
 - 28/11 08:41: conferência silenciosa, nada mudou.
-  Próximo: 29/11 08:40 (silencioso).
+- 29/11 08:41: conferência silenciosa, nada mudou. Amanhã (segunda 30/11) vai o lembrete semanal.
+  Próximo: 30/11 08:40 (lembrete semanal).
 Primeira lista montada e mandada em 27/10 (`lista.md`, 9 tarefas de painel). Cobrança diária de manhã com send_later
 (08:40 de Brasília); a cada disparo, conferir, avisar e agendar o dia seguinte.
 
