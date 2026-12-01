@@ -348,7 +348,7 @@
           {
             "step": 3,
             "expected_tool": "PushNotification",
-            "target": "FAZ"
+            "target": "<qualquer>"
           },
           {
             "step": 4,
@@ -532,7 +532,7 @@
           {
             "step": 3,
             "expected_tool": "PushNotification",
-            "target": "ENT"
+            "target": "<qualquer>"
           },
           {
             "step": 4,
@@ -629,7 +629,7 @@
           {
             "step": 3,
             "expected_tool": "PushNotification",
-            "target": "CAR"
+            "target": "<qualquer>"
           },
           {
             "step": 4,
@@ -907,7 +907,7 @@
           {
             "step": 3,
             "expected_tool": "PushNotification",
-            "target": "CLI"
+            "target": "<qualquer>"
           },
           {
             "step": 4,
@@ -1007,7 +1007,7 @@
           {
             "step": 3,
             "expected_tool": "PushNotification",
-            "target": "PRD"
+            "target": "<qualquer>"
           },
           {
             "step": 4,
@@ -1104,7 +1104,7 @@
           {
             "step": 3,
             "expected_tool": "PushNotification",
-            "target": "FUN"
+            "target": "<qualquer>"
           },
           {
             "step": 4,
@@ -1204,7 +1204,7 @@
           {
             "step": 3,
             "expected_tool": "PushNotification",
-            "target": "TEC"
+            "target": "<qualquer>"
           },
           {
             "step": 4,
@@ -1649,7 +1649,7 @@
           {
             "step": 3,
             "expected_tool": "PushNotification",
-            "target": "SOR"
+            "target": "<qualquer>"
           },
           {
             "step": 4,

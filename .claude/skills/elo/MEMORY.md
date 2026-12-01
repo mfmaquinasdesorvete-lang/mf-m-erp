@@ -16,7 +16,11 @@ antes de dizer "publicado". O trabalho grande em curso é deixar o ERP menos dep
   nível 1 por conferências fixas + IA juíza, o 2 pela ferramenta escolhida e o 3 pela trajetória, e junta em pass^3).
   Teste em `src/lib/__tests__/testesAgentes.test.ts`. Quem roda os chats: `scripts/agentes/rodar-testes.ts` (Claude API,
   CLAUDE.md + skill do chat, ferramentas simuladas, juíza no nível 1; `--seco` mostra o plano e o custo). Precisa da
-  chave ANTHROPIC_API_KEY (credencial de api.anthropic.com no ambiente ELO). Suíte inteira ≈ 700 pedidos, ≈ US$ 24.
+  chave ANTHROPIC_API_KEY, que fica no GitHub (segredo do repositório). Roda pelo botão "Testes dos chats" do Actions
+  (o arquivo também está na main, porque o GitHub só mostra botões do ramo principal). 1 chat por rodada para ir em paralelo.
+  Rodadas de 01/12: 14/54 com o banco vazio e 20/54 com dados de exemplo (simulated_data em cada caso). As duas custaram ≈ US$ 77.
+  Achados para os donos: botão "Pode gravar agora" (ENT, SOR, CAR, SEG), tokens e 8 itens (DSG), onde fazer no resumo (FAZ),
+  separação na lista do advogado (MYF), git pull antes de enviar (FIS). Notas no painel do Escritório (doc estado/testes).
 - Memória geral em `MEMORY.md` e modelo em `.claude/memoria-modelo.md`. Os 19 chats já têm a sua `MEMORY.md` (25/10).
 
 ## Em andamento
