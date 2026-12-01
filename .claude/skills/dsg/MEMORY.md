@@ -63,6 +63,11 @@ degradê nem brilho decorativo, escuro liso como padrão. Celular repaginado no 
   `.camada-estado` e nas peças de botão, sem hover:bg nas peças) e tokens de movimento (MOVIMENTO, ease-padrao). O site
   m3.material.io não abre neste ambiente (rede); valores tirados do pacote oficial @material/web 2.2.0. Manual v1.1.
 
+- Instalar o app refeito (01/12): regra por aparelho em `lib/instalarApp.ts` (testada), um bloco só `InstalarApp`
+  (aparência "noite" nos 5 apps do celular, "erp" na janela "Instalar o app" do rodapé do menu, que some quando já
+  está instalado ou o navegador não instala). Manifesto e tela offline com o fundo #0a0b1a; sw.js v3 com limite de 300
+  arquivos guardados. Fotos de instalação no manifesto: não (a demonstração sai com a faixa "Prévia").
+
 ## Em andamento
 - Rodada de fechamento: testar a janela de avisos com um aviso de verdade (pedido aec3838c).
 
