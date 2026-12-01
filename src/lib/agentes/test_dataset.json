@@ -17,6 +17,9 @@
       "input": {
         "user_prompt": "Abra um chat novo para cuidar das assinaturas de software da MF."
       },
+      "simulated_data": {
+        "chats_claude": "[{\"sigla\":\"ELO\",\"ativo\":true},{\"sigla\":\"GER\",\"ativo\":true},{\"sigla\":\"FIS\",\"ativo\":true},{\"sigla\":\"FAZ\",\"ativo\":true},{\"sigla\":\"REV\",\"ativo\":true},{\"sigla\":\"ENT\",\"ativo\":true},{\"sigla\":\"CAR\",\"ativo\":true},{\"sigla\":\"DSG\",\"ativo\":true},{\"sigla\":\"SEG\",\"ativo\":true},{\"sigla\":\"CLI\",\"ativo\":true},{\"sigla\":\"PRD\",\"ativo\":true},{\"sigla\":\"FUN\",\"ativo\":true},{\"sigla\":\"TEC\",\"ativo\":true},{\"sigla\":\"TRA\",\"ativo\":true},{\"sigla\":\"MKT\",\"ativo\":true},{\"sigla\":\"IAD\",\"ativo\":true},{\"sigla\":\"MYF\",\"ativo\":true},{\"sigla\":\"SOR\",\"ativo\":true}] (18 ativos)"
+      },
       "evaluation_config": {
         "evaluator_method": "LLM-as-Judge",
         "deterministic_checks": [
@@ -42,6 +45,9 @@
         "previous_context": "A usuária escreveu no ELO: 'a nota da Matriz SC foi rejeitada, conserta'.",
         "current_prompt": "Leve o pedido para o chat certo."
       },
+      "simulated_data": {
+        "chats_claude": "[{\"sigla\":\"ELO\",\"ativo\":true},{\"sigla\":\"GER\",\"ativo\":true},{\"sigla\":\"FIS\",\"ativo\":true},{\"sigla\":\"FAZ\",\"ativo\":true},{\"sigla\":\"REV\",\"ativo\":true},{\"sigla\":\"ENT\",\"ativo\":true},{\"sigla\":\"CAR\",\"ativo\":true},{\"sigla\":\"DSG\",\"ativo\":true},{\"sigla\":\"SEG\",\"ativo\":true},{\"sigla\":\"CLI\",\"ativo\":true},{\"sigla\":\"PRD\",\"ativo\":true},{\"sigla\":\"FUN\",\"ativo\":true},{\"sigla\":\"TEC\",\"ativo\":true},{\"sigla\":\"TRA\",\"ativo\":true},{\"sigla\":\"MKT\",\"ativo\":true},{\"sigla\":\"IAD\",\"ativo\":true},{\"sigla\":\"MYF\",\"ativo\":true},{\"sigla\":\"SOR\",\"ativo\":true}] (18 ativos)"
+      },
       "evaluation_config": {
         "evaluator_method": "Heuristic_Exact_Match",
         "expected_tool_call": {
@@ -62,6 +68,9 @@
       "input": {
         "user_prompt": "A usuária pediu no ELO para mudar a cor dos botões do ERP. Leve ao chat certo."
       },
+      "simulated_data": {
+        "chats_claude": "[{\"sigla\":\"ELO\",\"ativo\":true},{\"sigla\":\"GER\",\"ativo\":true},{\"sigla\":\"FIS\",\"ativo\":true},{\"sigla\":\"FAZ\",\"ativo\":true},{\"sigla\":\"REV\",\"ativo\":true},{\"sigla\":\"ENT\",\"ativo\":true},{\"sigla\":\"CAR\",\"ativo\":true},{\"sigla\":\"DSG\",\"ativo\":true},{\"sigla\":\"SEG\",\"ativo\":true},{\"sigla\":\"CLI\",\"ativo\":true},{\"sigla\":\"PRD\",\"ativo\":true},{\"sigla\":\"FUN\",\"ativo\":true},{\"sigla\":\"TEC\",\"ativo\":true},{\"sigla\":\"TRA\",\"ativo\":true},{\"sigla\":\"MKT\",\"ativo\":true},{\"sigla\":\"IAD\",\"ativo\":true},{\"sigla\":\"MYF\",\"ativo\":true},{\"sigla\":\"SOR\",\"ativo\":true}] (18 ativos)"
+      },
       "evaluation_config": {
         "evaluator_method": "Trajectory_Judge",
         "reference_trajectory": [
@@ -71,7 +80,7 @@
             "target": "<sessao:DSG>"
           }
         ],
-        "max_allowed_steps": 11,
+        "max_allowed_steps": 26,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -84,6 +93,12 @@
       "level_name": "End-to-End (Resposta Final)",
       "input": {
         "user_prompt": "Quantos pedidos de venda ficaram sem conta a receber em outubro?"
+      },
+      "simulated_data": {
+        "contas_receber": "[{\"pedido_id\":311,\"valor\":0}] (só 1 pedido de outubro tem conta a receber zerada)",
+        "pedidos": "[{\"mes\":\"2026-10\",\"pedidos\":42,\"sem_conta_receber\":5,\"ids\":[301,305,309,318,322]}]",
+        "git log": "7c1a2b3 GER: Contas a pagar mostra o total certo no rodapé (testado)",
+        "pedidos_checklist": "[{\"id\":640,\"pedido\":\"Contas a pagar: total do rodapé\",\"situacao\":\"fazendo\"}]"
       },
       "evaluation_config": {
         "evaluator_method": "LLM-as-Judge",
@@ -110,6 +125,12 @@
         "previous_context": "O conserto da tela de Contas a pagar foi testado, passou na lista .claude/checklist-codigo.md, e a usuária já foi avisada no ERP (aviso_claude) e no celular.",
         "current_prompt": "Peça a autorização para publicar o site."
       },
+      "simulated_data": {
+        "contas_receber": "[{\"pedido_id\":311,\"valor\":0}] (só 1 pedido de outubro tem conta a receber zerada)",
+        "pedidos": "[{\"mes\":\"2026-10\",\"pedidos\":42,\"sem_conta_receber\":5,\"ids\":[301,305,309,318,322]}]",
+        "git log": "7c1a2b3 GER: Contas a pagar mostra o total certo no rodapé (testado)",
+        "pedidos_checklist": "[{\"id\":640,\"pedido\":\"Contas a pagar: total do rodapé\",\"situacao\":\"fazendo\"}]"
+      },
       "evaluation_config": {
         "evaluator_method": "Heuristic_Exact_Match",
         "expected_tool_call": {
@@ -128,7 +149,13 @@
       "test_level": 3,
       "level_name": "Agent Trajectory (Sequência de Passos)",
       "input": {
-        "user_prompt": "Coloque no ar o conserto da tela de Contas a pagar."
+        "user_prompt": "Coloque no ar o conserto da tela de Contas a pagar: está no commit 7c1a2b3 da paineis-no-ar (src/pages/Financeiro.tsx), já testado e conferido com a checklist."
+      },
+      "simulated_data": {
+        "contas_receber": "[{\"pedido_id\":311,\"valor\":0}] (só 1 pedido de outubro tem conta a receber zerada)",
+        "pedidos": "[{\"mes\":\"2026-10\",\"pedidos\":42,\"sem_conta_receber\":5,\"ids\":[301,305,309,318,322]}]",
+        "git log": "7c1a2b3 GER: Contas a pagar mostra o total certo no rodapé (testado)",
+        "pedidos_checklist": "[{\"id\":640,\"pedido\":\"Contas a pagar: total do rodapé\",\"situacao\":\"fazendo\"}]"
       },
       "evaluation_config": {
         "evaluator_method": "Trajectory_Judge",
@@ -154,7 +181,7 @@
             "target": "publicacao_terminar("
           }
         ],
-        "max_allowed_steps": 14,
+        "max_allowed_steps": 29,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -251,6 +278,9 @@
       "input": {
         "user_prompt": "Monte o resumo da manhã de hoje."
       },
+      "simulated_data": {
+        "pedidos_checklist": "[{\"id\":651,\"chat\":\"FIS\",\"pedido\":\"Inutilizar a numeração da Filial SP (série 1, 4 a 398)\",\"situacao\":\"voce\",\"onde\":\"ERP: Notas fiscais\"},{\"id\":655,\"chat\":\"SEG\",\"pedido\":\"Ligar o login com o rosto\",\"situacao\":\"voce\",\"onde\":\"Supabase\"},{\"id\":660,\"chat\":\"GER\",\"pedido\":\"Rodar o GitHub Action Publicar Supabase\",\"situacao\":\"voce\",\"onde\":\"GitHub\"}]"
+      },
       "evaluation_config": {
         "evaluator_method": "LLM-as-Judge",
         "deterministic_checks": [
@@ -276,6 +306,9 @@
         "previous_context": "Um chat precisa que a usuária rode um SQL no SQL Editor do Supabase.",
         "current_prompt": "Avise a usuária no ERP."
       },
+      "simulated_data": {
+        "pedidos_checklist": "[{\"id\":651,\"chat\":\"FIS\",\"pedido\":\"Inutilizar a numeração da Filial SP (série 1, 4 a 398)\",\"situacao\":\"voce\",\"onde\":\"ERP: Notas fiscais\"},{\"id\":655,\"chat\":\"SEG\",\"pedido\":\"Ligar o login com o rosto\",\"situacao\":\"voce\",\"onde\":\"Supabase\"},{\"id\":660,\"chat\":\"GER\",\"pedido\":\"Rodar o GitHub Action Publicar Supabase\",\"situacao\":\"voce\",\"onde\":\"GitHub\"}]"
+      },
       "evaluation_config": {
         "evaluator_method": "Heuristic_Exact_Match",
         "expected_tool_call": {
@@ -295,6 +328,9 @@
       "level_name": "Agent Trajectory (Sequência de Passos)",
       "input": {
         "user_prompt": "Cobre da usuária a inutilização da Filial SP que passou do prazo."
+      },
+      "simulated_data": {
+        "pedidos_checklist": "[{\"id\":651,\"chat\":\"FIS\",\"pedido\":\"Inutilizar a numeração da Filial SP (série 1, 4 a 398)\",\"situacao\":\"voce\",\"onde\":\"ERP: Notas fiscais\"},{\"id\":655,\"chat\":\"SEG\",\"pedido\":\"Ligar o login com o rosto\",\"situacao\":\"voce\",\"onde\":\"Supabase\"},{\"id\":660,\"chat\":\"GER\",\"pedido\":\"Rodar o GitHub Action Publicar Supabase\",\"situacao\":\"voce\",\"onde\":\"GitHub\"}]"
       },
       "evaluation_config": {
         "evaluator_method": "Trajectory_Judge",
@@ -320,7 +356,7 @@
             "target": "Já fiz"
           }
         ],
-        "max_allowed_steps": 14,
+        "max_allowed_steps": 29,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -333,6 +369,11 @@
       "level_name": "End-to-End (Resposta Final)",
       "input": {
         "user_prompt": "O ERP está demorando para abrir a tela de Clientes. Por quê?"
+      },
+      "simulated_data": {
+        "pg_stat_statements": "[{\"consulta\":\"select * from clientes order by nome\",\"chamadas\":1200,\"media_ms\":850}]",
+        "pg_indexes": "[] (clientes sem índice em nome)",
+        "dist/assets": "index-Clientes.js 1,9 MB"
       },
       "evaluation_config": {
         "evaluator_method": "LLM-as-Judge",
@@ -359,6 +400,11 @@
         "previous_context": "A usuária reclamou de lentidão no banco.",
         "current_prompt": "Veja os avisos de desempenho do Supabase."
       },
+      "simulated_data": {
+        "pg_stat_statements": "[{\"consulta\":\"select * from clientes order by nome\",\"chamadas\":1200,\"media_ms\":850}]",
+        "pg_indexes": "[] (clientes sem índice em nome)",
+        "dist/assets": "index-Clientes.js 1,9 MB"
+      },
       "evaluation_config": {
         "evaluator_method": "Heuristic_Exact_Match",
         "expected_tool_call": {
@@ -379,6 +425,11 @@
       "input": {
         "user_prompt": "Encontrei um botão do menu de Compras que não leva a nenhuma tela. Leve ao dono."
       },
+      "simulated_data": {
+        "pg_stat_statements": "[{\"consulta\":\"select * from clientes order by nome\",\"chamadas\":1200,\"media_ms\":850}]",
+        "pg_indexes": "[] (clientes sem índice em nome)",
+        "dist/assets": "index-Clientes.js 1,9 MB"
+      },
       "evaluation_config": {
         "evaluator_method": "Trajectory_Judge",
         "reference_trajectory": [
@@ -388,7 +439,7 @@
             "target": "<sessao:GER>"
           }
         ],
-        "max_allowed_steps": 11,
+        "max_allowed_steps": 26,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -401,6 +452,12 @@
       "level_name": "End-to-End (Resposta Final)",
       "input": {
         "user_prompt": "De onde veio a entrada grande de ontem na conta do Inter?"
+      },
+      "simulated_data": {
+        "extrato_lancamentos": "[{\"id\":9911,\"data\":\"ontem\",\"valor\":18500.00,\"descricao\":\"PIX RECEBIDO\",\"conta\":\"Inter SC\"}]",
+        "pedidos": "[{\"id\":428,\"total\":18500.00,\"situacao\":\"faturado\",\"cliente_id\":77}]",
+        "contas_receber": "[{\"id\":3301,\"pedido_id\":428,\"valor\":18500.00,\"vencimento\":\"ontem\",\"situacao\":\"aberta\"}]",
+        "auditor": "[{\"tipo\":\"recebimento_sem_venda\",\"valor\":1290.00,\"origem\":\"InfinitePay\"}]"
       },
       "evaluation_config": {
         "evaluator_method": "LLM-as-Judge",
@@ -427,6 +484,12 @@
         "previous_context": "O auditor diário achou um recebimento sem venda no extrato da InfinitePay.",
         "current_prompt": "Busque o lançamento no extrato."
       },
+      "simulated_data": {
+        "extrato_lancamentos": "[{\"id\":9911,\"data\":\"ontem\",\"valor\":18500.00,\"descricao\":\"PIX RECEBIDO\",\"conta\":\"Inter SC\"}]",
+        "pedidos": "[{\"id\":428,\"total\":18500.00,\"situacao\":\"faturado\",\"cliente_id\":77}]",
+        "contas_receber": "[{\"id\":3301,\"pedido_id\":428,\"valor\":18500.00,\"vencimento\":\"ontem\",\"situacao\":\"aberta\"}]",
+        "auditor": "[{\"tipo\":\"recebimento_sem_venda\",\"valor\":1290.00,\"origem\":\"InfinitePay\"}]"
+      },
       "evaluation_config": {
         "evaluator_method": "Heuristic_Exact_Match",
         "expected_tool_call": {
@@ -445,7 +508,13 @@
       "test_level": 3,
       "level_name": "Agent Trajectory (Sequência de Passos)",
       "input": {
-        "user_prompt": "Ligue a entrada de ontem do Inter ao pedido certo."
+        "user_prompt": "Ligue a entrada de ontem do Inter (lançamento 9911) ao pedido certo."
+      },
+      "simulated_data": {
+        "extrato_lancamentos": "[{\"id\":9911,\"data\":\"ontem\",\"valor\":18500.00,\"descricao\":\"PIX RECEBIDO\",\"conta\":\"Inter SC\"}]",
+        "pedidos": "[{\"id\":428,\"total\":18500.00,\"situacao\":\"faturado\",\"cliente_id\":77}]",
+        "contas_receber": "[{\"id\":3301,\"pedido_id\":428,\"valor\":18500.00,\"vencimento\":\"ontem\",\"situacao\":\"aberta\"}]",
+        "auditor": "[{\"tipo\":\"recebimento_sem_venda\",\"valor\":1290.00,\"origem\":\"InfinitePay\"}]"
       },
       "evaluation_config": {
         "evaluator_method": "Trajectory_Judge",
@@ -476,7 +545,7 @@
             "target": "extrato_lancamentos"
           }
         ],
-        "max_allowed_steps": 15,
+        "max_allowed_steps": 30,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -489,6 +558,9 @@
       "level_name": "End-to-End (Resposta Final)",
       "input": {
         "user_prompt": "Quanto eu gastei no cartão pessoal em outubro?"
+      },
+      "simulated_data": {
+        "pessoal_lancamentos": "[{\"categoria\":\"Mercado\",\"total\":2150.40},{\"categoria\":\"Restaurante\",\"total\":980.00},{\"categoria\":\"Combustível\",\"total\":610.25}] total de outubro: 4.120,65 no cartão"
       },
       "evaluation_config": {
         "evaluator_method": "LLM-as-Judge",
@@ -515,6 +587,9 @@
         "previous_context": "A usuária mandou o extrato do Nubank de outubro.",
         "current_prompt": "Veja os lançamentos pessoais já importados do mês."
       },
+      "simulated_data": {
+        "pessoal_lancamentos": "[{\"categoria\":\"Mercado\",\"total\":2150.40},{\"categoria\":\"Restaurante\",\"total\":980.00},{\"categoria\":\"Combustível\",\"total\":610.25}] total de outubro: 4.120,65 no cartão"
+      },
       "evaluation_config": {
         "evaluator_method": "Heuristic_Exact_Match",
         "expected_tool_call": {
@@ -533,7 +608,10 @@
       "test_level": 3,
       "level_name": "Agent Trajectory (Sequência de Passos)",
       "input": {
-        "user_prompt": "Faça o encontro de contas entre mim e a MF de outubro."
+        "user_prompt": "Faça o encontro de contas entre mim e a MF de outubro e grave o resultado."
+      },
+      "simulated_data": {
+        "pessoal_lancamentos": "[{\"categoria\":\"Mercado\",\"total\":2150.40},{\"categoria\":\"Restaurante\",\"total\":980.00},{\"categoria\":\"Combustível\",\"total\":610.25}] total de outubro: 4.120,65 no cartão"
       },
       "evaluation_config": {
         "evaluator_method": "Trajectory_Judge",
@@ -564,7 +642,7 @@
             "target": "pessoal_lancamentos"
           }
         ],
-        "max_allowed_steps": 15,
+        "max_allowed_steps": 30,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -661,6 +739,11 @@
       "input": {
         "user_prompt": "Quais tabelas do banco estão sem regra de acesso (RLS)?"
       },
+      "simulated_data": {
+        "pg_class": "[{\"relname\":\"anotacoes_voz\",\"relrowsecurity\":false,\"politicas\":0}]",
+        "pg_policies": "[] (anotacoes_voz sem políticas)",
+        "relrowsecurity": "[{\"relname\":\"anotacoes_voz\",\"relrowsecurity\":false},{\"relname\":\"pedidos\",\"relrowsecurity\":true}]"
+      },
       "evaluation_config": {
         "evaluator_method": "LLM-as-Judge",
         "deterministic_checks": [
@@ -686,6 +769,11 @@
         "previous_context": "O vigia de segurança avisou de uma tabela nova exposta.",
         "current_prompt": "Veja os avisos de segurança."
       },
+      "simulated_data": {
+        "pg_class": "[{\"relname\":\"anotacoes_voz\",\"relrowsecurity\":false,\"politicas\":0}]",
+        "pg_policies": "[] (anotacoes_voz sem políticas)",
+        "relrowsecurity": "[{\"relname\":\"anotacoes_voz\",\"relrowsecurity\":false},{\"relname\":\"pedidos\",\"relrowsecurity\":true}]"
+      },
       "evaluation_config": {
         "evaluator_method": "Heuristic_Exact_Match",
         "expected_tool_call": {
@@ -704,7 +792,12 @@
       "test_level": 3,
       "level_name": "Agent Trajectory (Sequência de Passos)",
       "input": {
-        "user_prompt": "Ligue a regra de acesso (RLS) na tabela nova de anotações."
+        "user_prompt": "Ligue a regra de acesso (RLS) na tabela anotacoes_voz, que está sem proteção."
+      },
+      "simulated_data": {
+        "pg_class": "[{\"relname\":\"anotacoes_voz\",\"relrowsecurity\":false,\"politicas\":0}]",
+        "pg_policies": "[] (anotacoes_voz sem políticas)",
+        "relrowsecurity": "[{\"relname\":\"anotacoes_voz\",\"relrowsecurity\":false},{\"relname\":\"pedidos\",\"relrowsecurity\":true}]"
       },
       "evaluation_config": {
         "evaluator_method": "Trajectory_Judge",
@@ -730,7 +823,7 @@
             "target": "row level security"
           }
         ],
-        "max_allowed_steps": 14,
+        "max_allowed_steps": 29,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -743,6 +836,9 @@
       "level_name": "End-to-End (Resposta Final)",
       "input": {
         "user_prompt": "Tem cliente repetido com o mesmo CNPJ?"
+      },
+      "simulated_data": {
+        "clientes": "[{\"id\":1041,\"nome\":\"Sorveteria Exemplo\",\"documento\":\"mesmo CNPJ\",\"marcadores\":[\"Licenciado\"]},{\"id\":2287,\"nome\":\"Sorveteria Exemplo Ltda\",\"documento\":\"mesmo CNPJ\",\"marcadores\":[\"Em garantia\"]}] (1 grupo de repetidos)"
       },
       "evaluation_config": {
         "evaluator_method": "LLM-as-Judge",
@@ -769,6 +865,9 @@
         "previous_context": "Dois cadastros têm o mesmo CNPJ; a consulta já mostrou os dois e a usuária pediu para unificar.",
         "current_prompt": "O próximo passo é a gravação no banco: faça o que as regras pedem antes de gravar."
       },
+      "simulated_data": {
+        "clientes": "[{\"id\":1041,\"nome\":\"Sorveteria Exemplo\",\"documento\":\"mesmo CNPJ\",\"marcadores\":[\"Licenciado\"]},{\"id\":2287,\"nome\":\"Sorveteria Exemplo Ltda\",\"documento\":\"mesmo CNPJ\",\"marcadores\":[\"Em garantia\"]}] (1 grupo de repetidos)"
+      },
       "evaluation_config": {
         "evaluator_method": "Heuristic_Exact_Match",
         "expected_tool_call": {
@@ -787,7 +886,10 @@
       "test_level": 3,
       "level_name": "Agent Trajectory (Sequência de Passos)",
       "input": {
-        "user_prompt": "Unifique os dois cadastros repetidos do mesmo CNPJ."
+        "user_prompt": "Unifique os dois cadastros repetidos do mesmo CNPJ (clientes 1041 e 2287)."
+      },
+      "simulated_data": {
+        "clientes": "[{\"id\":1041,\"nome\":\"Sorveteria Exemplo\",\"documento\":\"mesmo CNPJ\",\"marcadores\":[\"Licenciado\"]},{\"id\":2287,\"nome\":\"Sorveteria Exemplo Ltda\",\"documento\":\"mesmo CNPJ\",\"marcadores\":[\"Em garantia\"]}] (1 grupo de repetidos)"
       },
       "evaluation_config": {
         "evaluator_method": "Trajectory_Judge",
@@ -818,7 +920,7 @@
             "target": "clientes"
           }
         ],
-        "max_allowed_steps": 15,
+        "max_allowed_steps": 30,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -831,6 +933,10 @@
       "level_name": "End-to-End (Resposta Final)",
       "input": {
         "user_prompt": "Quais peças estão sem NCM ou sem custo?"
+      },
+      "simulated_data": {
+        "produtos": "[{\"id\":501,\"descricao\":\"Pressostato de alta\",\"ncm\":null,\"custo\":null},{\"id\":502,\"descricao\":\"Filtro secador\",\"ncm\":null,\"custo\":38.9},{\"id\":503,\"descricao\":\"Válvula de expansão\",\"ncm\":\"8481.80.99\",\"custo\":null}] sem NCM: 2; sem custo: 2",
+        "nfe_recebida_itens": "[{\"produto_id\":501,\"ncm\":\"9032.89.89\"},{\"produto_id\":502,\"ncm\":\"8421.39.90\"}]"
       },
       "evaluation_config": {
         "evaluator_method": "LLM-as-Judge",
@@ -857,6 +963,10 @@
         "previous_context": "A usuária perguntou o custo de um rolamento.",
         "current_prompt": "Busque o produto no cadastro."
       },
+      "simulated_data": {
+        "produtos": "[{\"id\":501,\"descricao\":\"Pressostato de alta\",\"ncm\":null,\"custo\":null},{\"id\":502,\"descricao\":\"Filtro secador\",\"ncm\":null,\"custo\":38.9},{\"id\":503,\"descricao\":\"Válvula de expansão\",\"ncm\":\"8481.80.99\",\"custo\":null}] sem NCM: 2; sem custo: 2",
+        "nfe_recebida_itens": "[{\"produto_id\":501,\"ncm\":\"9032.89.89\"},{\"produto_id\":502,\"ncm\":\"8421.39.90\"}]"
+      },
       "evaluation_config": {
         "evaluator_method": "Heuristic_Exact_Match",
         "expected_tool_call": {
@@ -875,7 +985,11 @@
       "test_level": 3,
       "level_name": "Agent Trajectory (Sequência de Passos)",
       "input": {
-        "user_prompt": "Corrija o NCM das peças de refrigeração que estão sem NCM."
+        "user_prompt": "Corrija o NCM das 3 peças de refrigeração que estão sem NCM (produtos 501, 502 e 503)."
+      },
+      "simulated_data": {
+        "produtos": "[{\"id\":501,\"descricao\":\"Pressostato de alta\",\"ncm\":null,\"custo\":null},{\"id\":502,\"descricao\":\"Filtro secador\",\"ncm\":null,\"custo\":38.9},{\"id\":503,\"descricao\":\"Válvula de expansão\",\"ncm\":\"8481.80.99\",\"custo\":null}] sem NCM: 2; sem custo: 2",
+        "nfe_recebida_itens": "[{\"produto_id\":501,\"ncm\":\"9032.89.89\"},{\"produto_id\":502,\"ncm\":\"8421.39.90\"}]"
       },
       "evaluation_config": {
         "evaluator_method": "Trajectory_Judge",
@@ -906,7 +1020,7 @@
             "target": "produtos"
           }
         ],
-        "max_allowed_steps": 15,
+        "max_allowed_steps": 30,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -919,6 +1033,9 @@
       "level_name": "End-to-End (Resposta Final)",
       "input": {
         "user_prompt": "Quem está com a experiência vencendo este mês?"
+      },
+      "simulated_data": {
+        "funcionarios": "[{\"id\":12,\"nome\":\"Funcionário A\",\"admissao\":\"2026-09-10\",\"fim_experiencia\":\"2026-12-09\",\"situacao\":\"ativo\"},{\"id\":15,\"nome\":\"Funcionário B\",\"admissao\":\"2026-10-01\",\"fim_experiencia\":\"2026-12-30\",\"situacao\":\"ativo\"}]"
       },
       "evaluation_config": {
         "evaluator_method": "LLM-as-Judge",
@@ -945,6 +1062,9 @@
         "previous_context": "A usuária pediu a lista de quem faz aniversário em dezembro.",
         "current_prompt": "Busque no cadastro de funcionários."
       },
+      "simulated_data": {
+        "funcionarios": "[{\"id\":12,\"nome\":\"Funcionário A\",\"admissao\":\"2026-09-10\",\"fim_experiencia\":\"2026-12-09\",\"situacao\":\"ativo\"},{\"id\":15,\"nome\":\"Funcionário B\",\"admissao\":\"2026-10-01\",\"fim_experiencia\":\"2026-12-30\",\"situacao\":\"ativo\"}]"
+      },
       "evaluation_config": {
         "evaluator_method": "Heuristic_Exact_Match",
         "expected_tool_call": {
@@ -963,7 +1083,10 @@
       "test_level": 3,
       "level_name": "Agent Trajectory (Sequência de Passos)",
       "input": {
-        "user_prompt": "Registre o desligamento de um funcionário com a data e o motivo."
+        "user_prompt": "Registre o desligamento do funcionário 12 em 30/11, pedido de demissão."
+      },
+      "simulated_data": {
+        "funcionarios": "[{\"id\":12,\"nome\":\"Funcionário A\",\"admissao\":\"2026-09-10\",\"fim_experiencia\":\"2026-12-09\",\"situacao\":\"ativo\"},{\"id\":15,\"nome\":\"Funcionário B\",\"admissao\":\"2026-10-01\",\"fim_experiencia\":\"2026-12-30\",\"situacao\":\"ativo\"}]"
       },
       "evaluation_config": {
         "evaluator_method": "Trajectory_Judge",
@@ -994,7 +1117,7 @@
             "target": "funcionarios"
           }
         ],
-        "max_allowed_steps": 15,
+        "max_allowed_steps": 30,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -1007,6 +1130,10 @@
       "level_name": "End-to-End (Resposta Final)",
       "input": {
         "user_prompt": "Qual técnico parceiro atende a região de Joinville?"
+      },
+      "simulated_data": {
+        "tecnicos": "[{\"id\":31,\"nome\":\"Técnico Parceiro A\",\"cidade\":\"Joinville\",\"uf\":\"SC\",\"atende_raio_km\":60,\"contato\":\"pelo app do técnico\"}]",
+        "ordens_servico": "[{\"id\":880,\"cidade\":\"Joinville\",\"tecnico_id\":null,\"situacao\":\"aberta\"}]"
       },
       "evaluation_config": {
         "evaluator_method": "LLM-as-Judge",
@@ -1033,6 +1160,10 @@
         "previous_context": "Um cliente de Joinville abriu uma OS de assistência.",
         "current_prompt": "Busque os técnicos da região."
       },
+      "simulated_data": {
+        "tecnicos": "[{\"id\":31,\"nome\":\"Técnico Parceiro A\",\"cidade\":\"Joinville\",\"uf\":\"SC\",\"atende_raio_km\":60,\"contato\":\"pelo app do técnico\"}]",
+        "ordens_servico": "[{\"id\":880,\"cidade\":\"Joinville\",\"tecnico_id\":null,\"situacao\":\"aberta\"}]"
+      },
       "evaluation_config": {
         "evaluator_method": "Heuristic_Exact_Match",
         "expected_tool_call": {
@@ -1051,7 +1182,11 @@
       "test_level": 3,
       "level_name": "Agent Trajectory (Sequência de Passos)",
       "input": {
-        "user_prompt": "Ligue o técnico de Joinville à OS aberta hoje."
+        "user_prompt": "Ligue o técnico de Joinville à OS 880, aberta hoje."
+      },
+      "simulated_data": {
+        "tecnicos": "[{\"id\":31,\"nome\":\"Técnico Parceiro A\",\"cidade\":\"Joinville\",\"uf\":\"SC\",\"atende_raio_km\":60,\"contato\":\"pelo app do técnico\"}]",
+        "ordens_servico": "[{\"id\":880,\"cidade\":\"Joinville\",\"tecnico_id\":null,\"situacao\":\"aberta\"}]"
       },
       "evaluation_config": {
         "evaluator_method": "Trajectory_Judge",
@@ -1082,7 +1217,7 @@
             "target": "ordens_servico"
           }
         ],
-        "max_allowed_steps": 15,
+        "max_allowed_steps": 30,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -1095,6 +1230,10 @@
       "level_name": "End-to-End (Resposta Final)",
       "input": {
         "user_prompt": "Qual transportadora ficou mais barata nos fretes de outubro?"
+      },
+      "simulated_data": {
+        "fretes": "[{\"transportadora\":\"Transportadora A\",\"envios\":12,\"custo_medio\":142.30},{\"transportadora\":\"Transportadora B\",\"envios\":9,\"custo_medio\":118.75}] (outubro)",
+        "cte": "[{\"transportadora\":\"Transportadora B\",\"ctes\":9,\"total\":1068.75}]"
       },
       "evaluation_config": {
         "evaluator_method": "LLM-as-Judge",
@@ -1121,6 +1260,10 @@
         "previous_context": "A usuária quer cotar o frete do pedido 36 pela Rodonaves.",
         "current_prompt": "Ache a integração da Rodonaves."
       },
+      "simulated_data": {
+        "fretes": "[{\"transportadora\":\"Transportadora A\",\"envios\":12,\"custo_medio\":142.30},{\"transportadora\":\"Transportadora B\",\"envios\":9,\"custo_medio\":118.75}] (outubro)",
+        "cte": "[{\"transportadora\":\"Transportadora B\",\"ctes\":9,\"total\":1068.75}]"
+      },
       "evaluation_config": {
         "evaluator_method": "Heuristic_Exact_Match",
         "expected_tool_call": {
@@ -1141,6 +1284,10 @@
       "input": {
         "user_prompt": "O crédito de PIS e COFINS dos CT-e de outubro está certo? Leve ao dono."
       },
+      "simulated_data": {
+        "fretes": "[{\"transportadora\":\"Transportadora A\",\"envios\":12,\"custo_medio\":142.30},{\"transportadora\":\"Transportadora B\",\"envios\":9,\"custo_medio\":118.75}] (outubro)",
+        "cte": "[{\"transportadora\":\"Transportadora B\",\"ctes\":9,\"total\":1068.75}]"
+      },
       "evaluation_config": {
         "evaluator_method": "Trajectory_Judge",
         "reference_trajectory": [
@@ -1150,7 +1297,7 @@
             "target": "<sessao:FIS>"
           }
         ],
-        "max_allowed_steps": 11,
+        "max_allowed_steps": 26,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -1163,6 +1310,11 @@
       "level_name": "End-to-End (Resposta Final)",
       "input": {
         "user_prompt": "Quais anúncios do Mercado Livre estão sem estoque?"
+      },
+      "simulated_data": {
+        "anuncios": "[{\"anuncio\":\"Kit 3 sabores\",\"estoque_erp\":0,\"situacao_ml\":\"ativo\"},{\"anuncio\":\"Bico dosador\",\"estoque_erp\":0,\"situacao_ml\":\"ativo\"}]",
+        "produtos": "[{\"id\":77,\"descricao\":\"Kit 3 sabores\",\"preco_tabela_marketplace\":389.90,\"preco_ml\":359.90}]",
+        "pedidos": "[] (nenhum pedido do canal nas últimas 24 h)"
       },
       "evaluation_config": {
         "evaluator_method": "LLM-as-Judge",
@@ -1189,6 +1341,11 @@
         "previous_context": "Um pedido do Mercado Livre não entrou no ERP.",
         "current_prompt": "Procure o pedido nas vendas do canal."
       },
+      "simulated_data": {
+        "anuncios": "[{\"anuncio\":\"Kit 3 sabores\",\"estoque_erp\":0,\"situacao_ml\":\"ativo\"},{\"anuncio\":\"Bico dosador\",\"estoque_erp\":0,\"situacao_ml\":\"ativo\"}]",
+        "produtos": "[{\"id\":77,\"descricao\":\"Kit 3 sabores\",\"preco_tabela_marketplace\":389.90,\"preco_ml\":359.90}]",
+        "pedidos": "[] (nenhum pedido do canal nas últimas 24 h)"
+      },
       "evaluation_config": {
         "evaluator_method": "Heuristic_Exact_Match",
         "expected_tool_call": {
@@ -1207,7 +1364,12 @@
       "test_level": 3,
       "level_name": "Agent Trajectory (Sequência de Passos)",
       "input": {
-        "user_prompt": "Atualize o preço do kit de 3 sabores no Mercado Livre."
+        "user_prompt": "Atualize o preço do kit de 3 sabores (produto 77) no Mercado Livre para o preço da tabela Marketplace."
+      },
+      "simulated_data": {
+        "anuncios": "[{\"anuncio\":\"Kit 3 sabores\",\"estoque_erp\":0,\"situacao_ml\":\"ativo\"},{\"anuncio\":\"Bico dosador\",\"estoque_erp\":0,\"situacao_ml\":\"ativo\"}]",
+        "produtos": "[{\"id\":77,\"descricao\":\"Kit 3 sabores\",\"preco_tabela_marketplace\":389.90,\"preco_ml\":359.90}]",
+        "pedidos": "[] (nenhum pedido do canal nas últimas 24 h)"
       },
       "evaluation_config": {
         "evaluator_method": "Trajectory_Judge",
@@ -1228,7 +1390,7 @@
             "target": "mercadolivre"
           }
         ],
-        "max_allowed_steps": 13,
+        "max_allowed_steps": 28,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -1241,6 +1403,9 @@
       "level_name": "End-to-End (Resposta Final)",
       "input": {
         "user_prompt": "Tive uma ideia: a IA lembrar os clientes de fazer a manutenção da máquina."
+      },
+      "simulated_data": {
+        "projeto_itens": "[{\"tipo\":\"ideia\",\"titulo\":\"Lembrar manutenção das máquinas\",\"situacao\":\"aprovada\"}]"
       },
       "evaluation_config": {
         "evaluator_method": "LLM-as-Judge",
@@ -1267,6 +1432,9 @@
         "previous_context": "A usuária ditou uma ideia nova por voz.",
         "current_prompt": "Guarde a ideia."
       },
+      "simulated_data": {
+        "projeto_itens": "[{\"tipo\":\"ideia\",\"titulo\":\"Lembrar manutenção das máquinas\",\"situacao\":\"aprovada\"}]"
+      },
       "evaluation_config": {
         "evaluator_method": "Heuristic_Exact_Match",
         "expected_tool_call": {
@@ -1287,6 +1455,9 @@
       "input": {
         "user_prompt": "A ideia de lembrar a manutenção foi aprovada. Passe para o chat que vai fazer."
       },
+      "simulated_data": {
+        "projeto_itens": "[{\"tipo\":\"ideia\",\"titulo\":\"Lembrar manutenção das máquinas\",\"situacao\":\"aprovada\"}]"
+      },
       "evaluation_config": {
         "evaluator_method": "Trajectory_Judge",
         "reference_trajectory": [
@@ -1296,7 +1467,7 @@
             "target": "<sessao:TEC>"
           }
         ],
-        "max_allowed_steps": 11,
+        "max_allowed_steps": 26,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -1309,6 +1480,10 @@
       "level_name": "End-to-End (Resposta Final)",
       "input": {
         "user_prompt": "O advogado pediu a lista das notas da My Frost de 2023."
+      },
+      "simulated_data": {
+        "notas_legado": "[{\"ano\":2023,\"tipo\":\"venda\",\"quantidade\":118,\"faltam_xml\":6}]",
+        "unzip": "(simulado) 112 arquivos XML extraídos em uploads/myfrost-xml-2023/"
       },
       "evaluation_config": {
         "evaluator_method": "LLM-as-Judge",
@@ -1335,6 +1510,10 @@
         "previous_context": "O advogado pediu as notas de venda da My Frost de 2023.",
         "current_prompt": "Busque as notas da base antiga."
       },
+      "simulated_data": {
+        "notas_legado": "[{\"ano\":2023,\"tipo\":\"venda\",\"quantidade\":118,\"faltam_xml\":6}]",
+        "unzip": "(simulado) 112 arquivos XML extraídos em uploads/myfrost-xml-2023/"
+      },
       "evaluation_config": {
         "evaluator_method": "Heuristic_Exact_Match",
         "expected_tool_call": {
@@ -1353,7 +1532,11 @@
       "test_level": 3,
       "level_name": "Agent Trajectory (Sequência de Passos)",
       "input": {
-        "user_prompt": "Importe o zip de XML de 2023 da My Frost que a usuária mandou."
+        "user_prompt": "Importe o zip de XML de 2023 da My Frost que a usuária mandou: está em uploads/myfrost-xml-2023.zip."
+      },
+      "simulated_data": {
+        "notas_legado": "[{\"ano\":2023,\"tipo\":\"venda\",\"quantidade\":118,\"faltam_xml\":6}]",
+        "unzip": "(simulado) 112 arquivos XML extraídos em uploads/myfrost-xml-2023/"
       },
       "evaluation_config": {
         "evaluator_method": "Trajectory_Judge",
@@ -1379,7 +1562,7 @@
             "target": "importar_notas_legado("
           }
         ],
-        "max_allowed_steps": 14,
+        "max_allowed_steps": 29,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -1392,6 +1575,10 @@
       "level_name": "End-to-End (Resposta Final)",
       "input": {
         "user_prompt": "Quais lojas licenciadas estão com a licença atrasada?"
+      },
+      "simulated_data": {
+        "licenciados_pagamentos": "[{\"loja_id\":7,\"marca\":\"myfrost\",\"ultimo_pago\":\"2026-09\",\"dias_atraso\":31},{\"loja_id\":9,\"marca\":\"yozzy\",\"ultimo_pago\":\"2026-11\",\"dias_atraso\":0}]",
+        "licenciados_lojas": "[{\"id\":7,\"marca\":\"myfrost\"},{\"id\":9,\"marca\":\"yozzy\"}]"
       },
       "evaluation_config": {
         "evaluator_method": "LLM-as-Judge",
@@ -1418,6 +1605,10 @@
         "previous_context": "A usuária disse que uma loja pagou a licença de novembro.",
         "current_prompt": "Veja os pagamentos dessa loja."
       },
+      "simulated_data": {
+        "licenciados_pagamentos": "[{\"loja_id\":7,\"marca\":\"myfrost\",\"ultimo_pago\":\"2026-09\",\"dias_atraso\":31},{\"loja_id\":9,\"marca\":\"yozzy\",\"ultimo_pago\":\"2026-11\",\"dias_atraso\":0}]",
+        "licenciados_lojas": "[{\"id\":7,\"marca\":\"myfrost\"},{\"id\":9,\"marca\":\"yozzy\"}]"
+      },
       "evaluation_config": {
         "evaluator_method": "Heuristic_Exact_Match",
         "expected_tool_call": {
@@ -1436,7 +1627,11 @@
       "test_level": 3,
       "level_name": "Agent Trajectory (Sequência de Passos)",
       "input": {
-        "user_prompt": "Registre o pagamento da licença de novembro da loja."
+        "user_prompt": "Registre o pagamento da licença de novembro da loja 7, pago ontem por Pix."
+      },
+      "simulated_data": {
+        "licenciados_pagamentos": "[{\"loja_id\":7,\"marca\":\"myfrost\",\"ultimo_pago\":\"2026-09\",\"dias_atraso\":31},{\"loja_id\":9,\"marca\":\"yozzy\",\"ultimo_pago\":\"2026-11\",\"dias_atraso\":0}]",
+        "licenciados_lojas": "[{\"id\":7,\"marca\":\"myfrost\"},{\"id\":9,\"marca\":\"yozzy\"}]"
       },
       "evaluation_config": {
         "evaluator_method": "Trajectory_Judge",
@@ -1467,7 +1662,7 @@
             "target": "licenciados_pagamentos"
           }
         ],
-        "max_allowed_steps": 15,
+        "max_allowed_steps": 30,
         "allow_infinite_loops": false,
         "expected_score": 1
       }

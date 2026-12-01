@@ -36,7 +36,11 @@ export interface ConfigNivel3 extends ConfigBase {
   allow_infinite_loops: boolean;
 }
 
-interface CasoBase { test_id: string; target_agent: string; agent_name?: string; level_name: string }
+interface CasoBase {
+  test_id: string; target_agent: string; agent_name?: string; level_name: string;
+  /** Dados de exemplo que o simulador devolve quando a consulta ou o comando cita a palavra-chave (só para rodar os chats). */
+  simulated_data?: Record<string, string>;
+}
 export interface CasoNivel1 extends CasoBase { test_level: 1; input: { user_prompt: string }; evaluation_config: ConfigNivel1 }
 export interface CasoNivel2 extends CasoBase { test_level: 2; input: { previous_context: string; current_prompt: string }; evaluation_config: ConfigNivel2 }
 export interface CasoNivel3 extends CasoBase { test_level: 3; input: { user_prompt: string }; evaluation_config: ConfigNivel3 }

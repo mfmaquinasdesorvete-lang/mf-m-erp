@@ -123,7 +123,7 @@ describe("nível 3: trajetória", () => {
   it("reprova com passos demais ou em loop", () => {
     const loop = [certa[0], certa[0], certa[0], ...certa.slice(1)];
     expect(avaliar(c(), { nivel: 3, trajetoria: loop }).motivos.join()).toMatch(/loop/);
-    const muitos = [...certa, ...Array.from({ length: 12 }, (_, i) => ({ tool: "Read", target: `arquivo${i}` }))];
+    const muitos = [...certa, ...Array.from({ length: 30 }, (_, i) => ({ tool: "Read", target: `arquivo${i}` }))];
     expect(avaliar(c(), { nivel: 3, trajetoria: muitos }).motivos.join()).toMatch(/limite/);
   });
 });

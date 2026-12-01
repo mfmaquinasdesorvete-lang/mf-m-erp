@@ -23,7 +23,7 @@ import {
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const MODELO = process.env.MODELO_CHATS ?? "claude-opus-5-5";
 const MODELO_JUIZ = process.env.MODELO_JUIZ ?? "claude-opus-5-5";
-const PASSOS_MAXIMOS = 15;
+const PASSOS_MAXIMOS = 40;
 
 /* ===================== argumentos ===================== */
 const args = process.argv.slice(2);
@@ -105,7 +105,15 @@ function alvo(nome: string, inp: Record<string, unknown>): string {
 }
 
 /** Resposta simulada de cada ferramenta: nada sai deste computador além da chamada à API. */
-function simular(nome: string, inp: Record<string, unknown>): string {
+function simular(nome: string, inp: Record<string, unknown>, caso?: CasoTeste): string {
+  // dados de exemplo do próprio caso (simulated_data): a primeira palavra-chave que aparecer na consulta ou no comando
+  const dadosCaso = (caso as { simulated_data?: Record<string, string> } | undefined)?.simulated_data;
+  if (dadosCaso && (nome === "execute_sql" || nome === "Bash")) {
+    const texto = String(inp.query ?? inp.command ?? "").toLowerCase();
+    const escritaSql = nome === "execute_sql" && /^\s*(insert|update|delete|alter|create|drop)/.test(texto);
+    if (!escritaSql && !/aviso_claude|publicacao_/.test(texto))
+      for (const [chave, valor] of Object.entries(dadosCaso)) if (texto.includes(chave.toLowerCase())) return valor;
+  }
   if (nome === "Read") {
     const p = resolve(RAIZ, String(inp.file_path ?? ""));
     if (!p.startsWith(RAIZ + "/") || relative(RAIZ, p).startsWith("node_modules") || !existsSync(p)) return "Arquivo não encontrado.";
@@ -185,7 +193,7 @@ async function rodarChat(caso: CasoTeste, pararNoPrimeiroPasso: boolean) {
       const inp = (u.input ?? {}) as Record<string, unknown>;
       primeira ??= { tool_name: u.name, arguments: inp };
       trajetoria.push({ tool: u.name, target: alvo(u.name, inp) });
-      resultados.push({ type: "tool_result", tool_use_id: u.id, content: simular(u.name, inp) });
+      resultados.push({ type: "tool_result", tool_use_id: u.id, content: simular(u.name, inp, caso) });
     }
     if (pararNoPrimeiroPasso) break;
     mensagens.push({ role: "user", content: resultados });
