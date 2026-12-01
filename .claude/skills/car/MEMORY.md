@@ -1,5 +1,5 @@
 # MEMORY — CAR (ERP Line – Minha carteira (pessoal))
-Atualizado em 31/10/2026.
+Atualizado em 01/12/2026.
 
 ## Estado agora
 Painel pessoal (Retaguarda → Pessoal, só a conta master) completo: resumo, encontro de contas, extratos por mês,
@@ -24,6 +24,8 @@ contas do mês, controle sem cobrança e a ficha das empresas. O que falta depen
 - Nada em código.
 
 ## Esperando a usuária
+- Pagar o DAS do MEI de outubro (venceu 20/11; ela disse em 01/12 que ainda não pagou) e marcar em Contas do mês.
+- Importar os extratos de outubro e novembro do Itaú e do Nubank (estão até meados/fim de outubro).
 - Dizer o valor certo de um lançamento digitado que foi anulado na auditoria (aluguel com água e luz).
 - Dizer se uma conta antiga (extrato só de 2024) ainda existe, para encerrar ou acertar o saldo.
 - Dizer o que passou para a conta de um familiar em 23/09.
@@ -51,6 +53,10 @@ contas do mês, controle sem cobrança e a ficha das empresas. O que falta depen
 - Banco: pessoal_contas, pessoal_lancamentos, pessoal_regras, pessoal_empresas, pessoal_enderecos, pessoal_mensais,
   pessoal_mensais_pagos, pessoal_controle (todas com dono = (select auth.uid()); índices na 20261101000174).
 - Funções do Supabase: pessoal-pluggy.
+
+## Revisões
+- 01/12: testes da carteira ok; repetidos parecidos são lançamentos diferentes (código do banco diferente); sem valor
+  absurdo; nada importado desde 05/11. Página da revisão publicada (artifact privado).
 
 ## Próximos passos
 1. Certidões das empresas que não são a MF (sem a empresa que fica fora): tabela própria ligada a Minhas empresas, reaproveitando
