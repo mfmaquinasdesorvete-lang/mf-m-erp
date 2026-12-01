@@ -26,14 +26,14 @@ const ROTULO_NATUREZA = /NATUREZA(\s+D[AE]\s+OPERACAO)?/;
 const ROTULO_INFO = /(INFORMAC(OES|AO)\s+(COMPLEMENTAR|ADICIONA)\w*|DADOS\s+ADICIONAIS|OBSERVAC(OES|AO)|INF\.?\s*COMPL\w*)/;
 
 /** Valor de um rótulo: o resto da própria célula ("CFOP: 5202") ou a próxima célula preenchida à direita ou abaixo. */
-function valorDoRotulo(linhas: unknown[][], l: number, c: number, rotulo: RegExp): string {
+function valorDoRotulo(linhas: unknown[][], l: number, c: number, rotulo: RegExp, aceita: (s: string) => boolean = () => true, abaixo = 4): string {
   // o texto depois do rótulo na mesma célula ("CFOP: 5202", "Natureza da operação - Devolução de compra")
   const celula = txt(linhas[l][c]);
   const m = new RegExp(rotulo.source, "i").exec(norm(celula));
   const resto = m ? celula.slice(m.index + m[0].length).replace(/^[^:\-–]*?[:\-–]\s*/, "").trim() : "";
-  if (resto) return resto;
-  for (let k = c + 1; k < (linhas[l]?.length ?? 0); k++) if (txt(linhas[l][k])) return txt(linhas[l][k]);
-  for (let k = l + 1; k < Math.min(linhas.length, l + 4); k++) if (txt(linhas[k]?.[c])) return txt(linhas[k][c]);
+  if (resto && aceita(resto)) return resto;
+  for (let k = c + 1; k < (linhas[l]?.length ?? 0); k++) if (txt(linhas[l][k]) && aceita(txt(linhas[l][k]))) return txt(linhas[l][k]);
+  for (let k = l + 1; k < Math.min(linhas.length, l + 1 + abaixo); k++) if (txt(linhas[k]?.[c]) && aceita(txt(linhas[k][c]))) return txt(linhas[k][c]);
   return "";
 }
 
@@ -47,30 +47,49 @@ export function lerModeloDevolucao(linhas: unknown[][], itensNota: ItemNota[]): 
     if (!n) return;
     if (!cfop && ROTULO_CFOP.test(n)) {
       // o número vem depois da palavra CFOP, na mesma célula ou ao lado ("5.202" também vale)
-      const m = /\b([1-7])\.?(\d{3})\b/.exec(norm(valorDoRotulo(linhas, l, c, ROTULO_CFOP)));
+      // ao lado ou abaixo (rótulos em cima e valores embaixo, ou CFOP como coluna da tabela de itens)
+      const ehCfop = (v: string) => /\b[1-7]\.?\d{3}\b/.test(norm(v));
+      const m = /\b([1-7])\.?(\d{3})\b/.exec(norm(valorDoRotulo(linhas, l, c, ROTULO_CFOP, ehCfop, 50)));
       if (m) cfop = m[1] + m[2];
     }
-    if (!natureza && ROTULO_NATUREZA.test(n)) natureza = valorDoRotulo(linhas, l, c, ROTULO_NATUREZA) || null;
-    if (!informacoes && ROTULO_INFO.test(n)) informacoes = valorDoRotulo(linhas, l, c, ROTULO_INFO) || null;
+    // a célula ao lado pode ser outro rótulo (rótulos numa linha, valores embaixo): aí o valor está embaixo
+    const naoRotulo = (v: string) => ![ROTULO_CFOP, ROTULO_NATUREZA, ROTULO_INFO].some((r) => r.test(norm(v)));
+    if (!natureza && ROTULO_NATUREZA.test(n)) natureza = valorDoRotulo(linhas, l, c, ROTULO_NATUREZA, naoRotulo) || null;
+    if (!informacoes && ROTULO_INFO.test(n)) informacoes = valorDoRotulo(linhas, l, c, ROTULO_INFO, naoRotulo) || null;
     // cabeçalho da tabela de itens: uma linha com "código" e "quantidade"
     if (!cabecalho && /^C(O|Ó)D/.test(n)) {
-      const qtd = (linha ?? []).findIndex((x) => /^(QTD|QUANT|QTDE)/.test(norm(x)));
+      // a coluna da quantidade que volta ("Qtd a devolver"), não a da nota original ("Qtd NF")
+      const cab = (linha ?? []).map((x) => norm(x));
+      const ehQtd = (h: string) => /^(QTD|QUANT|QTDE)/.test(h);
+      let qtd = cab.findIndex((h) => ehQtd(h) && /(DEVOLV|RETORN|REMESS|ENVIA|CONSERT)/.test(h));
+      if (qtd < 0) qtd = cab.findIndex((h) => ehQtd(h) && !/\b(NF|NFE|NOTA|ORIGINAL|FATURAD|COMPRAD|VENDID)\b/.test(h));
+      if (qtd < 0) qtd = cab.findIndex(ehQtd);
       if (qtd >= 0) cabecalho = { linha: l, codigo: c, qtd, descricao: (linha ?? []).findIndex((x) => /^(DESCRI|PRODUTO|ITEM)/.test(norm(x))) };
     }
   }));
 
   const itens: ModeloLido["itens"] = [];
   const naoAchados: string[] = [];
-  const porCodigo = new Map(itensNota.filter((i) => soCodigo(i.codigo)).map((i) => [soCodigo(i.codigo), i]));
-  const acharItem = (codigo: unknown, descricao: unknown) => {
+  // o mesmo produto pode estar em mais de uma linha da nota (preço ou lote diferente): a quantidade é repartida
+  const porCodigo = new Map<string, ItemNota[]>();
+  for (const i of itensNota) { const k = soCodigo(i.codigo); if (k) porCodigo.set(k, [...(porCodigo.get(k) ?? []), i]); }
+  const acharItens = (codigo: unknown, descricao: unknown): ItemNota[] => {
     const pc = porCodigo.get(soCodigo(codigo));
     if (pc) return pc;
     const d = norm(descricao);
-    return d.length >= 6 ? itensNota.find((i) => norm(i.descricao) === d || norm(i.descricao).startsWith(d) || d.startsWith(norm(i.descricao))) : undefined;
+    return d.length >= 6 ? itensNota.filter((i) => norm(i.descricao) === d || norm(i.descricao).startsWith(d) || d.startsWith(norm(i.descricao))) : [];
   };
-  const somar = (item: ItemNota, quantidade: number, linha: string) => {
-    const ja = itens.find((x) => x.numero === item.numero);
-    if (ja) ja.quantidade += quantidade; else itens.push({ numero: item.numero, quantidade, linha });
+  const somar = (lista: ItemNota[], quantidade: number, linha: string) => {
+    let resto = quantidade;
+    lista.forEach((item, k) => {
+      const ja = itens.find((x) => x.numero === item.numero);
+      const posto = ja?.quantidade ?? 0;
+      // cada linha recebe até o disponível dela; o que sobrar fica na última (a tela avisa que passou)
+      const q = k === lista.length - 1 ? resto : Math.max(0, Math.min(resto, item.disponivel - posto));
+      if (q <= 0) return;
+      resto -= q;
+      if (ja) ja.quantidade += q; else itens.push({ numero: item.numero, quantidade: q, linha });
+    });
   };
 
   if (cabecalho) {
@@ -80,8 +99,8 @@ export function lerModeloDevolucao(linhas: unknown[][], itensNota: ItemNota[]): 
       const codigo = linha[h.codigo], q = numeroPlanilha(linha[h.qtd]);
       if (!txt(codigo) && !(q > 0)) continue;
       if (!(q > 0)) continue;
-      const item = acharItem(codigo, h.descricao >= 0 ? linha[h.descricao] : "");
-      if (item) somar(item, q, txt(codigo));
+      const lista = acharItens(codigo, h.descricao >= 0 ? linha[h.descricao] : "");
+      if (lista.length) somar(lista, q, txt(codigo));
       else naoAchados.push([txt(codigo), h.descricao >= 0 ? txt(linha[h.descricao]) : ""].filter(Boolean).join(" · "));
     }
   } else {
@@ -100,7 +119,8 @@ export function lerModeloDevolucao(linhas: unknown[][], itensNota: ItemNota[]): 
 /** Lê a planilha (xlsx, xls, csv) e devolve as linhas da primeira aba que tem conteúdo. */
 export async function linhasDaPlanilha(arquivo: File): Promise<unknown[][]> {
   const XLSX = await import("xlsx");
-  const wb = XLSX.read(new Uint8Array(await arquivo.arrayBuffer()), { type: "array" });
+  // raw: o CSV chega como texto (sem trocar vírgula decimal por milhar nem código por número); xlsx/ods não mudam
+  const wb = XLSX.read(new Uint8Array(await arquivo.arrayBuffer()), { type: "array", raw: true });
   for (const nome of wb.SheetNames) {
     const linhas = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[nome], { header: 1, blankrows: false, defval: "" });
     if (linhas.some((l) => l.some((c) => txt(c)))) return linhas;

@@ -23,14 +23,30 @@ export function operacoesDaNota(tipo: "venda" | "compra", cfopsOriginais: string
 export const cfopConserto = (op: Exclude<OperacaoDevolucao, "devolucao">, interestadual: boolean) =>
   (interestadual ? "6" : "5") + OPERACOES_DEVOLUCAO[op].cfop;
 
-/** O CFOP digitado bate com a nota? Saída 5/6/7 e entrada 1/2/3, e o estado (mesmo estado 5/1, outro 6/2). Devolve o problema ou null. */
-export function problemaCfop(cfop: string, opc: { saida: boolean; interestadual: boolean }): string | null {
+/** Final do CFOP (sem o 1º dígito) que cada operação aceita. Devolução: qualquer um menos os de conserto. */
+const FINAIS_CONSERTO = ["915", "916"];
+
+/**
+ * O CFOP digitado bate com a nota? Confere: 4 números; saída (5/6/7) ou entrada (1/2/3); o 1º dígito pelo destino
+ * (mesmo estado 5/1, outro 6/2) ou, na devolução de venda, pelo CFOP da venda original (5→1, 6→2, 7→3); e o final pela
+ * operação (conserto x915, retorno x916, devolução nenhum dos dois). Devolve o problema ou null.
+ */
+export function problemaCfop(cfop: string, opc: { saida: boolean; interestadual: boolean; operacao?: OperacaoDevolucao; cfopOriginal?: string | null }): string | null {
   if (!/^\d{4}$/.test(cfop)) return `CFOP ${cfop || "(vazio)"} inválido: são 4 números`;
   const d = cfop[0];
   if (opc.saida && !["5", "6", "7"].includes(d)) return `CFOP ${cfop} é de entrada; esta nota é de saída (começa com 5 no estado ou 6 para outro estado)`;
   if (!opc.saida && !["1", "2", "3"].includes(d)) return `CFOP ${cfop} é de saída; esta nota é de entrada (começa com 1 no estado ou 2 de outro estado)`;
+  const op = opc.operacao ?? "devolucao";
+  const fim = cfop.slice(1);
+  if (op !== "devolucao" && fim !== OPERACOES_DEVOLUCAO[op].cfop) {
+    return `CFOP ${cfop} não é de ${OPERACOES_DEVOLUCAO[op].rotulo.toLowerCase()}: use ${d === "7" ? d : opc.interestadual ? "6" : "5"}${OPERACOES_DEVOLUCAO[op].cfop}`;
+  }
+  if (op === "devolucao" && FINAIS_CONSERTO.includes(fim)) return `CFOP ${cfop} é de conserto: para mandar ou devolver conserto escolha a opção de conserto`;
   if (d === "7" || d === "3") return null; // exterior
+  // devolução de venda espelha a venda: o 1º dígito segue o CFOP original (5→1, 6→2), não o endereço de hoje
+  const daOriginal = !opc.saida && opc.cfopOriginal ? ({ "5": "1", "6": "2", "7": "3" } as Record<string, string>)[opc.cfopOriginal[0]] : undefined;
+  if (daOriginal) return d === daOriginal ? null : `CFOP ${cfop}: a venda original saiu com ${opc.cfopOriginal}, a devolução começa com ${daOriginal} (${daOriginal}${fim})`;
   const certo = opc.saida ? (opc.interestadual ? "6" : "5") : (opc.interestadual ? "2" : "1");
-  if (d !== certo) return `CFOP ${cfop}: ${opc.interestadual ? "o destinatário é de outro estado" : "o destinatário é do mesmo estado"}, o CFOP começa com ${certo} (${certo}${cfop.slice(1)})`;
+  if (d !== certo) return `CFOP ${cfop}: ${opc.interestadual ? "o destinatário é de outro estado" : "o destinatário é do mesmo estado"}, o CFOP começa com ${certo} (${certo}${fim})`;
   return null;
 }

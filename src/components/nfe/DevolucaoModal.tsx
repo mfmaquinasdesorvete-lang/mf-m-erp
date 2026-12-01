@@ -48,8 +48,8 @@ export function DevolucaoModal({ origem, onClose }: { origem: { tipo: "emitida" 
   const operacao = OPERACAO_DA_ESCOLHA[escolha];
   const op = operacoes.find((o) => o.id === operacao) ?? operacoes[0];
   const naturezaPadrao = op.natureza ?? (previa?.tipo === "venda" ? "Devolução de venda" : "Devolução de compra");
-  /** Quanto ainda dá para usar nesta operação (o que já foi devolvido, ou já mandado para conserto, não conta). */
-  const disponivel = (i: ItemPrevia) => operacao === "devolucao" ? i.disponivel : Math.max(0, i.quantidade - (op.ja?.[i.numero] ?? 0));
+  /** Quanto ainda dá para usar: o que já saiu de vez (devolvido ou retornado) não conta em nenhuma operação. */
+  const disponivel = (i: ItemPrevia) => i.disponivel;
   const cfopPadrao = (i: ItemPrevia) => op.cfop ?? i.cfop;
 
   /** Troca a operação: CFOP e natureza voltam ao padrão dela; "total" já marca tudo, o resto começa vazio. */
@@ -75,7 +75,8 @@ export function DevolucaoModal({ origem, onClose }: { origem: { tipo: "emitida" 
   const escolhidos = (previa?.itens ?? []).filter((i) => num(qtd[i.numero]) > 0);
   const total = escolhidos.reduce((s, i) => s + num(qtd[i.numero]) * i.valor_unitario, 0);
   const passou = escolhidos.some((i) => num(qtd[i.numero]) > disponivel(i) + 1e-9);
-  const problemaDoCfop = (i: ItemPrevia) => previa ? problemaCfop(String(cfop[i.numero] ?? cfopPadrao(i)), { saida: previa.tipo === "compra", interestadual: previa.interestadual }) : null;
+  const problemaDoCfop = (i: ItemPrevia) => previa ? problemaCfop(String(cfop[i.numero] ?? cfopPadrao(i)),
+    { saida: previa.tipo === "compra", interestadual: previa.interestadual, operacao, cfopOriginal: previa.tipo === "venda" ? i.cfop_original : null }) : null;
   const cfopRuim = escolhidos.find((i) => problemaDoCfop(i));
 
   async function lerModelo(f: File | undefined) {
@@ -96,7 +97,10 @@ export function DevolucaoModal({ origem, onClose }: { origem: { tipo: "emitida" 
       : fim === "916" && operacoes.some((o) => o.id === "retorno_conserto") ? "retorno_conserto" : "parcial";
     escolher(e);
     if (modelo.itens.length) setQtd(Object.fromEntries(modelo.itens.map((i) => [i.numero, String(i.quantidade)])));
-    if (modelo.cfop) setCfop(Object.fromEntries(previa.itens.map((i) => [i.numero, modelo.cfop!])));
+    // o CFOP do modelo só entra se servir para a nota (estado, entrada/saída e operação); senão fica o padrão e avisa
+    const ruim = modelo.cfop ? problemaCfop(modelo.cfop, { saida: previa.tipo === "compra", interestadual: previa.interestadual, operacao: OPERACAO_DA_ESCOLHA[e] }) : null;
+    if (modelo.cfop && !ruim) setCfop(Object.fromEntries(previa.itens.map((i) => [i.numero, modelo.cfop!])));
+    if (ruim) notifyError(new Error(`O CFOP do modelo não vale para esta nota (${ruim}); deixei o CFOP certo da operação`));
     setNatureza(modelo.natureza ?? "");
     setInformacoes(modelo.informacoes ?? "");
     setModelo(null);
@@ -211,11 +215,11 @@ export function DevolucaoModal({ origem, onClose }: { origem: { tipo: "emitida" 
                   const q = num(qtd[i.numero]);
                   const livre = disponivel(i);
                   const prob = q > 0 ? problemaDoCfop(i) : null;
-                  const usado = operacao === "devolucao" ? i.devolvida : (op.ja?.[i.numero] ?? 0);
+                  const mandado = operacao === "conserto" ? (op.ja?.[i.numero] ?? 0) : 0;
                   return (
                     <tr key={i.numero}>
                       <td className="px-3 py-2"><div className="font-medium text-fg">{i.descricao}</div><div className="text-xs text-slate-500">{i.codigo} · {brl(i.valor_unitario)}/{i.unidade} · CFOP original {i.cfop_original}</div></td>
-                      <td className="px-3 py-2 text-right text-xs text-slate-600">{i.quantidade} {i.unidade}{usado > 0 && <div className="text-amber-700">{operacao === "conserto" ? "já mandado" : "já devolvido"} {usado}</div>}</td>
+                      <td className="px-3 py-2 text-right text-xs text-slate-600">{i.quantidade} {i.unidade}{i.devolvida > 0 && <div className="text-amber-700">já devolvido {i.devolvida}</div>}{mandado > 0 && <div className="text-sky-700">já mandado p/ conserto {mandado}</div>}</td>
                       <td className="px-3 py-2 text-right">
                         <div className="flex items-center justify-end gap-1">
                           <input className={`input w-20 py-1 text-right ${q > livre + 1e-9 ? "border-red-400" : ""}`} inputMode="decimal" disabled={!livre}

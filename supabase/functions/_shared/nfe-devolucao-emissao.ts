@@ -103,6 +103,14 @@ async function jaDevolvido(db: SupabaseClient, c: Carregada, operacao: OperacaoD
   return soma;
 }
 
+/** O que já saiu de vez de cada item: devoluções e retornos de conserto. Vale para todas as operações (a mesma peça não
+ *  sai duas vezes). A remessa para conserto não entra: a peça volta (o que já foi mandado só aparece como informação). */
+async function jaSaiu(db: SupabaseClient, c: Carregada) {
+  const soma = await jaDevolvido(db, c, "devolucao");
+  if (c.tipo === "compra") for (const [k, v] of await jaDevolvido(db, c, "retorno_conserto")) soma.set(k, (soma.get(k) ?? 0) + v);
+  return soma;
+}
+
 const interestadual = (c: Carregada) => !!c.destinatario.uf && c.destinatario.uf !== String(c.unidade?.uf ?? "").toUpperCase();
 
 function avisos(c: Carregada) {
@@ -120,12 +128,12 @@ function avisos(c: Carregada) {
 
 export async function previaDevolucao(db: SupabaseClient, origem: Origem) {
   const c = await carregar(db, origem);
-  const devolvido = await jaDevolvido(db, c);
+  const devolvido = await jaSaiu(db, c);
   const inter = interestadual(c);
   const ops = operacoesDaNota(c.tipo, c.original.itens.map((i) => i.cfop));
-  // o que já foi mandado (ou devolvido) por cada operação de conserto, para a tela mostrar quanto resta
+  // o que já foi mandado para conserto (só para a tela mostrar; não tira do disponível porque a peça volta)
   const porOperacao: Record<string, Record<number, number>> = {};
-  for (const op of ops.filter((o) => o !== "devolucao")) porOperacao[op] = Object.fromEntries(await jaDevolvido(db, c, op));
+  if (ops.includes("conserto")) porOperacao.conserto = Object.fromEntries(await jaDevolvido(db, c, "conserto"));
   return {
     operacoes: ops.map((id) => ({ id, rotulo: OPERACOES_DEVOLUCAO[id].rotulo, ajuda: OPERACOES_DEVOLUCAO[id].ajuda,
       natureza: id === "devolucao" ? (c.tipo === "venda" ? "Devolução de venda" : "Devolução de compra") : OPERACOES_DEVOLUCAO[id].natureza,
@@ -172,7 +180,7 @@ export async function emitirDevolucao(db: SupabaseClient, origem: Origem, escolh
   const faltas = faltasDestinatario(c.destinatario);
   if (faltas.length) throw new HttpError(400, `dados do ${c.tipo === "venda" ? "cliente" : "fornecedor"} na nota original incompletos: ${faltas.join(", ")}`);
 
-  const devolvido = await jaDevolvido(db, c, operacao);
+  const devolvido = await jaSaiu(db, c);
   for (const e of sel) {
     const o = c.original.itens.find((i) => i.numero === Number(e.numero));
     if (!o) throw new HttpError(400, `item ${e.numero} não existe na nota original`);
@@ -185,7 +193,8 @@ export async function emitirDevolucao(db: SupabaseClient, origem: Origem, escolh
   for (const e of sel) {
     if (!e.cfop) continue;
     const cf = String(e.cfop).replace(/\D/g, "");
-    const problema = problemaCfop(cf, { saida: c.tipo === "compra", interestadual: inter });
+    const original = c.original.itens.find((i) => i.numero === Number(e.numero));
+    const problema = problemaCfop(cf, { saida: c.tipo === "compra", interestadual: inter, operacao, cfopOriginal: c.tipo === "venda" ? original?.cfop : null });
     if (problema) throw new HttpError(400, problema);
     e.cfop = cf;
   }
@@ -312,8 +321,17 @@ async function emitirConserto(
     unidade_id: u.id, valor_total: valor, finalidade: "normal", tipo_operacao: "saida", operacao: OPERACAO_NOTA[operacao],
     ...c.ref, chave_referenciada: c.original.chave, cliente_id: c.cliente_id, fornecedor_id: c.fornecedor_id,
     destinatario_nome: c.destinatario.nome, destinatario_doc: c.destinatario.doc,
-    // só para somar o que já foi mandado (o estoque das notas de finalidade normal não se mexe por aqui)
+    // para somar o que já foi mandado ou devolvido por esta tela
     devolucao_itens: sel.map((e) => ({ numero: Number(e.numero), quantidade: Number(e.quantidade) })),
+    // remessa para conserto: a peça sai do estoque como na nota direta (botão "Baixar estoque" na nota; o retorno do
+    // fornecedor entra pela nota dele). O retorno do que a MF recebeu para consertar não mexe no estoque da MF.
+    ...(operacao === "conserto" ? {
+      itens: sel.map((e) => {
+        const o = c.original.itens.find((i) => i.numero === Number(e.numero))!;
+        const p = c.produtos.get(o.numero);
+        return { produto_id: p?.produto_id ?? null, descricao: o.descricao, quantidade: r2(Number(e.quantidade) * (p?.fator ?? 1)), valor_unitario: o.valor_unitario };
+      }),
+    } : {}),
     observacao_interna: `${rotulo} · a partir da NF ${c.original.numero || c.original.chave.slice(25, 34)}`,
   });
 }

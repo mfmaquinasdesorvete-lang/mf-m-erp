@@ -49,6 +49,24 @@ describe("lerModeloDevolucao", () => {
   });
 });
 
+describe("lerModeloDevolucao: layouts de fornecedor", () => {
+  it("usa a coluna da quantidade a devolver, não a da nota", () => {
+    const r = lerModeloDevolucao([["Código", "Descrição", "CFOP", "Qtd NF", "Qtd devolver"], ["RED-063", "Redutor", "5202", "5", "1"]], ITENS);
+    expect(r.itens.map((i) => [i.numero, i.quantidade])).toEqual([[1, 1]]);
+    expect(r.cfop).toBe("5202"); // CFOP como coluna da tabela de itens
+  });
+  it("acha o CFOP com o rótulo em cima e o valor embaixo", () => {
+    const r = lerModeloDevolucao([["Natureza da operação", "CFOP"], ["Devolução de compra", "6202"]], ITENS);
+    expect(r.cfop).toBe("6202");
+    expect(r.natureza).toBe("Devolução de compra");
+  });
+  it("reparte a quantidade quando o produto está em duas linhas da nota", () => {
+    const dois = [{ numero: 1, codigo: "SEP", descricao: "Separador", disponivel: 2 }, { numero: 2, codigo: "SEP", descricao: "Separador", disponivel: 4 }];
+    const r = lerModeloDevolucao([["Código", "Qtde"], ["SEP", "5"]], dois);
+    expect(r.itens.map((i) => [i.numero, i.quantidade])).toEqual([[1, 2], [2, 3]]);
+  });
+});
+
 describe("numeroPlanilha", () => {
   it("entende número brasileiro e americano", () => {
     expect(numeroPlanilha("1.234,5")).toBe(1234.5);

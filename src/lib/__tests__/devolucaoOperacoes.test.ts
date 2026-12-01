@@ -17,7 +17,7 @@ describe("operações a partir da nota", () => {
 describe("problemaCfop", () => {
   it("aceita o CFOP certo para saída e entrada", () => {
     expect(problemaCfop("5202", { saida: true, interestadual: false })).toBeNull();
-    expect(problemaCfop("6915", { saida: true, interestadual: true })).toBeNull();
+    expect(problemaCfop("6915", { saida: true, interestadual: true, operacao: "conserto" })).toBeNull();
     expect(problemaCfop("2202", { saida: false, interestadual: true })).toBeNull();
     expect(problemaCfop("7202", { saida: true, interestadual: true })).toBeNull();
   });
@@ -26,5 +26,14 @@ describe("problemaCfop", () => {
     expect(problemaCfop("1202", { saida: true, interestadual: false })).toMatch(/entrada/);
     expect(problemaCfop("5202", { saida: false, interestadual: false })).toMatch(/saída/);
     expect(problemaCfop("520", { saida: true, interestadual: false })).toMatch(/4 números/);
+  });
+  it("confere o CFOP com a operação", () => {
+    expect(problemaCfop("5202", { saida: true, interestadual: false, operacao: "conserto" })).toMatch(/5915/);
+    expect(problemaCfop("6916", { saida: true, interestadual: true, operacao: "retorno_conserto" })).toBeNull();
+    expect(problemaCfop("5915", { saida: true, interestadual: false, operacao: "devolucao" })).toMatch(/conserto/);
+  });
+  it("devolução de venda segue o CFOP da venda original, não o endereço de hoje", () => {
+    expect(problemaCfop("1202", { saida: false, interestadual: true, cfopOriginal: "5102" })).toBeNull();
+    expect(problemaCfop("2202", { saida: false, interestadual: true, cfopOriginal: "5102" })).toMatch(/5102/);
   });
 });
