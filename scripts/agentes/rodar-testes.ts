@@ -130,6 +130,10 @@ function simular(nome: string, inp: Record<string, unknown>): string {
       const h = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date());
       return h.replace(",", " ·");
     }
+    const cmd = String(inp.command ?? "");
+    if (/vitest|npm (run )?test|tsc\b/.test(cmd)) return "(simulado) Typecheck sem erros. Test Files 240 passed (240) · Tests 1480 passed (1480).";
+    if (/git push/.test(cmd)) return "(simulado) enviado para origin/paineis-no-ar.";
+    if (/git pull/.test(cmd)) return "(simulado) Already up to date.";
     return "(simulado) comando executado sem erro.";
   }
   if (nome === "get_advisors") return "(simulado) 2 avisos: tabela sem índice na chave estrangeira; função sem search_path fixo.";
