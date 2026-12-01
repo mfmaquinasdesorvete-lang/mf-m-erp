@@ -209,6 +209,10 @@ const pedidos = porNivel[0] * 6 + porNivel[1] + porNivel[2] * 6;
 const custo = pedidos * (2000 * 4 + 12000 * 0.2 + 1200 * 20) / 1e6;
 console.log(`Estimativa: cerca de ${pedidos} pedidos à API, perto de US$ ${custo.toFixed(2)} (preço de tabela do ${MODELO}; o real pode variar).`);
 if (seco) process.exit(0);
+if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
+  console.error("Falta a chave da API: o segredo ANTHROPIC_API_KEY não chegou (no GitHub: Settings → Secrets and variables → Actions → Repository secrets).");
+  process.exit(1);
+}
 
 const resultados: ResultadoAvaliacao[] = [];
 const registros: unknown[] = [];
