@@ -1,5 +1,5 @@
 # MEMORY — REV (ERP Line – Revisão: velocidade, links e repetidos)
-Atualizado em 31/10/2026.
+Atualizado em 01/12/2026.
 
 ## Estado agora
 31/10: segunda rodada feita, relatório em `.claude/skills/rev/auditoria-2026-10-31.md` (10 achados). Pacote de entrada 724 KB (era 918 em 27/10), Sobre 172 KB ao abrir. Publicado e conferido (index-BWBWH45K.js).
@@ -7,6 +7,7 @@ Primeira auditoria geral feita em 27/10: relatório em `.claude/skills/rev/audit
 com o chat dono de cada um). Dois consertos de velocidade feitos e publicados.
 
 ## No ar
+- 01/12: documentos de docs/ gerados de novo do código (tela nova Oportunidades (CRM); perfis com menos telas, pela regra de 27/10 "cada papel só com o que é dele"); 0 links quebrados, sem dados da empresa.
 - 31/10 (conferido): index-BWBWH45K.js, entrada 724 KB e Sobre por aba (172 KB).
 - 29/10 (conferido): site index-CCLdmYCi.js com tudo da auditoria (Produção em Fábrica e estoque, código sem uso apagado, consertos dos chats); pacote de entrada 813 KB. Banco: índices repetidos e tmp_oc_plano_2310 apagados pela usuária no SQL Editor.
 - 27/10: site com o pacote de entrada mais leve e o Sobre sem o histórico repetido (index-Com_oaXI.js, conferido na Hostinger).
