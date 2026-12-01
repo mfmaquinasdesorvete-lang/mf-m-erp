@@ -16,7 +16,7 @@ import { BarraFiltros, type SugestaoFiltro } from "@/components/filtros/BarraFil
 
 type AnuncioProduto = {
   anuncio_id: string; ml_item_id: string; variation_id: string | null; titulo: string | null; quantidade: number;
-  status_ml: string | null; preco_ml: number | null; estoque_ml: number | null; erro: string | null;
+  status_ml: string | null; status_motivo?: string | null; preco_ml: number | null; estoque_ml: number | null; erro: string | null;
 };
 type ProdutoML = {
   id: string; sku: string | null; nome: string; tipo: string; preco: number; foto: string | null; disponibilidade: string;
@@ -31,6 +31,14 @@ const STATUS: Record<string, { texto: string; cor: string }> = {
   closed: { texto: "Finalizado", cor: "bg-slate-100 text-slate-600" },
   under_review: { texto: "Em revisão", cor: "bg-sky-100 text-sky-800" },
 };
+/** Motivo da pausa (sub_status do Mercado Livre) em português; o que não conhecemos aparece como veio. */
+const MOTIVO: Record<string, string> = {
+  out_of_stock: "sem estoque no anúncio", waiting_for_patch: "o Mercado Livre pede uma correção no anúncio",
+  held: "retido pelo Mercado Livre", warning: "com alerta do Mercado Livre", suspended: "suspenso pelo Mercado Livre",
+  freezed: "congelado pelo Mercado Livre", picture_download_pending: "fotos ainda carregando", deleted: "excluído",
+  forbidden: "proibido pelo Mercado Livre", banned: "proibido pelo Mercado Livre", moderation_penalty: "penalizado na moderação",
+};
+const motivoPausa = (m: string | null | undefined) => (m ? m.split(/\s*,\s*/).map((x) => MOTIVO[x] ?? x.replace(/_/g, " ")).join("; ") : "");
 const sem = (s: string | null | undefined) => (s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 export function ProdutosLojaML({ podeMudar = false }: { podeMudar?: boolean }) {
@@ -141,6 +149,7 @@ export function ProdutosLojaML({ podeMudar = false }: { podeMudar?: boolean }) {
                             {a.estoque_ml != null ? ` · ${a.estoque_ml} ${pl(a.estoque_ml, "disponível", "disponíveis")}` : ""}
                             {s && <> · <span className={`rounded-full px-1.5 py-0.5 font-semibold ${s.cor}`}>{s.texto}</span></>}
                           </span>
+                          {a.status_ml !== "active" && a.status_motivo && <span className="block text-xs text-amber-800">Motivo: {motivoPausa(a.status_motivo)}</span>}
                           {a.erro && <span className="block text-xs text-red-700">{a.erro}</span>}
                         </li>
                       );
