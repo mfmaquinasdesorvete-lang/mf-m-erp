@@ -123,3 +123,4 @@ Confiro se cada pedido feito aos chats deu certo e está no ar, cobro os chats p
 - Publicação parada há mais de 20 min é marcada como abandonada pela própria trava.
 - A main é antiga: conferir sempre na `paineis-no-ar`.
 - Resumo da manhã: agendar o próximo ANTES de perguntar com botões. Em 10/11 a pergunta ficou sem resposta, o turno parou e os resumos de 11 a 13/11 não saíram.
+- Desde 01/12: o que a usuária precisa fazer vai numa página visual curta (Artifact, modelo do ELO: frase do porquê, cartões numerados com caixinha, link, tempo e o que vem depois; uma tarefa por página). No chat e no aviso, só 1 a 3 linhas com o link. Lembrar os chats dessa regra ao cobrar.

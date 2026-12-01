@@ -41,6 +41,7 @@ Atualizado em 28/10/2026.
 - 29/11 08:41: conferência silenciosa, nada mudou. Amanhã (segunda 30/11) vai o lembrete semanal.
 - 30/11 08:41: lembrete semanal (aviso + celular): inutilização SP. Nada mudou no banco. Próximo 01/12 (silencioso); próximo lembrete 07/12.
 - 01/12 08:41: conferência silenciosa, nada mudou.
+- 01/12 11:50: regra nova da usuária (ELO, CLAUDE.md 13e8e66): tudo que ela precisa fazer vira página visual curta (Artifact), uma tarefa por página, e no chat só 1 a 3 linhas com o link. Feita a página da inutilização SP: https://claude.ai/artifact/2s2jD8aGhdwaSc5TUfqRSU. Resumo agendado atualizado para levar o link.
   Próximo: 02/12 08:40 (silencioso).
 Primeira lista montada e mandada em 27/10 (`lista.md`, 9 tarefas de painel). Cobrança diária de manhã com send_later
 (08:40 de Brasília); a cada disparo, conferir, avisar e agendar o dia seguinte.
