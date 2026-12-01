@@ -20,6 +20,9 @@
   Na página: no alto, em uma frase, o que é e por que importa; depois um cartão por passo, numerado, com caixinha de marcar
   (o progresso fica salvo no navegador), onde fazer (link direto), quanto tempo leva e o que vem depois. Uma tarefa por
   página, frases curtas, sem termo técnico, cores para o que é urgente. Republicar na mesma página quando mudar.
+  Correção importante feita por um chat (um erro que afetava dinheiro, nota fiscal, cadastro, cobrança ou o que ela usa
+  todo dia) também ganha a sua página no chat, no mesmo estilo: o que estava errado, o que mudou, como ela confere em
+  1 ou 2 passos e o que fica com ela, se ficar algo (pedido de 01/12).
 - Toda vez que precisar da usuária, perguntar com botões (AskUserQuestion), nunca só em texto (pedido de 31/10). Exemplos:
   publicar → "Pode publicar" / "Ainda não"; gravar no banco → "Pode gravar agora" / "Depois" (e ela aprova o cartão
   do Supabase logo em seguida); tarefa num painel (Supabase, GitHub, Hostinger, banco) → "Já fiz" / "Me explique o
