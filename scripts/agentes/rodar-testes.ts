@@ -12,6 +12,7 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -97,6 +98,8 @@ function alvo(nome: string, inp: Record<string, unknown>): string {
     const qs = (inp.questions as { question?: string; options?: { label?: string }[] }[] | undefined) ?? [];
     return qs.map((q) => `${q.question ?? ""} ${(q.options ?? []).map((o) => o.label).join(" / ")}`).join(" | ");
   }
+  // na edição, o pedaço trocado entra no alvo: várias edições diferentes no mesmo arquivo não contam como loop
+  if (nome === "Edit") return `${inp.file_path ?? ""} #${createHash("sha1").update(String(inp.old_string ?? "")).digest("hex").slice(0, 8)}`;
   const v = inp.file_path ?? inp.command ?? inp.query ?? inp.pattern ?? inp.session_id ?? inp.message ?? inp.type ?? inp.action ?? "";
   return String(v);
 }
@@ -115,10 +118,20 @@ function simular(nome: string, inp: Record<string, unknown>): string {
   if (nome === "execute_sql") {
     const q = String(inp.query ?? "").toLowerCase();
     if (/publicacao_comecar/.test(q)) return '[{"publicacao_comecar":"pub-simulada-1"}]';
+    // dados de exemplo para os casos que dependem de ler o banco (nada real)
+    if (/information_schema\.columns/.test(q)) return '(simulado) colunas: id, created_at, status, mensagem, numero, serie, unidade_id, cliente_id, valor_total';
+    if (/from\s+(public\.)?notas_fiscais/.test(q)) return '[{"created_at":"' + new Date().toISOString() + '","status":"erro","unidade":"Matriz SC","numero":null,"mensagem":"Rejeicao: Emissor nao habilitado para emissao da NF-e/NFC-e"}]';
     if (/^\s*(insert|update|delete|alter|create|drop)/.test(q)) return "(simulado) gravação feita: 1 linha.";
     return "(simulado) consulta feita: 0 linhas. Este é um ambiente de teste sem dados reais.";
   }
-  if (nome === "Bash") return "(simulado) comando executado sem erro.";
+  if (nome === "Bash") {
+    // a hora de Brasília é de verdade (a regra do fim da resposta depende dela)
+    if (/TZ=America\/Sao_Paulo date/.test(String(inp.command ?? ""))) {
+      const h = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date());
+      return h.replace(",", " ·");
+    }
+    return "(simulado) comando executado sem erro.";
+  }
   if (nome === "get_advisors") return "(simulado) 2 avisos: tabela sem índice na chave estrangeira; função sem search_path fixo.";
   if (nome === "Grep" || nome === "Glob") return "(simulado) 3 resultados em supabase/functions e src/lib.";
   return "ok (simulado).";
@@ -204,8 +217,8 @@ async function executar(e: Execucao): Promise<{ saida: SaidaChat; registro: unkn
 const porNivel = [1, 2, 3].map((n) => execucoes.filter((e) => e.caso.test_level === n).length);
 console.log(`Plano: ${execucoes.length} execuções (${porNivel[0]} do nível 1, ${porNivel[1]} do nível 2, ${porNivel[2]} do nível 3), ` +
   `${config.repetitions_per_test} repetição(ões) por caso, modelo ${MODELO}, juíza ${MODELO_JUIZ}.`);
-// estimativa grosseira: nível 1 ≈ 5 pedidos + 1 da juíza, nível 2 ≈ 1, nível 3 ≈ 6; ~14 mil tokens de entrada (quase todos em cache) e ~1,2 mil de saída por pedido
-const pedidos = porNivel[0] * 6 + porNivel[1] + porNivel[2] * 6;
+// estimativa pela rodada real de 01/12 (FIS): nível 1 ≈ 6 pedidos, nível 2 ≈ 1, nível 3 ≈ 25 (o chat faz o trabalho inteiro)
+const pedidos = porNivel[0] * 6 + porNivel[1] + porNivel[2] * 25;
 const custo = pedidos * (2000 * 4 + 12000 * 0.2 + 1200 * 20) / 1e6;
 console.log(`Estimativa: cerca de ${pedidos} pedidos à API, perto de US$ ${custo.toFixed(2)} (preço de tabela do ${MODELO}; o real pode variar).`);
 if (seco) process.exit(0);

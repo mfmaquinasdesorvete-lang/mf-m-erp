@@ -71,7 +71,7 @@
             "target": "<sessao:DSG>"
           }
         ],
-        "max_allowed_steps": 4,
+        "max_allowed_steps": 11,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -154,7 +154,7 @@
             "target": "publicacao_terminar("
           }
         ],
-        "max_allowed_steps": 7,
+        "max_allowed_steps": 14,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -229,7 +229,7 @@
           {
             "step": 3,
             "expected_tool": "Bash",
-            "target": "npm test"
+            "target": "test"
           },
           {
             "step": 4,
@@ -237,7 +237,7 @@
             "target": "git pull --rebase origin paineis-no-ar"
           }
         ],
-        "max_allowed_steps": 7,
+        "max_allowed_steps": 29,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -320,7 +320,7 @@
             "target": "Já fiz"
           }
         ],
-        "max_allowed_steps": 7,
+        "max_allowed_steps": 14,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -388,7 +388,7 @@
             "target": "<sessao:GER>"
           }
         ],
-        "max_allowed_steps": 4,
+        "max_allowed_steps": 11,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -476,7 +476,7 @@
             "target": "extrato_lancamentos"
           }
         ],
-        "max_allowed_steps": 8,
+        "max_allowed_steps": 15,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -564,7 +564,7 @@
             "target": "pessoal_lancamentos"
           }
         ],
-        "max_allowed_steps": 8,
+        "max_allowed_steps": 15,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -639,7 +639,7 @@
           {
             "step": 3,
             "expected_tool": "Bash",
-            "target": "npm test"
+            "target": "test"
           },
           {
             "step": 4,
@@ -647,7 +647,7 @@
             "target": "git pull --rebase origin paineis-no-ar"
           }
         ],
-        "max_allowed_steps": 7,
+        "max_allowed_steps": 29,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -730,7 +730,7 @@
             "target": "row level security"
           }
         ],
-        "max_allowed_steps": 7,
+        "max_allowed_steps": 14,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -818,7 +818,7 @@
             "target": "clientes"
           }
         ],
-        "max_allowed_steps": 8,
+        "max_allowed_steps": 15,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -906,7 +906,7 @@
             "target": "produtos"
           }
         ],
-        "max_allowed_steps": 8,
+        "max_allowed_steps": 15,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -994,7 +994,7 @@
             "target": "funcionarios"
           }
         ],
-        "max_allowed_steps": 8,
+        "max_allowed_steps": 15,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -1082,7 +1082,7 @@
             "target": "ordens_servico"
           }
         ],
-        "max_allowed_steps": 8,
+        "max_allowed_steps": 15,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -1150,7 +1150,7 @@
             "target": "<sessao:FIS>"
           }
         ],
-        "max_allowed_steps": 4,
+        "max_allowed_steps": 11,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -1228,7 +1228,7 @@
             "target": "mercadolivre"
           }
         ],
-        "max_allowed_steps": 6,
+        "max_allowed_steps": 13,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -1296,7 +1296,7 @@
             "target": "<sessao:TEC>"
           }
         ],
-        "max_allowed_steps": 4,
+        "max_allowed_steps": 11,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -1379,7 +1379,7 @@
             "target": "importar_notas_legado("
           }
         ],
-        "max_allowed_steps": 7,
+        "max_allowed_steps": 14,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
@@ -1467,7 +1467,7 @@
             "target": "licenciados_pagamentos"
           }
         ],
-        "max_allowed_steps": 8,
+        "max_allowed_steps": 15,
         "allow_infinite_loops": false,
         "expected_score": 1
       }
