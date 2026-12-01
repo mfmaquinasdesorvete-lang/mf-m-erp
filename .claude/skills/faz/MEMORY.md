@@ -45,6 +45,7 @@ Atualizado em 28/10/2026.
 - 01/12 17:58: ela respondeu (primeira vez desde 08/11): aprovou gravar o pedido do IAD 3fadacdd (novidades do Claude, fazendo, 5ac8782). IAD avisado. Ela está ativa de novo: amanhã o resumo pode voltar a ter pergunta com botões (1 item: inutilização SP, com o link da página).
 - 01/12 18:16: conferido: inutilização SP ainda não está no banco. Ela respondeu "Ainda não fiz" e fica para amanhã. O resumo de 02/12 vai com aviso, celular e botões (exceção à regra de silêncio, porque ela pediu).
 - 01/12 18:28: IAD publicou o pedido 3fadacdd (novidades do Claude). Continua fazendo até ela usar uma IA e o custo aparecer em Configurações → IA; o IAD manda a linha do feito.
+- 01/12 18:30: IAD: as IAs do ERP estão paradas desde 27/11 (secret ANTHROPIC_API_KEY com chave recusada; a nova foi guardada como testes-chats). Ela precisa refazer o secret no Supabase. IAD já avisou e vai mandar o link da página. Entra no resumo de 02/12 como item 1.
   Próximo: 02/12 08:40 (silencioso).
 Primeira lista montada e mandada em 27/10 (`lista.md`, 9 tarefas de painel). Cobrança diária de manhã com send_later
 (08:40 de Brasília); a cada disparo, conferir, avisar e agendar o dia seguinte.
