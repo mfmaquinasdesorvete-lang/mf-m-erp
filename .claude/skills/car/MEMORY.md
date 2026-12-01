@@ -18,6 +18,7 @@ contas do mês, controle sem cobrança e a ficha das empresas. O que falta depen
 - Período "Semana" e a carteira abre nele (ae9bf6b); "próximo" das Contas do mês sem nada pago começa no mês
   desde (a892713). No ar em 29/10.
 - Cartão "Controle (não vou cobrar)" (pessoal_controle): valores só para acompanhar, fora dos saldos (e90d5a7).
+- Conta InfinitePay (nova em 01/12): novembro lançado do OFX, saldo inicial calculado para fechar com o saldo do arquivo.
 - Conta encerrada com as vendas por dia de uma loja que usou a maquininha de um familiar (dados, sem código novo).
 
 ## Em andamento
@@ -25,7 +26,7 @@ contas do mês, controle sem cobrança e a ficha das empresas. O que falta depen
 
 ## Esperando a usuária
 - Pagar o DAS do MEI de outubro (venceu 20/11; ela disse em 01/12 que ainda não pagou) e marcar em Contas do mês.
-- Importar os extratos de outubro e novembro do Itaú e do Nubank (estão até meados/fim de outubro).
+- Itaú: falta o extrato de 20/10 a 31/10 (novembro já entrou). Nubank: falta de 17/10 em diante.
 - Dizer o valor certo de um lançamento digitado que foi anulado na auditoria (aluguel com água e luz).
 - Dizer se uma conta antiga (extrato só de 2024) ainda existe, para encerrar ou acertar o saldo.
 - Dizer o que passou para a conta de um familiar em 23/09.
@@ -59,6 +60,7 @@ contas do mês, controle sem cobrança e a ficha das empresas. O que falta depen
   absurdo; nada importado desde 05/11. Página da revisão publicada (artifact privado).
 
 ## Próximos passos
+0. Extrato de conta de empresa que fica fora do ERP (ex.: Unicred PJ dela) não entra na carteira.
 1. Certidões das empresas que não são a MF (sem a empresa que fica fora): tabela própria ligada a Minhas empresas, reaproveitando
    quadroCertidoes, prazoDe e validadeSugerida de src/lib/certidoes.ts.
 2. Detectar extrato da mesma conta importado em outra conta (o "repetidos" hoje só olha dentro da mesma conta).
