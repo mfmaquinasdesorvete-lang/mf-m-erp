@@ -40,7 +40,8 @@ Atualizado em 28/10/2026.
 - 28/11 08:41: conferência silenciosa, nada mudou.
 - 29/11 08:41: conferência silenciosa, nada mudou. Amanhã (segunda 30/11) vai o lembrete semanal.
 - 30/11 08:41: lembrete semanal (aviso + celular): inutilização SP. Nada mudou no banco. Próximo 01/12 (silencioso); próximo lembrete 07/12.
-  Próximo: 01/12 08:40 (silencioso).
+- 01/12 08:41: conferência silenciosa, nada mudou.
+  Próximo: 02/12 08:40 (silencioso).
 Primeira lista montada e mandada em 27/10 (`lista.md`, 9 tarefas de painel). Cobrança diária de manhã com send_later
 (08:40 de Brasília); a cada disparo, conferir, avisar e agendar o dia seguinte.
 
