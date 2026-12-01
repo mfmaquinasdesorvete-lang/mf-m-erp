@@ -67,6 +67,9 @@ degradê nem brilho decorativo, escuro liso como padrão. Celular repaginado no 
   (aparência "noite" nos 5 apps do celular, "erp" na janela "Instalar o app" do rodapé do menu, que some quando já
   está instalado ou o navegador não instala). Manifesto e tela offline com o fundo #0a0b1a; sw.js v3 com limite de 300
   arquivos guardados. Fotos de instalação no manifesto: não (a demonstração sai com a faixa "Prévia").
+  Conferência de 8 itens (regras-design.md): peças e tokens (Button, Modal, noite-*, brand, sem cor solta) ✓ · uma ação
+  principal ✓ · celular (iPhone e Android) ✓ · estados (instalado, não dá, desistiu) ✓ · fechar com X/Esc ✓ · leitor de
+  tela (passos numerados com sr-only, role=status) ✓ · todos os papéis ✓ · tarefa real na demonstração e manifesto no ar ✓.
 
 ## Em andamento
 - Rodada de fechamento: testar a janela de avisos com um aviso de verdade (pedido aec3838c).
