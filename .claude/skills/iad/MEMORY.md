@@ -8,8 +8,8 @@ Rodada de fechamento (27/10): "feito" só depois do teste com tarefa real. Pelo 
 usadas de verdade: Anotar por voz, Perguntar à IA e Analisar com IA nos títulos (17 pareceres coerentes em 26/10).
 As outras estão no ar e esperando o primeiro uso real.
 01/12: pedido "novidades do Claude de novembro" — a usuária escolheu as 4 modernizações (erros em português claro,
-custo da IA no ERP, Perguntar à IA em continuação, modelo econômico nas IAs simples); feitas no mesmo dia, esperando
-a publicação (migração + 11 funções + site). Página visual: https://claude.ai/artifact/3xtzgpkzmKMnRweVHDNMo4
+custo da IA no ERP, Perguntar à IA em continuação, modelo econômico nas IAs simples); feitas e publicadas no mesmo dia
+(migração 20261201211214, 11 funções, site). "Feito" quando o primeiro uso real mostrar o custo na tela. Página visual: https://claude.ai/artifact/3xtzgpkzmKMnRweVHDNMo4
 
 ## No ar
 - Anotar por voz (🎤 em todas as telas), Anotações, pagamentos anotados na conciliação, ok do giga por voz;
@@ -24,7 +24,7 @@ a publicação (migração + 11 funções + site). Página visual: https://claud
 - Documentos: ✨ Resumir com IA (PDF e foto, guardado) e "Achar pelo assunto".
 - Controle: Configurações → Inteligência artificial (IA desligada, registro de uso de todas as funções, e desde 01/12
   o custo estimado do mês por IA, o interruptor do modelo econômico e o custo em cada linha do registro).
-- Desde 01/12 (publicação pendente): biblioteca da Anthropic 1.9.0 (API 2026-10-21) nas 11 funções; erro da API em
+- Desde 01/12 (no ar): biblioteca da Anthropic 1.9.0 (API 2026-10-21) nas 11 funções; erro da API em
   português claro (cheia, sem crédito, limite do minuto ou do mês, grande demais, sem internet); conversa em fio no
   Perguntar à IA e na Dúvida de manutenção ("e em SP?" continua da resposta anterior, "Começar do zero"); modelo
   econômico Haiku 5.5 nas IAs de ler e preencher (cliente, produto e notas, orçamento, resumir, achar pelo assunto).
@@ -36,8 +36,6 @@ a publicação (migração + 11 funções + site). Página visual: https://claud
   lote vai pelo FAZ (SQL Editor).
 
 ## Esperando a usuária
-- Publicar as novidades de 01/12 ("Pode publicar"): migração `20261201180000_ia_custo_modelo_leve.sql`, as 11 funções
-  ia-* e o site (Configurações → IA, Perguntar à IA, Dúvida de manutenção).
 - Conferir com uso real depois de publicar: Configurações → IA mostra o custo do mês e o "reaproveitado" alto (as
   instruções estão na memória); se uma IA de preencher vier pior com o modelo econômico, desligar o interruptor.
 - Teste com tarefa real (eu não tenho login no ERP nem a chave da IA para testar sozinho):
