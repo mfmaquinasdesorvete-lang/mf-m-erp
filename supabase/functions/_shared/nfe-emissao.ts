@@ -80,6 +80,9 @@ export const camposDoPedido = (p: any): CamposNfe => ({
 
 /** NF-e de venda de um pedido aprovado (com os ajustes da conferência, se houver). */
 export async function emitirPedido(db: any, pedidoId: string, ajustes?: AjustesNfe | null) {
+  // venda do Mercado Livre com o emissor do próprio Mercado Livre (ml_contas.emitir_nfe = false): a nota é dele
+  const { data: peloML } = await db.rpc("ml_nota_pelo_ml", { p_pedido: pedidoId });
+  if (peloML === true) throw new Error("venda do Mercado Livre: a nota é emitida pelo próprio Mercado Livre, não pelo ERP");
   const [{ data: cfg }, { data: pedido }, { data: ufsLista }] = await Promise.all([
     db.from("configuracoes").select("*").eq("id", 1).single(),
     db.from("pedidos")
@@ -271,7 +274,8 @@ export async function emitirTransferencia(db: any, transferenciaId: string) {
 }
 
 /**
- * NF-e automática: pedidos aprovados sem nota (de qualquer canal) têm a nota emitida.
+ * NF-e automática: pedidos aprovados sem nota (de qualquer canal) têm a nota emitida, menos as vendas do Mercado Livre
+ * cuja nota é emitida por ele (ml_nota_pelo_ml).
  * Só tenta uma vez por pedido: se der erro, fica para alguém corrigir o cadastro e emitir pelo botão.
  */
 export async function emitirAutomaticas(db: any) {
@@ -282,6 +286,8 @@ export async function emitirAutomaticas(db: any) {
   let n = 0;
   for (const p of pedidos ?? []) {
     if (p.notas?.length) continue;
+    const { data: peloML } = await db.rpc("ml_nota_pelo_ml", { p_pedido: p.id });
+    if (peloML === true) continue;
     try { await emitirPedido(db, p.id); n++; } catch (e) {
       await db.from("notas_fiscais").insert({ pedido_id: p.id, referencia: `pedido-auto-${p.id}`, status: "erro", mensagem: `NF-e automática: ${(e as Error).message}` });
     }

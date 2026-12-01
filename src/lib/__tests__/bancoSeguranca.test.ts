@@ -70,6 +70,7 @@ const PUBLICAS: Record<string, string> = {
 
 /** Ajudantes de leitura para quem está logado: devolvem um número, um nome ou um sim/não, sem dado sigiloso */
 const AJUDANTES: Record<string, string> = {
+  ml_nota_pelo_ml: "só diz sim/não: a venda é do Mercado Livre e a nota é dele (fechada para anon)",
   aprovar_cotacao_envio: "repassa para aprovar_frete_envio, que confere o papel",
   clientes_fornecedores: "lista de quem é cliente e fornecedor ao mesmo tempo (só ids)",
   desconto_maximo: "desconto máximo do canal/forma de pagamento",

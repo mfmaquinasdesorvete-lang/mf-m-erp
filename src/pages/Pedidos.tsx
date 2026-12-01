@@ -1290,10 +1290,11 @@ function PedidoModal({ pedido: inicial, onClose, onClonar }: { pedido: Partial<P
               <FileCheck2 size={16} /> NF de outra empresa
             </Button>
           )}
-          {pode("emitir_nfe") && (p.status === "aprovado" || p.status === "entregue") && !temNotaValida && !p.nf_outra_numero && (
+          {/* venda do Mercado Livre: a nota é emitida por ele (decisão de 01/12); o servidor também recusa */}
+          {pode("emitir_nfe") && p.origem !== "marketplace" && (p.status === "aprovado" || p.status === "entregue") && !temNotaValida && !p.nf_outra_numero && (
             <Button type="button" tom="fiscal" onClick={() => emitirNfe()} disabled={ocupado}><FileText size={16} /> Emitir NF-e</Button>
           )}
-          {pode("emitir_nfe") && faltaFaturar && ["aprovado", "faturado", "entregue"].includes(p.status ?? "") && !p.nf_outra_numero && (
+          {pode("emitir_nfe") && p.origem !== "marketplace" && faltaFaturar && ["aprovado", "faturado", "entregue"].includes(p.status ?? "") && !p.nf_outra_numero && (
             <Button type="button" tom="fiscal" onClick={() => setConferirNfe(true)} disabled={ocupado}
               title={`Já tem NF-e de ${brl(fat.jaEmitido)}; falta ${brl(fat.restante)}`}><FileText size={16} /> Emitir NF-e do restante ({brl(fat.restante)})</Button>
           )}
