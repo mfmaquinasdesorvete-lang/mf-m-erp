@@ -15,6 +15,11 @@
   fazer, em 1 ou 2 frases simples>');`. Aparece no meio da tela com som e a voz lê o resumo; o botão abre o chat.
   E mandar também a notificação no celular dela (ferramenta PushNotification, carregar com ToolSearch), começando
   pelo nome do chat: "<chat>: <o que ela precisa fazer>" (até 200 letras, sem valores nem dados pessoais).
+- Página visual para tudo (pedido de 01/12; a usuária tem TDAH e faz várias coisas ao mesmo tempo): tudo o que ela precisa
+  entender, ler ou fazer vira uma página visual (Artifact) curta, e no chat fica só o resumo de 1 a 3 linhas com o link.
+  Na página: no alto, em uma frase, o que é e por que importa; depois um cartão por passo, numerado, com caixinha de marcar
+  (o progresso fica salvo no navegador), onde fazer (link direto), quanto tempo leva e o que vem depois. Uma tarefa por
+  página, frases curtas, sem termo técnico, cores para o que é urgente. Republicar na mesma página quando mudar.
 - Toda vez que precisar da usuária, perguntar com botões (AskUserQuestion), nunca só em texto (pedido de 31/10). Exemplos:
   publicar → "Pode publicar" / "Ainda não"; gravar no banco → "Pode gravar agora" / "Depois" (e ela aprova o cartão
   do Supabase logo em seguida); tarefa num painel (Supabase, GitHub, Hostinger, banco) → "Já fiz" / "Me explique o
