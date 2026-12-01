@@ -15,7 +15,7 @@ Conferido no banco e no GitHub em 27/10: as funções do Supabase estão todas n
 
 ## 00. Supabase: refazer o secret da IA (IAD, 01/12) — 3 minutos
 **Por que importa:** as IAs do ERP estão paradas desde 27/11. O secret ANTHROPIC_API_KEY tem uma chave recusada; a chave nova de 01/12 foi guardada com outro nome (testes-chats).
-**O que fazer:** Supabase → Edge Functions → Secrets → apagar ANTHROPIC_API_KEY e criar de novo com a chave nova. Página do IAD com o passo a passo (link vem do IAD).
+**O que fazer:** Supabase → Edge Functions → Secrets → apagar ANTHROPIC_API_KEY e criar de novo com a chave nova. Página do IAD: https://claude.ai/artifact/Hqbcpvhv6Z4Cou26vi55Za
 
 ## 0a. ~~Contador: recusa 781 das notas da Matriz SC (FIS, 14/11)~~ — RESOLVIDO em 23/11 (SC autoriza de novo)
 **Por que importa:** desde 09/11 a SEFAZ SC recusa as notas da Matriz (emissor não habilitado); notas da Matriz não saem.
