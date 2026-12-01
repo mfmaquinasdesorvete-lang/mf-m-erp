@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { lerModeloDevolucao, numeroPlanilha } from "../modeloDevolucao";
+
+const ITENS = [
+  { numero: 1, codigo: "RED-063", descricao: "Redutor Q 063", disponivel: 2 },
+  { numero: 2, codigo: "ROL-6204", descricao: "Rolamento 6204 ZZ", disponivel: 5 },
+  { numero: 3, codigo: "", descricao: "Retentor 30x47x7", disponivel: 4 },
+];
+
+describe("lerModeloDevolucao", () => {
+  it("lê o modelo com rótulos ao lado e a tabela de itens com cabeçalho", () => {
+    const linhas = [
+      ["MODELO DE NOTA DE DEVOLUÇÃO"],
+      ["Natureza da Operação:", "Devolução de mercadoria"],
+      ["CFOP", "6.202"],
+      ["Informações complementares", "Devolução ref. NF 1234. Protocolo de troca 998877."],
+      [],
+      ["Código", "Descrição", "Qtde", "Valor"],
+      ["RED-063", "Redutor Q 063", "1", "950,00"],
+      ["rol 6204", "Rolamento", "2", "85,40"],
+      ["", "Retentor 30x47x7", "1,0", "24,85"],
+      ["XYZ-999", "Peça que não está na nota", "3", "10"],
+    ];
+    const r = lerModeloDevolucao(linhas, ITENS);
+    expect(r.cfop).toBe("6202");
+    expect(r.natureza).toBe("Devolução de mercadoria");
+    expect(r.informacoes).toBe("Devolução ref. NF 1234. Protocolo de troca 998877.");
+    expect(r.itens.map((i) => [i.numero, i.quantidade])).toEqual([[1, 1], [2, 2], [3, 1]]);
+    expect(r.naoAchados).toEqual(["XYZ-999 · Peça que não está na nota"]);
+  });
+
+  it("lê rótulo e valor na mesma célula", () => {
+    const r = lerModeloDevolucao([["CFOP: 5202"], ["Natureza da operação - Devolução de compra para comercialização"], ["Observações: enviar com o laudo"]], ITENS);
+    expect(r.cfop).toBe("5202");
+    expect(r.natureza).toBe("Devolução de compra para comercialização");
+    expect(r.informacoes).toBe("enviar com o laudo");
+    expect(r.itens).toEqual([]);
+  });
+
+  it("sem cabeçalho acha o item pelo código e a quantidade logo depois", () => {
+    const r = lerModeloDevolucao([["Item", "RED-063", "Redutor", 2], ["ROL-6204", "x", "sem número"]], ITENS);
+    expect(r.itens.map((i) => [i.numero, i.quantidade])).toEqual([[1, 2]]);
+    expect(r.cfop).toBeNull();
+  });
+
+  it("natureza longa é cortada em 60 letras (limite da SEFAZ)", () => {
+    const r = lerModeloDevolucao([["Natureza", "x".repeat(80)]], ITENS);
+    expect(r.natureza).toHaveLength(60);
+  });
+});
+
+describe("numeroPlanilha", () => {
+  it("entende número brasileiro e americano", () => {
+    expect(numeroPlanilha("1.234,5")).toBe(1234.5);
+    expect(numeroPlanilha("2")).toBe(2);
+    expect(numeroPlanilha(3)).toBe(3);
+    expect(numeroPlanilha("abc")).toBeNaN();
+  });
+});

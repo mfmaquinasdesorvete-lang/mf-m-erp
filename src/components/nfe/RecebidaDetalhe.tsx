@@ -214,7 +214,7 @@ export function RecebidaDetalhe({ nota: n, leitura, onClose }: { nota: Recebida;
             {ativa && fin && !n.conta_pagar_id && n.finalidade !== "devolucao" && (
               <Button type="button" variant="secondary" disabled={ocupado} onClick={() => executar({ acao: "lancar_conta", nfe_id: n.id }, (r) => `${r.contas} ${pl(r.contas, "parcela", "parcelas")} ${pl(r.contas, "lançada", "lançadas")} em contas a pagar`, true)}>Lançar a pagar</Button>
             )}
-            {ativa && fin && n.finalidade !== "devolucao" && <Button type="button" variant="secondary" onClick={() => setJanela("devolucao")}><Undo2 size={15} /> NF de devolução</Button>}
+            {ativa && fin && n.finalidade !== "devolucao" && <Button type="button" variant="secondary" onClick={() => setJanela("devolucao")}><Undo2 size={15} /> Devolução ou conserto</Button>}
             {fin && !n.estoque_lancado && <Button type="button" variant="ghost" className="!text-red-600" onClick={() => setJanela("excluir")}><Trash2 size={15} /> Excluir</Button>}
           </div>
         )}

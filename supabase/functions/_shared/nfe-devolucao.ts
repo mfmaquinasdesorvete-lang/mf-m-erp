@@ -272,3 +272,6 @@ export function faltasDestinatario(p: Participante) {
     !p.municipio && "município", p.uf.length !== 2 && "UF", p.cep.length !== 8 && "CEP",
   ].filter(Boolean) as string[];
 }
+
+// Operações a partir da nota original (devolução, conserto, retorno): sem dependências, a tela usa as mesmas regras.
+export { cfopConserto, OPERACOES_DEVOLUCAO, type OperacaoDevolucao, operacoesDaNota, problemaCfop } from "./nfe-devolucao-operacoes.ts";
