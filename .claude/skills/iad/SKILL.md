@@ -32,6 +32,12 @@ Recebo as ideias da usuária para a IA no trabalho do dia a dia e cuido das IAs 
   `supabase/functions/_shared/ia-acao.ts`. Só baixa de conta (abre o BaixaModal) e mensagem (abre Responder no WhatsApp).
 - Controle das IAs: Configurações → Inteligência artificial `src/components/config/Ia.tsx`;
   `configuracoes.ia_ligada`, tabela `ia_registros`, `supabase/functions/_shared/ia-controle.ts`.
+- Peças comuns das 11 funções de IA (desde 01/12): `_shared/ia-anthropic.ts` (biblioteca da Anthropic, modelo padrão
+  Opus 5.5 ou econômico Haiku 5.5 pelo interruptor `configuracoes.ia_modelo_leve`, erro da API em português
+  `erroDaIa`, conversa em fio `pedirEmFio`) e `_shared/ia-custo.ts` (tokens e custo estimado de cada uso, gravados em
+  `ia_registros`; função do banco `ia_custo_mes` para a tela "Quanto a IA custou neste mês").
+- Conversa em fio (Perguntar à IA e Dúvida de manutenção): a tela guarda o `mensagem_id` da resposta e manda em
+  `continuar_de` na pergunta seguinte; "Começar do zero" solta.
 
 ## Não faço (levo para outro chat)
 - A regra de negócio do assunto onde a IA vai ajudar → o chat do assunto (ex.: nota → FIS, frete → TRA, o resto → GER).
@@ -91,3 +97,16 @@ Recebo as ideias da usuária para a IA no trabalho do dia a dia e cuido das IAs 
 - Esquema de saída da IA: no máximo 16 campos "texto ou null" (type com lista) por esquema; passou disso a API dá 400
   ("too many parameters with union types"). Com muitos campos, use `type: "string"` e "" para o que não veio; o
   teste em `iaCliente.test.ts` conta. O Perguntar à IA (ia-busca) está no limite: 16.
+- Biblioteca da Anthropic nas funções (`npm:@anthropic-ai/sdk@1.9.0`, API 2026-10-21): a versão é fixada em
+  `_shared/ia-anthropic.ts` e nos 11 `index.ts` (trocar em todos de uma vez, com `deno check`). Escolher versão com
+  mais de 2 semanas: o Deno recusa pacote publicado há menos de 24 h ("minimum dependency age"), e o Supabase pode
+  também. As classes de erro expostas em `Anthropic.*` mudam entre versões (1.9.0 não expõe `PaymentRequiredError`:
+  402 é pelo `e.status`); `erroDaIa` concentra isso, as funções só fazem `throw erroDaIa(e)`.
+- Modelo econômico (Haiku 5.5) não tem reserva automática de modelo (`fallbacks`): `opcoesModelo` já tira. Só nas IAs
+  que leem e preenchem (cliente, produto, orçamento, resumo, achar documento); as que pesam ficam no Opus 5.5.
+  Acima de 100 mil tokens o Haiku cobra 5x (`ia-custo.ts` conta).
+- Conversa em fio (beta `message-threads-2026-08-12`): na continuação não vai `system`; modelo, `output_config` e as
+  betas têm de ser iguais aos da conversa nova (mudou a função publicada → a API dá `thread_fingerprint_mismatch` e
+  `pedirEmFio` recomeça do zero sozinho). Se a conta não aceitar fio, segue sem ele (sem `mensagem_id`).
+- Custo em `ia_registros` é estimado pela tabela `PRECOS` (US$ por milhão); fatura certa é a da Anthropic. Preço novo
+  ou modelo novo: atualizar `PRECOS` e o teste `iaCusto.test.ts`.

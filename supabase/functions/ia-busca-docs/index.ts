@@ -2,17 +2,20 @@
 // que a pessoa já pode ver), junta onde estão anexados e o resumo da IA, e o Claude aponta os que respondem à busca
 // (ver _shared/ia-busca-docs.ts). Funcionários e pessoais nunca entram. Confere o "IA desligada" e grava o uso.
 // POST { pergunta } -> { achados: { id, motivo }[], modelo }
-import Anthropic from "npm:@anthropic-ai/sdk@0.130.0";
+import Anthropic from "npm:@anthropic-ai/sdk@1.9.0";
 import { createClient } from "npm:@supabase/supabase-js@2.86.0";
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { adminClient, HttpError, requireErpUser } from "../_shared/supabase.ts";
-import { conferirIaLigada, mensagemPedidoRecusado, registrarIa } from "../_shared/ia-controle.ts";
+import { conferirIaLigada, registrarIa } from "../_shared/ia-controle.ts";
+import { erroDaIa, MODELO_LEVE, MODELO_PADRAO, opcoesModelo } from "../_shared/ia-anthropic.ts";
+import { usoDaIa } from "../_shared/ia-custo.ts";
 import { ENTIDADES_RESUMO } from "../_shared/ia-resumo.ts";
 import {
   ESQUEMA_BUSCA_DOCS, INSTRUCOES_BUSCA_DOCS, LIMITE_PERGUNTA_DOCS, montarListaDocs, normalizarBuscaDocs, type DocBusca,
 } from "../_shared/ia-busca-docs.ts";
 
-const MODELO = "claude-opus-5-5";
+// modelo econômico quando o interruptor de Configurações → IA está ligado (só lê e preenche; a pessoa confere)
+const modeloDe = (leve: boolean) => (leve ? MODELO_LEVE : MODELO_PADRAO);
 const ONDE: Record<string, string> = {
   pedido: "Pedido", os: "OS", cliente: "Cliente", fornecedor: "Fornecedor", produto: "Produto", conta_receber: "Conta a receber",
   conta_pagar: "Conta a pagar", nfe_recebida: "NF de fornecedor", pedido_compra: "Pedido de compra", equipamento: "Máquina vendida",
@@ -31,7 +34,7 @@ Deno.serve(async (req) => {
     if (!chave) throw new HttpError(503, "IA não configurada: cadastre o secret ANTHROPIC_API_KEY no Supabase (Edge Functions → Secrets).");
     const pergunta = typeof body.pergunta === "string" ? body.pergunta.trim().slice(0, LIMITE_PERGUNTA_DOCS) : "";
     if (pergunta.length < 3) throw new HttpError(400, "Escreva o que você procura.");
-    await conferirIaLigada(db);
+    const { modeloLeve } = await conferirIaLigada(db);
     uso = { acao: "buscar", resumo: pergunta.slice(0, 120) };
 
     const eu = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
@@ -66,27 +69,21 @@ Deno.serve(async (req) => {
     let resposta: Anthropic.Beta.BetaMessage;
     try {
       resposta = await client.beta.messages.create({
-        model: MODELO,
+        ...opcoesModelo(modeloDe(modeloLeve)),
         max_tokens: 2000,
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
         output_config: { effort: "low", format: { type: "json_schema", schema: ESQUEMA_BUSCA_DOCS as unknown as Record<string, unknown> } },
         system: [{ type: "text", text: INSTRUCOES_BUSCA_DOCS, cache_control: { type: "ephemeral" } }],
         messages: [{ role: "user", content: `Procura:\n"""${pergunta}"""\n\nDocumentos:\n${texto}` }],
       });
     } catch (e) {
-      if (e instanceof Anthropic.AuthenticationError) throw new HttpError(503, "A chave da IA (ANTHROPIC_API_KEY) foi recusada: confira o secret no Supabase.");
-      if (e instanceof Anthropic.RateLimitError) throw new HttpError(429, "A IA está ocupada agora: tente de novo em um minuto.");
-      if (e instanceof Anthropic.BadRequestError) throw new HttpError(400, mensagemPedidoRecusado(e.message));
-      if (e instanceof Anthropic.APIError) throw new HttpError(502, `A IA não respondeu (erro ${e.status}): tente de novo.`);
-      throw e;
+      throw erroDaIa(e);
     }
     if (resposta.stop_reason === "refusal") throw new HttpError(422, "A IA não quis fazer essa busca.");
     const bruto = resposta.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
     let lido: Record<string, unknown>;
     try { lido = JSON.parse(bruto); } catch { throw new HttpError(502, "A resposta da IA veio num formato inesperado: tente de novo."); }
     const achados = normalizarBuscaDocs(lido, codigos);
-    await registrarIa(db, userId, { funcao: "ia-busca-docs", ...uso, resumo: `${uso.resumo} → ${achados.length} achados`, modelo: resposta.model, ok: true });
+    await registrarIa(db, userId, { funcao: "ia-busca-docs", ...uso, resumo: `${uso.resumo} → ${achados.length} achados`, modelo: resposta.model, ...usoDaIa(resposta), ok: true });
     return json({ achados, modelo: resposta.model });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);

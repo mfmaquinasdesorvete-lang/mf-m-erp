@@ -169,6 +169,9 @@ export type Config = {
   textos?: Record<string, string> | null;
   orcamento_prazo_entrega?: string | null; orcamento_observacoes?: string | null; garantia_servico_dias?: number; os_armazenagem_dias?: number;
   impressora_etiqueta?: ImpressoraEtiqueta;
+  /** IAs do ERP (Configurações → Inteligência artificial) */
+  ia_ligada?: boolean; ia_desligada_em?: string | null; ia_desligada_por?: string | null; ia_desligada_motivo?: string | null;
+  ia_modelo_leve?: boolean;
 };
 
 /** Impressora de etiquetas (Configurações → Pedidos e expedição). */

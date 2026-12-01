@@ -5,16 +5,18 @@
 // já pode ver nas telas. A chave fica no secret ANTHROPIC_API_KEY do Supabase.
 // Pode vir uma imagem junto (comprovante, nota, etiqueta, foto da máquina): a IA lê os dados dela como se fossem falados.
 // POST { fala, imagem?: { tipo, base64 } } -> { entendido, candidatos: Candidato[], pessoas: { id, nome }[], modelo }
-import Anthropic from "npm:@anthropic-ai/sdk@0.130.0";
+import Anthropic from "npm:@anthropic-ai/sdk@1.9.0";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.86.0";
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { adminClient, HttpError, requireErpUser } from "../_shared/supabase.ts";
-import { conferirIaLigada, registrarIa, mensagemPedidoRecusado } from "../_shared/ia-controle.ts";
+import { conferirIaLigada, registrarIa } from "../_shared/ia-controle.ts";
+import { erroDaIa, MODELO_PADRAO, opcoesModelo } from "../_shared/ia-anthropic.ts";
+import { usoDaIa } from "../_shared/ia-custo.ts";
 import {
   ESQUEMA_VOZ, INSTRUCOES_VOZ, LIMITE_FALA, LIMITE_IMAGEM_VOZ, montarPedidoVoz, normalizarVoz, termosBusca, TIPOS_IMAGEM_VOZ, type EntendidoVoz,
 } from "../_shared/ia-voz.ts";
 
-const MODELO = "claude-opus-5-5";
+const MODELO = MODELO_PADRAO;
 type Db = SupabaseClient;
 type Candidato = { tabela: string; id: string; rotulo: string; detalhe: string | null; link: string; valor: number | null };
 
@@ -152,10 +154,8 @@ Deno.serve(async (req) => {
     let resposta: Anthropic.Beta.BetaMessage;
     try {
       resposta = await client.beta.messages.create({
-        model: MODELO,
+        ...opcoesModelo(MODELO),
         max_tokens: 4000,
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
         output_config: { effort: "low", format: { type: "json_schema", schema: ESQUEMA_VOZ as unknown as Record<string, unknown> } },
         system: [{ type: "text", text: INSTRUCOES_VOZ, cache_control: { type: "ephemeral" } }],
         messages: [{ role: "user", content: [
@@ -164,11 +164,7 @@ Deno.serve(async (req) => {
         ] }],
       });
     } catch (e) {
-      if (e instanceof Anthropic.AuthenticationError) throw new HttpError(503, "A chave da IA (ANTHROPIC_API_KEY) foi recusada: confira o secret no Supabase.");
-      if (e instanceof Anthropic.RateLimitError) throw new HttpError(429, "A IA está ocupada agora: tente de novo em um minuto.");
-      if (e instanceof Anthropic.BadRequestError) throw new HttpError(400, mensagemPedidoRecusado(e.message));
-      if (e instanceof Anthropic.APIError) throw new HttpError(502, `A IA não respondeu (erro ${e.status}): tente de novo.`);
-      throw e;
+      throw erroDaIa(e);
     }
     if (resposta.stop_reason === "refusal") throw new HttpError(422, "A IA não quis anotar isso: escreva a anotação à mão.");
     if (resposta.stop_reason === "max_tokens") throw new HttpError(502, "A resposta da IA ficou incompleta: tente de novo.");
@@ -185,7 +181,7 @@ Deno.serve(async (req) => {
     // lembrete: a pessoa da equipe citada (as outras ficam para escolher na tela)
     const { data: equipe } = await db.from("usuarios_erp").select("user_id, nome").eq("ativo", true).neq("papel", "representante").order("nome");
     const pessoas = (equipe ?? []).map((u: { user_id: string; nome: string }) => ({ id: u.user_id, nome: u.nome }));
-    await registrarIa(db, userId, { funcao: "ia-voz", ...uso, resumo: `${entendido.tipo}: ${fala || "(só a imagem)"}${img ? " [com imagem]" : ""}`, modelo: resposta.model, ok: true });
+    await registrarIa(db, userId, { funcao: "ia-voz", ...uso, resumo: `${entendido.tipo}: ${fala || "(só a imagem)"}${img ? " [com imagem]" : ""}`, modelo: resposta.model, ...usoDaIa(resposta), ok: true });
     return json({ entendido, candidatos: lista, pessoas, modelo: resposta.model });
   } catch (e) {
     if (uso) await registrarIa(db, userId, { funcao: "ia-voz", ...uso, ok: false, erro: (e as Error).message });
