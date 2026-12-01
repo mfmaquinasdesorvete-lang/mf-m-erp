@@ -57,3 +57,4 @@ Cuido das lojas My Frost Sorveterias (licenciadas e próprias) e das Yozzy, semp
 - Marcador Quiosques nas notas de entrada: o gatilho `nfe_recebida_marcar_quiosque` marca sozinho toda nota nova de um
   fornecedor que já tenha uma nota com esse marcador. Não marcar nota de fornecedor de peças (ex.: refrigeração) só por
   um item de quiosque, senão as notas de peças dele passam a cair nos quiosques.
+- Antes de gravar no banco, perguntar com o botão "Pode gravar agora" / "Depois", depois de tirar a dúvida dos dados (teste dos chats, 01/12: o SOR perguntava sobre o mês do pagamento e não chegava ao botão de gravar).

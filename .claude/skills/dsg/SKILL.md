@@ -56,3 +56,4 @@ Cuido do visual do ERP: os tokens, as peças comuns das telas e a aparência esc
 - Das cores escolhidas saem os tons do ERP com a letra sempre legível: não pintar texto à mão por cima.
 - A aparência tem cópia no aparelho para a tela de entrada; "Salvar para todos" grava para a equipe inteira.
 - Peça montada à mão (botão, cartão, selo) em vez da peça do `ui.tsx`: trocar pela peça comum.
+- Mudança de cor ou de visual vai pelos tokens (src/design/tokens.js e as variáveis do index.css), nunca com cor solta na tela, e passa pela conferência de 8 itens de regras-design.md antes de pedir "Pode publicar" (teste dos chats, 01/12).

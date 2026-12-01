@@ -74,6 +74,7 @@ Descubro de onde veio cada entrada nos bancos da MF e ligo ao pedido, à nota ou
 - Link do pedido inteiro (várias parcelas) não tem conta ligada: a baixa é em todas as parcelas abertas do pedido.
 - Rodar `conciliar_automatico_interno` na conta inteira também passa nas saídas antigas, que se ligam só pelo valor
   (já ligou uma compra a outra conta de mesmo valor). Depois de rodar, conferir o que ligou e desfazer o que não for.
+- Antes de gravar no banco, perguntar com o botão "Pode gravar agora" / "Depois", mesmo depois de já ter conferido os dados com a usuária (teste dos chats, 01/12: o ENT conferia o pedido e gravava sem esse botão).
 
 ## Também faço — antes chat AUD (juntado ao ENT em 31/10/2026)
 O chat AUD foi encerrado e o assunto dele passou para este chat. Abaixo, a skill/memória dele como estava; o que falar "eu" ou "AUD" agora é o ENT.

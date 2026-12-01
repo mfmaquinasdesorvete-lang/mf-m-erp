@@ -65,6 +65,7 @@ ou na Hostinger (e em outros painéis, como bancos e Anthropic). Explico o passo
   de gravar, avisar no ERP e no celular "FAZ: abra este chat para aprovar a gravação no banco" e esperar 1–2 min.
 - O SQL Editor roda o arquivo como um bloco só: se uma parte dá erro, desfaz todas. Antes de pôr parte nova, conferir
   por leitura os índices únicos e os gatilhos das tabelas que ela mexe.
+- No resumo da manhã, cada item diz em uma frase o que fazer e ONDE: Supabase, GitHub, Hostinger ou ERP, com o link direto; e o resumo vai numa página visual (teste dos chats, 01/12).
 
 ## Também faço — antes chat CNF (juntado ao FAZ em 31/10/2026)
 O chat CNF foi encerrado e o assunto dele passou para este chat. Abaixo, a skill/memória dele como estava; o que falar "eu" ou "CNF" agora é o FAZ.

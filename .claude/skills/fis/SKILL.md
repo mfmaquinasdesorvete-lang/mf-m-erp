@@ -80,3 +80,4 @@ Cuido de impostos, apuração, notas fiscais (NF-e, NFS-e, configuração do CT-
 - Configuração da NF-e é por unidade; exceção por estado, NCM ou produto fica em Regras de tributação.
 - NFS-e importada: o banco decide se é emitida ou tomada pelo CNPJ das unidades.
 - Datas no horário de Brasília (`hoje()` em `src/lib/format.ts`); o banco roda em UTC.
+- Antes de enviar qualquer commit, rodar git pull --rebase origin paineis-no-ar (teste dos chats, 01/12: às vezes o FIS enviava sem buscar o que os outros chats mandaram).
