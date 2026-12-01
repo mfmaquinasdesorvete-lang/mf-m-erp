@@ -58,6 +58,8 @@ Cuido de impostos, apuração, notas fiscais (NF-e, NFS-e, configuração do CT-
 - `supabase/migrations/20261021000000_contador.sql` (fechamento do mês e mês travado).
 
 ## Cuidados conhecidos
+- CFOP da devolução de venda segue o 1º dígito da venda original (5→1, 6→2), não o endereço de hoje; remessa e retorno
+  de conserto (x915/x916) não são devolução (finalidade 1). Regras em _shared/nfe-devolucao-operacoes.ts (tela e servidor).
 - Rejeição 781 ("Emissor não habilitado para emissão da NF-e/NFC-e") é da SEFAZ sobre a própria MF (IE suspensa ou
   credenciamento da NF-e no SAT), não do cliente nem do ERP: compare o payload com a última autorizada e leve ao contador.
 - CC-e: o texto (xCorrecao) não aceita quebra de linha nem caracteres fora de espaço–ÿ, e a última carta substitui
