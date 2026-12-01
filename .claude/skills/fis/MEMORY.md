@@ -62,8 +62,9 @@ guias e os parcelamentos que chegam na caixa do contador.
   No ar em 29/10 (site e função); falta o teste: Validar uma nota emitida no ar.
 
 ## Esperando a usuária
-- Regras do conserto (01/12): desligada a 2ª regra 6915 sem cBenef (criada pela tela em 01/12) e criada a 5915 igual à
-  6915 (CST 50, cBenef SC820028). Falta a funcionária emitir uma remessa para conserto e ver sair autorizada.
+- Regras do conserto (01/12, decisão dela): 5915 e 6915 com ICMS destacado (CST 00, sem cBenef), igual às notas de
+  conserto autorizadas até 08/2026. O SC820028 que estava na regra é o da redução das máquinas (não serve no CST 50).
+  Suspensão (CST 50) só quando o contador passar o cBenef certo. Falta a funcionária emitir e ver sair autorizada.
 - Recusa 781 da Matriz SC (09/11): resolvida. Ela falou com o contador e em 23/11 a SC voltou a autorizar NF-e.
 - NF 438 (pedido #619, autorizada em 27/10): o pedido foi refeito como #630 com outro redutor, então a nota não
   serve ao #630 e passou o prazo de 24 h. Ela vai ver se as peças saíram. Se não saíram: o contador escolhe entre
