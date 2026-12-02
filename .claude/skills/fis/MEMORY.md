@@ -1,5 +1,5 @@
 # MEMORY — FIS (ERP Line – Fiscal e contábil)
-Atualizado em 01/12/2026 (devolução ou conserto com CFOP certo).
+Atualizado em 02/12/2026 (nota direta editável).
 
 ## Estado agora
 A emissão da NF-e, o DIFAL, as certidões e a previsão de imposto por máquina estão no ar. O que falta depende
@@ -18,6 +18,10 @@ guias e os parcelamentos que chegam na caixa do contador.
   emitida como venda e nas notas de pedidos do Tiny com valor menor que a venda.
 
 ## Em andamento
+- Nota direta editável como no Tiny (pedido de 02/12): editar cada item (_shared/nfe-ajustes-item.ts: aplicarAjuste e
+  problemaAjuste, usados na prévia da tela e no nfe-avulsa), item sem cadastro (produto_id vazio, código/NCM no ajuste) e
+  modelo do fornecedor (lerModeloNota em src/lib/modeloDevolucao.ts). No ar em 02/12; falta ela emitir a NF de garantia
+  da Frigelar (página "Nota de garantia Frigelar").
 - Devolução ou conserto a partir da nota (pedido de 01/12): DevolucaoModal com devolução total/parcial, remessa para
   conserto (5915/6915) e retorno (5916/6916); CFOP editável conferido por problemaCfop (_shared/nfe-devolucao-operacoes.ts:
   saída/entrada, estado, operação, e na devolução de venda o 1º dígito da venda original); saldo único (devolução +
