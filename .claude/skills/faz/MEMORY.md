@@ -208,3 +208,4 @@ Todos os 22 chats têm MEMORY.md (conferido em 27/10).
 1. Rodada a cada pedido da usuária ou a cada aviso. Não cobrar o mesmo item do mesmo chat antes de 24 horas.
 2. Para o pedido "ERP pesado", conferir se o chat principal gravou a situação nova.
 3. Conferir o index.html da Hostinger: a rede deste chat bloqueia o site, então isso fica com quem publica.
+- 02/12 08:42 Resumo enviado (aviso + celular) com 2 itens: secret da IA no Supabase (página Hqbcpvhv6Z4Cou26vi55Za) e inutilização Filial SP no ERP (página 2s2jD8aGhdwaSc5TUfqRSU; nfe_inutilizacoes = 0). Perguntei ao IAD se a IA voltou. 131 itens em 'voce'. Próximo resumo 03/12 08:40 (agendado antes dos botões).
