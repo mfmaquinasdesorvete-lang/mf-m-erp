@@ -25,6 +25,8 @@ antes de dizer "publicado". O trabalho grande em curso é deixar o ERP menos dep
   data · hora" embaixo do relógio (constante `PAGINA_VERSAO`). Regra no CLAUDE.md: quem republica atualiza o cartão.
   Decisão da usuária (02/12): só o Robô publica a página; cada chat grava a sua situação na coleção "status";
   robô de hora em hora vira reserva a cada 3 h.
+- Chat SFT (02/12): Soft Premium, ERP enxuto de outra empresa; skill, memória, Sobre → Chats (ordem 23) e Pedidos.
+  Pedido ao Robô para pôr o SFT no Escritório.
 - Memória geral em `MEMORY.md` e modelo em `.claude/memoria-modelo.md`. Os 19 chats já têm a sua `MEMORY.md` (25/10).
 
 ## Em andamento
