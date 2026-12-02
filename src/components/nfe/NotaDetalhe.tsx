@@ -50,7 +50,7 @@ const duplicidadeSemOutraChave = (n: { status: string; mensagem: string | null }
 
 /** Salva o XML da nota no computador (a do ERP vem da Focus pelo servidor; a importada, do banco). */
 export async function baixarXmlEmitida(n: NotaParaXml) {
-  try { salvarArquivo(nomeArquivoXml(n), await xmlDaEmitida(n)); } catch (e) { notifyError(e); }
+  try { await salvarArquivo(nomeArquivoXml(n), await xmlDaEmitida(n)); } catch (e) { notifyError(e); }
 }
 
 export function NotaDetalhe({ nota: n, leitura, onClose }: { nota: NotaEmitida; leitura?: boolean; onClose: () => void }) {

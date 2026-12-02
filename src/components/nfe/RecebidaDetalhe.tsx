@@ -77,7 +77,7 @@ export function RecebidaDetalhe({ nota: n, leitura, onClose }: { nota: Recebida;
 
   async function baixarXml() {
     setOcupado(true);
-    try { salvarArquivo(nomeArquivoXml(n), await xmlDaRecebida(n)); } catch (e) { notifyError(e); } finally { setOcupado(false); }
+    try { await salvarArquivo(nomeArquivoXml(n), await xmlDaRecebida(n)); } catch (e) { notifyError(e); } finally { setOcupado(false); }
   }
 
   async function manifestar(tipo: string) {

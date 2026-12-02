@@ -126,7 +126,7 @@ function useBaixarXmlLote<T extends { id: string; chave: string | null; numero?:
       const falhas = [...semXml, ...juntos.falhas];
       const ok = Object.keys(arquivos).length;
       if (!ok) throw new Error(falhas[0]?.erro ?? "Nenhum XML disponível");
-      if (ok === 1 && !falhas.length) { const [nome, xml] = Object.entries(arquivos)[0]; salvarArquivo(nome, xml); }
+      if (ok === 1 && !falhas.length) { const [nome, xml] = Object.entries(arquivos)[0]; await salvarArquivo(nome, xml); }
       else await salvarZipXml(`${prefixo}-${new Date().toISOString().slice(0, 10)}.zip`, arquivos, falhas);
       if (falhas.length) notifyError(new Error(`${ok} XML ${pl(ok, "baixado", "baixados")}; ${falhas.length} sem XML (a lista está no arquivo NOTAS-SEM-XML.txt do .zip)`));
       else notify(`${ok} XML ${pl(ok, "baixado", "baixados")}`);

@@ -3,6 +3,7 @@
 // (nfe-consultar, ação "xml"). A importada fica em notas_fiscais_xml. A recebida vem de nfe-recebidas-sync (ação "xml"),
 // que guarda o XML na nota na primeira vez.
 import { supabase, callFunction } from "@/lib/supabase";
+import { notify } from "@/lib/notify";
 
 export type NotaParaXml = { id: string; chave: string | null; numero?: string | number | null; origem?: string | null };
 
@@ -29,14 +30,54 @@ export async function xmlDaRecebida(n: { chave: string | null }): Promise<string
   return r.xml;
 }
 
-/** Salva um arquivo no computador (pasta Downloads). */
-export function salvarArquivo(nome: string, conteudo: BlobPart, tipo = "application/xml") {
-  const url = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
+/** Tablet e celular, ou o ERP instalado como aplicativo: lá o link de download não funciona (iPad ignora sem erro). */
+export function semDownloadDireto() {
+  try {
+    const app = window.matchMedia?.("(display-mode: standalone)").matches || (navigator as any).standalone === true;
+    const toque = window.matchMedia?.("(pointer: coarse)").matches;
+    return !!(app || toque);
+  } catch { return false; }
+}
+
+/**
+ * Salva um arquivo. No computador vai para a pasta Downloads. No tablet e no celular abre a janela de compartilhar do
+ * aparelho ("Salvar em Arquivos", e-mail, WhatsApp). Se o aparelho só deixa compartilhar logo depois de um toque (a busca
+ * da nota demorou), aparece um aviso com o botão "Salvar arquivo" para tocar de novo.
+ */
+export async function salvarArquivo(nome: string, conteudo: BlobPart, tipo = "application/xml") {
+  const blob = new Blob([conteudo], { type: tipo });
+  if (semDownloadDireto() && typeof File !== "undefined") {
+    const arquivo = new File([blob], nome, { type: tipo });
+    const nav = navigator as Navigator & { canShare?: (d: unknown) => boolean };
+    if (nav.share && nav.canShare?.({ files: [arquivo] })) {
+      const compartilhar = () => nav.share({ files: [arquivo], title: nome }).catch((e: unknown) => {
+        if ((e as { name?: string })?.name === "AbortError") return; // a pessoa fechou a janela
+        throw e;
+      });
+      try { await compartilhar(); return; }
+      catch (e) {
+        if ((e as { name?: string })?.name === "NotAllowedError") {
+          notify(`${nome} pronto.`, "ok", { rotulo: "Salvar arquivo", fazer: () => { compartilhar().catch(() => abrirNaAba(blob)); } });
+          return;
+        }
+      }
+    }
+    // sem compartilhar com arquivo: abre o arquivo numa aba (o aparelho deixa salvar ou compartilhar de lá)
+    if (abrirNaAba(blob)) return;
+  }
+  const url = URL.createObjectURL(blob);
   const a = Object.assign(document.createElement("a"), { href: url, download: nome });
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+function abrirNaAba(blob: Blob) {
+  const url = URL.createObjectURL(blob);
+  const aba = window.open(url, "_blank");
+  setTimeout(() => URL.revokeObjectURL(url), 120_000);
+  return !!aba;
 }
 
 export const LIMITE_XML_LOTE = 200;
@@ -74,5 +115,5 @@ export async function salvarZipXml(nomeZip: string, arquivos: Record<string, str
   if (falhas.length) {
     conteudo["NOTAS-SEM-XML.txt"] = strToU8(falhas.map((f) => `NF ${f.nota.numero ?? ""} ${f.nota.chave ?? ""}: ${f.erro}`).join("\r\n") + "\r\n");
   }
-  salvarArquivo(nomeZip, zipSync(conteudo, { level: 6 }), "application/zip");
+  await salvarArquivo(nomeZip, zipSync(conteudo, { level: 6 }), "application/zip");
 }
