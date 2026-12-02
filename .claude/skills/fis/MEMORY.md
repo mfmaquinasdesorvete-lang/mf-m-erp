@@ -18,6 +18,8 @@ guias e os parcelamentos que chegam na caixa do contador.
   emitida como venda e nas notas de pedidos do Tiny com valor menor que a venda.
 
 ## Em andamento
+- NF no tablet (02/12): salvarArquivo (src/lib/xmlNotas.ts) usa o compartilhar do aparelho no tablet/celular/app instalado
+  (iPad ignora <a download> com blob). No ar em 02/12; falta a funcionária testar no tablet.
 - Nota direta editável como no Tiny (pedido de 02/12): editar cada item (_shared/nfe-ajustes-item.ts: aplicarAjuste e
   problemaAjuste, usados na prévia da tela e no nfe-avulsa), item sem cadastro (produto_id vazio, código/NCM no ajuste) e
   modelo do fornecedor (lerModeloNota em src/lib/modeloDevolucao.ts). No ar em 02/12; falta ela emitir a NF de garantia
