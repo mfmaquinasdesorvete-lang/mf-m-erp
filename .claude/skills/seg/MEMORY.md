@@ -1,5 +1,5 @@
 # MEMORY — SEG (ERP Line – Segurança)
-Atualizado em 04/11/2026.
+Atualizado em 02/12/2026.
 
 ## Estado agora
 A auditoria de segurança está em Sobre → Segurança, com 33 itens em 7 áreas, e o vigia confere o banco todo dia.
@@ -27,6 +27,9 @@ Os achados de prioridade alta foram corrigidos e estão no ar. O que ainda falta
   bancos, importar), cada papel só com o seu e a tela única (Usuários → Perfis: coluna Master e Administrador editável).
 - Técnico só com o dele no banco (29/10, migração 20261101000178): regra restrictive `so_tecnico_fora` em 35 tabelas
   (compras, fornecedores, cotações, produção, propostas, preços de tabela, cobrança, logística, controles internos).
+- Avaliação do banco de 02/12 (página no chat): sem buraco. Arrumação no ar (migração 20261202210329): funções de
+  gatilho fechadas para o site, contagem de estoque sem o visitante, 8 funções com search_path fixo. Abertas ao visitante
+  ficam só as 14 páginas públicas e os 7 ajudantes que as regras de acesso usam.
 - Dados cadastrais reais da empresa fora do repositório; a demonstração e os testes usam fictícios (55a64e4).
 
 ## Em andamento
