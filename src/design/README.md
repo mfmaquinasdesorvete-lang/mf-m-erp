@@ -291,7 +291,12 @@ em passos ou abas).
 **`BarraFiltros`** (`filtros/BarraFiltros.tsx`): busca, período e filtros numa linha (no celular, só ícones).
 - **Entradas:** `busca`, `onBusca`, `periodo`, `onPeriodo`, `filtros`, `nFiltros`, `onLimpar`, `direita`.
 - **Junto:** `ChipsSituacao` (contagem por situação), `RodapeLista` (contagem, total e ações em lote) e
-  `useSelecao`.
+  `useSelecao`. No celular o `RodapeLista` junta a quantidade com o total e mostra valores curtos (`valorCurto`: R$ 30,7 mil).
+
+**`AcoesAgrupadas`** (`AcoesAgrupadas.tsx`, 02/12): pé de uma ficha com muitas ações (pedido, OS…). Uma `principal`
+(botão cheio, o próximo passo), `grupos` com título (botões de contorno iguais, a cor do tipo de ação só no ícone:
+`TOM_ICONE`; 2 colunas no celular) e `perigo` (reabrir, cancelar) como texto no fim. Não usar a fileira de botões
+coloridos (`tom`) quando houver mais de 4 ações.
 
 ### Retorno
 

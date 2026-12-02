@@ -339,10 +339,26 @@ export function RodapeLista({ quantidade, nome, total, rotuloTotal = "valor tota
         </div>
       ) : dica ? <span className="hidden text-xs text-slate-500 md:inline">{dica}</span> : null}
       <div className="ml-auto flex w-full flex-nowrap items-end justify-between gap-x-3 gap-y-1 overflow-x-auto text-right md:w-auto md:flex-wrap md:justify-end md:gap-x-5">
-        <div className="text-left md:text-right"><div className="num whitespace-nowrap text-xs font-bold leading-tight text-fg sm:text-sm md:text-base">{quantidade.toLocaleString("pt-BR")}</div><div className="text-2xs leading-tight text-slate-500">{pl(quantidade, nome[0], nome[1])}</div></div>
-        {total != null && <div><div className="num whitespace-nowrap text-xs font-bold leading-tight text-fg sm:text-sm md:text-base">{brl(total)}</div><div className="text-2xs leading-tight text-slate-500">{rotuloTotal}</div></div>}
-        {extras?.map((x) => <div key={x.rotulo}><div className={`num whitespace-nowrap text-xs font-bold leading-tight sm:text-sm md:text-base ${x.cor ?? "text-fg"}`}>{brl(x.valor)}</div><div className="text-2xs leading-tight text-slate-500">{x.rotulo}</div></div>)}
+        {/* celular: a quantidade vai embaixo do total e os valores saem curtos (R$ 30,7 mil), para tudo caber sem cortar */}
+        <div className={`text-left md:text-right ${total != null ? "hidden md:block" : ""}`}><div className="num whitespace-nowrap text-xs font-bold leading-tight text-fg sm:text-sm md:text-base">{quantidade.toLocaleString("pt-BR")}</div><div className="text-2xs leading-tight text-slate-500">{pl(quantidade, nome[0], nome[1])}</div></div>
+        {total != null && <div className="text-left md:text-right"><ValorRodape valor={total} cor="text-fg" /><div className="text-2xs leading-tight text-slate-500"><span className="md:hidden">{quantidade.toLocaleString("pt-BR")} {pl(quantidade, nome[0], nome[1])}</span><span className="hidden md:inline">{rotuloTotal}</span></div></div>}
+        {extras?.map((x) => <div key={x.rotulo}><ValorRodape valor={x.valor} cor={x.cor ?? "text-fg"} /><div className="whitespace-nowrap text-2xs leading-tight text-slate-500">{x.rotulo}</div></div>)}
       </div>
+    </div>
+  );
+}
+
+/** Valor curto no celular ("R$ 30,7 mil") e inteiro do tablet em diante. */
+export function valorCurto(v: number) {
+  const a = Math.abs(v);
+  if (a < 10_000) return brl(v);
+  const [n, u] = a >= 1_000_000 ? [v / 1_000_000, "mi"] : [v / 1_000, "mil"];
+  return `R$ ${n.toLocaleString("pt-BR", { maximumFractionDigits: Math.abs(n) < 100 ? 1 : 0 })} ${u}`;
+}
+function ValorRodape({ valor, cor }: { valor: number; cor: string }) {
+  return (
+    <div className={`num whitespace-nowrap text-sm font-bold leading-tight md:text-base ${cor}`} title={brl(valor)}>
+      <span className="md:hidden">{valorCurto(valor)}</span><span className="hidden md:inline">{brl(valor)}</span>
     </div>
   );
 }

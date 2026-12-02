@@ -71,6 +71,11 @@ degradê nem brilho decorativo, escuro liso como padrão. Celular repaginado no 
   principal ✓ · celular (iPhone e Android) ✓ · estados (instalado, não dá, desistiu) ✓ · fechar com X/Esc ✓ · leitor de
   tela (passos numerados com sr-only, role=status) ✓ · todos os papéis ✓ · tarefa real na demonstração e manifesto no ar ✓.
 
+- Vendas no celular e pé do pedido (02/12): cartão da venda sem a linha "Abrir" (o cartão abre; pagamento, envio,
+  marcadores e "…" numa linha só); rodapé da lista com valores curtos no celular; ações do pedido em `AcoesAgrupadas`
+  (Enviar ao cliente · Nota fiscal · Entrega e serviço · Mais; principal: Aprovar / Salvar alterações / Emitir NF-e;
+  Reabrir e Cancelar como texto no fim). Conferência de 8 itens feita; testado na demonstração (celular e computador).
+
 ## Em andamento
 - Rodada de fechamento: testar a janela de avisos com um aviso de verdade (pedido aec3838c).
 

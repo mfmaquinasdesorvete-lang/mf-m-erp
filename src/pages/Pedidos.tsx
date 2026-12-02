@@ -8,7 +8,8 @@ import { FreteVenda } from "@/components/FreteVenda";
 import { FreteRapido } from "@/components/fretes/FreteRapido";
 import { OcorrenciasPedido } from "@/components/fretes/OcorrenciasPedido";
 import { OcorrenciasVenda } from "@/components/vendas/OcorrenciasVenda";
-import { CheckCircle2, ChevronRight, Copy, Send, Sparkles, FileCheck2, FileDown, FileText, Landmark, List, MessageCircle, Pencil, Plus, Printer, Receipt, RotateCcw, SquareKanban, Tags, Trash2, Truck, Undo2, Wrench, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronRight, Copy, Send, Sparkles, FileCheck2, FileDown, FileText, Landmark, List, MessageCircle, Pencil, Plus, Printer, Receipt, RotateCcw, Save, SquareKanban, Tags, Trash2, Truck, Undo2, Wrench, XCircle } from "lucide-react";
+import { AcoesAgrupadas, type Acao } from "@/components/AcoesAgrupadas";
 import { ConciliarVendas } from "@/components/vendas/ConciliarVendas";
 import { PdfViewer } from "@/components/PdfViewer";
 import { comUnidade, fotoParaPdf, pdfOrcamento, pdfRelatorioVendas, type ItemFicha } from "@/lib/pdf";
@@ -443,7 +444,7 @@ export default function Pedidos({ area = "pecas" }: { area?: "pecas" | "maquinas
           <input type="checkbox" className="absolute right-3 top-3 z-acima h-5 w-5" checked={selecao.tem(p.id)} onChange={() => selecao.alternar(p.id)} aria-label={`Marcar o pedido ${p.numero}`} />
           {/* celular: nº e etiquetas numa linha, o cliente na linha de baixo (até 2 linhas), a situação em fila e o valor à direita da data */}
           <button type="button" onClick={() => setAberto({ ...p, itens: p.itens ?? [] })}
-            className="linha-clicavel flex gap-3 p-3 pb-1.5 active:bg-slate-50">
+            className="linha-clicavel flex w-full gap-3 p-3 pb-2 text-left active:bg-slate-50">
             <MiniaturaVenda url={info.get(p.id)?.foto ?? null} nItens={(p.itens ?? []).length} />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 pr-8 text-sm">
@@ -462,18 +463,18 @@ export default function Pedidos({ area = "pecas" }: { area?: "pecas" | "maquinas
               <div className="mt-1 text-xs leading-snug text-slate-500">
                 {dataBR(p.created_at).replace(/\/(\d{2})(\d{2})$/, "/$2")} · {(p.itens ?? []).length} {(p.itens ?? []).length === 1 ? "item" : "itens"}{opsDe(p.id).map((o) => ` · OP #${o.numero}`).join("")}{info.get(p.id)?.nf && ` · NF ${info.get(p.id)!.nf}`}
               </div>
-              {/* pagamento e envio em ícone, como no Tiny */}
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                {vePagamento && <span className="flex items-center gap-1.5"><IconeMeio meio={info.get(p.id)?.meio ?? null} /><EtiquetaPagamento pg={info.get(p.id)?.pg ?? null} compacta /></span>}
-                {info.get(p.id) && <IconeEnvio envio={info.get(p.id)!.envio} compacto />}
-              </div>
               {!!p.marcadores?.length && <div className="mt-1.5"><ChipsMarcadores ids={p.marcadores} todos={marcadores} pequeno /></div>}
             </div>
           </button>
-          <div className="flex items-center justify-between gap-2 px-2 pb-1.5">
+          {/* pagamento e envio (como no Tiny) na mesma linha das ações: marcadores e o menu "…"; o cartão inteiro abre a venda
+              (sem o "Abrir" repetido, que ocupava uma linha a mais em cada venda) */}
+          <div className="flex items-center gap-1 pb-2 pl-16 pr-2">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1.5">
+              {vePagamento && <span className="flex items-center gap-1.5"><IconeMeio meio={info.get(p.id)?.meio ?? null} /><EtiquetaPagamento pg={info.get(p.id)?.pg ?? null} compacta /></span>}
+              {info.get(p.id) && <IconeEnvio envio={info.get(p.id)!.envio} compacto />}
+            </div>
             <BotaoMarcadores tabela="pedidos" registro={p} nome={["venda", "vendas"]} />
-            <span className="flex items-center gap-1">{menuVenda(p)}
-            <button type="button" onClick={() => setAberto({ ...p, itens: p.itens ?? [] })} className="link-acao flex items-center gap-0.5 px-2 py-1 text-sm">Abrir <ChevronRight size={16} /></button></span>
+            {menuVenda(p)}
           </div>
           </div>
         ))}
@@ -1271,65 +1272,51 @@ function PedidoModal({ pedido: inicial, onClose, onClonar }: { pedido: Partial<P
 
         </>)}
 
-        <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
-          {p.itens.length > 0 && (
-            <Button type="button" tom="documento" onClick={gerarPdf}><FileDown size={16} /> PDF {p.status && p.status !== "orcamento" ? "do pedido" : "do orçamento"}</Button>
-          )}
-          {cliente?.whatsapp && p.itens.length > 0 && (
-            <a href={whatsappLink(cliente.whatsapp, mensagemWhats())} target="_blank" rel="noreferrer"
-              className={`${CLASSE_BOTAO} ${TOM_ACAO.enviar}`}>
-              <MessageCircle size={16} /> Enviar no WhatsApp
-            </a>
-          )}
-          {podeEditar && p.id && p.status !== "cancelado" && !temNotaValida && (
-            <Button type="button" tom="perigo" onClick={cancelar} disabled={ocupado}><XCircle size={16} /> Cancelar pedido</Button>
-          )}
-          {podeEditar && p.id && ["aprovado", "faturado", "entregue"].includes(p.status ?? "") && !temNotaValida && !p.nf_outra_numero && (
-            <Button type="button" tom="fiscal" onClick={() => setNfOutra(true)} disabled={ocupado}
-              title="A venda saiu com a nota de outra empresa (ex.: a empresa ligada emitiu): registrar a nota sem o ERP emitir NF-e">
-              <FileCheck2 size={16} /> NF de outra empresa
-            </Button>
-          )}
-          {/* venda do Mercado Livre: a nota é emitida por ele (decisão de 01/12); o servidor também recusa */}
-          {pode("emitir_nfe") && p.origem !== "marketplace" && (p.status === "aprovado" || p.status === "entregue") && !temNotaValida && !p.nf_outra_numero && (
-            <Button type="button" tom="fiscal" onClick={() => emitirNfe()} disabled={ocupado}><FileText size={16} /> Emitir NF-e</Button>
-          )}
-          {pode("emitir_nfe") && p.origem !== "marketplace" && faltaFaturar && ["aprovado", "faturado", "entregue"].includes(p.status ?? "") && !p.nf_outra_numero && (
-            <Button type="button" tom="fiscal" onClick={() => setConferirNfe(true)} disabled={ocupado}
-              title={`Já tem NF-e de ${brl(fat.jaEmitido)}; falta ${brl(fat.restante)}`}><FileText size={16} /> Emitir NF-e do restante ({brl(fat.restante)})</Button>
-          )}
-          {p.id && ["aprovado", "faturado", "entregue"].includes(p.status ?? "") && (
-            <Button type="button" tom="logistica" title="Conferir, editar e imprimir as etiquetas de transporte e de volume"
-              onClick={() => etiquetas.abrir({ tipo: "pedido", pedido_id: p.id! })}><Printer size={16} /> Etiquetas</Button>
-          )}
-          {podeEditar && (p.status === "aprovado" || p.status === "faturado") && (
-            <Button type="button" tom="logistica" onClick={entregar} disabled={ocupado}><Truck size={16} /> Marcar entregue</Button>
-          )}
-          {pode("editar_os") && p.id && ["aprovado", "faturado", "entregue"].includes(p.status ?? "") && (
-            <Button type="button" tom="servico" title="Abrir uma ordem de serviço (instalação, entrega técnica, garantia) ligada a este pedido" onClick={abrirOS}><Wrench size={16} /> Abrir OS</Button>
-          )}
-          {p.id && ["aprovado", "faturado", "entregue"].includes(p.status ?? "") && tem("vendas", "financeiro") && (
-            <Button type="button" tom="logistica" title="Mandar o código de rastreio ao cliente pelo WhatsApp ou e-mail" onClick={() => setRastreio(true)}><Send size={16} /> Rastreio</Button>
-          )}
-          {onClonar && p.id && (p.itens?.length ?? 0) > 0 && (
-            <Button type="button" variant="secondary" title="Abrir um orçamento novo com o mesmo cliente, itens, pagamento e frete"
-              onClick={() => { onClonar(p as Partial<Pedido> & { itens: Item[] }); notify(`Cópia da venda #${p.numero}: confira e salve o orçamento novo`); }}><Copy size={16} /> Clonar venda</Button>
-          )}
-          {ajustavel && (
-            <Button type="button" tom="desfazer" title="Cliente devolveu tudo ou parte: com NF-e emite a NF de devolução; sem NF o estoque volta pelo pedido"
-              onClick={() => setDevolver(true)} disabled={ocupado}><Undo2 size={16} /> Devolver produtos</Button>
-          )}
-          {ajustavel && !temNotaValida && (
-            <Button type="button" tom="desfazer" onClick={() => setAcaoMotivo("reabrir")} disabled={ocupado}><RotateCcw size={16} /> Reabrir pedido</Button>
-          )}
-          {ajustavel && alterado && (
-            <Button type="button" onClick={() => setAcaoMotivo("editar")} disabled={ocupado}><Pencil size={16} /> Salvar alterações</Button>
-          )}
-          {editavel && <Button disabled={ocupado} variant="secondary">Salvar orçamento</Button>}
-          {editavel && (
-            <Button type="button" onClick={aprovar} disabled={ocupado}><CheckCircle2 size={16} /> Aprovar venda</Button>
-          )}
-        </div>
+        {(() => {
+          // ações no pé do pedido agrupadas por assunto (AcoesAgrupadas): uma principal, o resto em grupos, cancelar no fim
+          const vivo = ["aprovado", "faturado", "entregue"].includes(p.status ?? "");
+          const nfe: Acao | false = pode("emitir_nfe") && p.origem !== "marketplace" && (p.status === "aprovado" || p.status === "entregue") && !temNotaValida && !p.nf_outra_numero
+            && { chave: "nfe", rotulo: "Emitir NF-e", icone: FileText, tom: "fiscal", onClick: () => emitirNfe(), desabilitado: ocupado };
+          const restante: Acao | false = !!pode("emitir_nfe") && p.origem !== "marketplace" && !!faltaFaturar && vivo && !p.nf_outra_numero
+            && { chave: "restante", rotulo: `Emitir NF-e do restante (${brl(fat.restante)})`, icone: FileText, tom: "fiscal", titulo: `Já tem NF-e de ${brl(fat.jaEmitido)}; falta ${brl(fat.restante)}`, onClick: () => setConferirNfe(true), desabilitado: ocupado };
+          const principal: Acao | false = editavel ? { chave: "aprovar", rotulo: "Aprovar venda", icone: CheckCircle2, onClick: aprovar, desabilitado: ocupado }
+            : ajustavel && alterado ? { chave: "salvar", rotulo: "Salvar alterações", icone: Pencil, onClick: () => setAcaoMotivo("editar"), desabilitado: ocupado }
+            : nfe || restante;
+          const fora = (a: Acao | false) => a && principal && a.chave === principal.chave ? false : a;
+          return (
+            <AcoesAgrupadas
+              principal={principal}
+              grupos={[
+                { titulo: "Enviar ao cliente", acoes: [
+                  p.itens.length > 0 && { chave: "pdf", rotulo: "PDF", titulo: `PDF ${p.status && p.status !== "orcamento" ? "do pedido" : "do orçamento"}`, icone: FileDown, tom: "documento", onClick: gerarPdf },
+                  !!cliente?.whatsapp && p.itens.length > 0 && { chave: "zap", rotulo: "WhatsApp", icone: MessageCircle, tom: "enviar", href: whatsappLink(cliente!.whatsapp, mensagemWhats()), titulo: "Enviar o pedido no WhatsApp do cliente" },
+                  !!p.id && vivo && tem("vendas", "financeiro") && { chave: "rastreio", rotulo: "Rastreio", icone: Send, tom: "logistica", titulo: "Mandar o código de rastreio ao cliente pelo WhatsApp ou e-mail", onClick: () => setRastreio(true) },
+                ] },
+                { titulo: "Nota fiscal", acoes: [
+                  fora(nfe), fora(restante),
+                  podeEditar && !!p.id && vivo && !temNotaValida && !p.nf_outra_numero && { chave: "nf-outra", rotulo: "NF de outra empresa", icone: FileCheck2, tom: "fiscal", desabilitado: ocupado,
+                    titulo: "A venda saiu com a nota de outra empresa (ex.: a empresa ligada emitiu): registrar a nota sem o ERP emitir NF-e", onClick: () => setNfOutra(true) },
+                ] },
+                { titulo: "Entrega e serviço", acoes: [
+                  !!p.id && vivo && { chave: "etiquetas", rotulo: "Etiquetas", icone: Printer, tom: "logistica", titulo: "Conferir, editar e imprimir as etiquetas de transporte e de volume", onClick: () => etiquetas.abrir({ tipo: "pedido", pedido_id: p.id! }) },
+                  podeEditar && (p.status === "aprovado" || p.status === "faturado") && { chave: "entregue", rotulo: "Marcar entregue", icone: Truck, tom: "logistica", onClick: entregar, desabilitado: ocupado },
+                  pode("editar_os") && !!p.id && vivo && { chave: "os", rotulo: "Abrir OS", icone: Wrench, tom: "servico", titulo: "Abrir uma ordem de serviço (instalação, entrega técnica, garantia) ligada a este pedido", onClick: abrirOS },
+                ] },
+                { titulo: "Mais", acoes: [
+                  editavel && { chave: "salvar-orc", rotulo: "Salvar", titulo: "Salvar o orçamento sem aprovar", icone: Save, tom: "documento", submit: true, desabilitado: ocupado },
+                  !!onClonar && !!p.id && (p.itens?.length ?? 0) > 0 && { chave: "clonar", rotulo: "Clonar venda", icone: Copy, tom: "documento", titulo: "Abrir um orçamento novo com o mesmo cliente, itens, pagamento e frete",
+                    onClick: () => { onClonar!(p as Partial<Pedido> & { itens: Item[] }); notify(`Cópia da venda #${p.numero}: confira e salve o orçamento novo`); } },
+                  ajustavel && { chave: "devolver", rotulo: "Devolver", icone: Undo2, tom: "desfazer", desabilitado: ocupado,
+                    titulo: "Cliente devolveu tudo ou parte: com NF-e emite a NF de devolução; sem NF o estoque volta pelo pedido", onClick: () => setDevolver(true) },
+                ] },
+              ]}
+              perigo={[
+                ajustavel && !temNotaValida && { chave: "reabrir", rotulo: "Reabrir pedido", icone: RotateCcw, tom: "desfazer", onClick: () => setAcaoMotivo("reabrir"), desabilitado: ocupado },
+                podeEditar && !!p.id && p.status !== "cancelado" && !temNotaValida && { chave: "cancelar", rotulo: "Cancelar pedido", icone: XCircle, tom: "perigo", onClick: cancelar, desabilitado: ocupado },
+              ]}
+            />
+          );
+        })()}
       </form>
       {devolver && p.id && <DevolverProdutos pedido={{ id: p.id, numero: p.numero!, itens: p.itens, notas: p.notas as any }} onClose={() => setDevolver(false)} />}
       {nfOutra && p.id && <NfOutraModal p={p as any} onClose={() => setNfOutra(false)} onFeito={recarregarNfOutra} />}
