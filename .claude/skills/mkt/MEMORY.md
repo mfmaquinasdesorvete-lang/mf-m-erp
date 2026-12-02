@@ -1,5 +1,5 @@
 # MEMORY — MKT (ERP Line – Marketplaces)
-Atualizado em 25/10/2026.
+Atualizado em 02/12/2026.
 
 ## Estado agora
 Mercado Livre ligado ao ERP: vendas entram sozinhas, estoque e preço vão para os anúncios, e os produtos da loja
@@ -22,12 +22,22 @@ My Frost. Os outros canais (Google Shopping, WhatsApp, Shopee etc.) aparecem só
 - Simulador de canais (aba Simulador, simuladorCanais.ts, simular.ts, ação simular_canais): lucro por produto na loja
   (Pix, cartão, link) e no Mercado Livre (Clássico, Premium), preço mínimo, preço para o lucro desejado, verba de anúncio
   (ACoS/ROAS) e "como foi calculado"; imposto efetivo do FIS (25% loja, 27% ML) e crédito das compras (21,25%). No ar em 28/10.
+- Revisão de 01/12: estoque reenviado quando o anúncio ficou 0 depois de venda; situação e motivo da pausa (status_motivo)
+  lidos 1 vez por dia; envio buscado pela própria venda (/orders/{id}/shipments), mas 3 vendas continuam sem envio.
+- Auditoria de 01-02/12 (migração 20261202045046): ml_nota_pelo_ml(pedido); venda do ML entra na Expedição (Separar),
+  despacha sem NF-e do ERP e vira "entregue" quando o ML entrega (testado com #638 e #643); o ERP recusa emitir NF-e
+  para ela (nfe-emissao.ts, também a automática); "confirmed" não conta como paga; aviso no sino quando a conta cai.
 
 ## Em andamento
-- Rodada de fechamento (27/10): os 10 pedidos "feito" testados com dados reais e com o teste escrito no detalhe.
-  Anúncios em 27/10: 43 ativos, 9 em análise e 7 pausados pelo Mercado Livre (o ERP ainda não lê o motivo da pausa).
+- Auditoria de 01/12 (página https://claude.ai/artifact/QF23TK5Vvnh6wEbFbB7Und): falta pôr #651, #656 e #660 na Expedição
+  depois da resposta dela (o ML não mandou o envio delas; descobrir o endpoint certo do envio).
+- Avisar o FIS: o ML emite a NF das vendas dele (emitir_nfe=false); conferir nota em dobro nas #613 (NF 402) e #637
+  (NF 403) e trazer os XML das notas do ML.
 
 ## Esperando a usuária
+- Dizer se as vendas #651, #656 e #660 já foram enviadas.
+- Venda #654: cancelada no ML, mas a parcela está baixada no ERP; conferir e estornar (Contas a receber) para o ERP cancelar.
+- Contar as 4 peças que vendem no ML (todas as vendas deixaram o estoque negativo).
 - Foto nova do CLP: a logo My Frost está impressa no aparelho (as fotos do Canva têm a logo).
 - Prints de outras fotos com a logo, se ela achar (o Cachorrinho já foi trocado em 25/10).
 - Pôr 3 ou 4 fotos na galeria de uma peça para o teste real das várias fotos (loja e "Mandar fotos para os anúncios").
@@ -44,6 +54,7 @@ My Frost. Os outros canais (Google Shopping, WhatsApp, Shopee etc.) aparecem só
 - Fiscal dos anúncios (29/10): nada é importado, tudo vai como nacional (origem 0, regra "Produtos nacionais").
 - Preço do anúncio: o que deixa o valor da loja depois da tarifa e do frete grátis, terminado em ,90.
 - Nada publica, pausa ou muda preço e estoque em lote sem o ok dela (mostrar a lista antes).
+- NF das vendas do Mercado Livre (01/12): o próprio Mercado Livre emite (emissor dele); o ERP não emite (emitir_nfe=false).
 
 ## Onde está
 - Telas: src/pages/MercadoLivre.tsx, src/components/mercadolivre/ (Painel, ProdutosLojaML, AnunciosNovosML,
@@ -55,5 +66,7 @@ My Frost. Os outros canais (Google Shopping, WhatsApp, Shopee etc.) aparecem só
 ## Próximos passos
 0. Ideias de 27/10 (depois do simulador): lucro real das vendas por canal e mês; projeção do período (com GER/ENT).
 0. Kits O-Rings com variações (PRD fez o pai e as variações): anúncio único com escolha só com o ok dela.
-1. Ler o motivo da pausa (sub_status) dos anúncios e mostrar na lista; ver os 7 pausados.
+1. Listar para ela os motivos dos anúncios pausados (status_motivo já é lido).
+2. Ideias da auditoria (só se ela pedir): devolução parcial, venda com erro de leitura virar aviso, botão "Reprocessar
+   vendas paradas", frete rateado em pacote, trava de preço pelo líquido.
 3. Google Shopping: conferir se o feed está em dia; perguntas e pós-venda do Mercado Livre.
