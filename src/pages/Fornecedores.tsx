@@ -107,7 +107,7 @@ async function rpc(nome: string, args: Record<string, unknown>) {
 
 /** Fornecedores e transportadoras: cada um no seu item do menu (mesma permissão de tela). */
 export default function Fornecedores({ tipo: aba }: { tipo: "fornecedores" | "transportadoras" }) {
-  const { pode, papel, tem } = usePerfil();
+  const { pode, papel, tem, master } = usePerfil();
   const [importar, setImportar] = useState<"fornecedor" | "transportadora" | null>(null);
   const [arrumar, setArrumar] = useState(false);
   const [receita, setReceita] = useState<Fornecedor | null>(null);
@@ -122,7 +122,8 @@ export default function Fornecedores({ tipo: aba }: { tipo: "fornecedores" | "tr
       { label: "Sem as lojas de marketplace", teste: (r: Fornecedor) => !lojasMkt.has(digitos(r.cnpj)) },
     ],
   }), [lojasMkt]);
-  const podeImportar = tem("financeiro");
+  // planilha de contatos do Tiny: só a conta master, para implantar o ERP em outras empresas (pedido de 02/12)
+  const podeImportar = !!master;
   const invalidar = useInvalidate();
   // marca com filiais (como nas transportadoras) e cadastros repetidos
   const { data: fornTodos = [] } = useRows<Fornecedor>("fornecedores", { order: "nome", ascending: true });

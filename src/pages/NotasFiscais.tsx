@@ -234,7 +234,7 @@ function Emitidas({ leitura = false, irPara, emitirAgora = false, onEmitirAberto
   const validacoes = useValidacoes();
   const eventosNfe = useEventosNfe();
   const [validarXml, setValidarXml] = useState(false);
-  const { pode } = usePerfil();
+  const { pode, master } = usePerfil();
   const podeFin = !leitura && pode("nfe_recebidas");
   const [aba, setAba] = useState(() => (filtroInicial && ABAS_EMITIDAS.some((a) => a.valor === filtroInicial) ? filtroInicial : "todas"));
   const [marcador, setMarcador] = useState("");
@@ -340,7 +340,8 @@ function Emitidas({ leitura = false, irPara, emitirAgora = false, onEmitirAberto
               Chave: n.chave ?? "", Marcadores: (n.marcadores ?? []).map((id) => marcadores.find((m) => m.id === id)?.nome).filter(Boolean).join(", "),
             })))}><FileDown size={16} /> Exportar</Button>
             {!leitura && <Button variant="ghost" onClick={() => setJanela("gerenciar")}><Settings2 size={16} /> Marcadores</Button>}
-            {podeFin && <BotaoImportar tipo="emitidas" rotulo="Importar do Tiny (XML)" />}
+            {/* importações do Tiny: só a conta master, para implantar o ERP em outras empresas (pedido de 02/12) */}
+            {podeFin && master && <BotaoImportar tipo="emitidas" rotulo="Importar do Tiny (XML)" />}
             {podeFin && <Button variant="secondary" onClick={() => setJanela("inutilizar")}><Ban size={16} /> Inutilizar numeração</Button>}
             {irPara && <>
               <Button variant="ghost" onClick={() => irPara("config")}><Settings2 size={16} /> Configurações da NF-e</Button>

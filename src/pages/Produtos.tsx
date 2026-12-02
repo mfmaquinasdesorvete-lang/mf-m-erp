@@ -152,7 +152,7 @@ export default function Produtos({ cadastroFixo }: { cadastroFixo?: Cadastro } =
       ...(semNome.marca ? { marca: semNome.marca } : {}) };
   }
   const navigate = useNavigate();
-  const { pode, papel, tem } = usePerfil();
+  const { pode, papel, tem, master } = usePerfil();
   const vis = useVisivel();
   // o aviso "Preços para revisar" abre direto na aba (…?aba=precos)
   const [busca] = useSearchParams();
@@ -583,8 +583,9 @@ export default function Produtos({ cadastroFixo }: { cadastroFixo?: Cadastro } =
           {!ehMaquinas && <Button variant="secondary" onClick={() => navigate("/estoque/giro")}><RefreshCw size={16} /> Giro de estoque</Button>}
           {ehMaquinas && vis.ve("testegiga", "/teste-giga") && <Button variant="secondary" onClick={() => navigate("/teste-giga")}><PlugZap size={16} /> Teste do giga (REG-006)</Button>}
           {pode("editar_produtos") && <>
-            {tem("financeiro") && <Button variant="secondary" onClick={() => setImportar(true)}><FileSpreadsheet size={16} /> Importar do Tiny</Button>}
-            {tem("financeiro") && <Button variant="secondary" onClick={() => setImportarKits(true)}><Boxes size={16} /> Kits do Tiny</Button>}
+            {/* importações do Tiny: só a conta master, para implantar o ERP em outras empresas (pedido de 02/12) */}
+            {master && <Button variant="secondary" onClick={() => setImportar(true)}><FileSpreadsheet size={16} /> Importar do Tiny</Button>}
+            {master && <Button variant="secondary" onClick={() => setImportarKits(true)}><Boxes size={16} /> Kits do Tiny</Button>}
             {tem("financeiro", "tecnico") && <Button variant="secondary" onClick={() => setItensNotas(true)}><ListChecks size={16} /> Itens das notas de fornecedor</Button>}
           </>}
         </>}

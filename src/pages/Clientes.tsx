@@ -131,7 +131,7 @@ function BotaoConferido({ id }: { id: string }) {
 }
 
 export default function Clientes() {
-  const { papel, tem, pode } = usePerfil();
+  const { papel, tem, pode, master } = usePerfil();
   const [importar, setImportar] = useState(false);
   const [myFrost, setMyFrost] = useState(false);
   const [ficha, setFicha] = useState<Cliente | null>(null);
@@ -157,7 +157,8 @@ export default function Clientes() {
     staleTime: 60_000,
   });
   // a importação em lote é do financeiro (e admin), como a de produtos
-  const podeImportar = tem("financeiro");
+  // planilha de contatos do Tiny: só a conta master, para implantar o ERP em outras empresas (pedido de 02/12)
+  const podeImportar = !!master;
   const podeArrumar = tem("financeiro", "vendas");
   const selecionados = unificar ? todos.filter((c) => unificar.includes(c.id)) : [];
   // ficha assinada / link enviado, por cliente

@@ -64,6 +64,7 @@ do código" (levar regras e mensagens para Configurações), parado esperando a 
 - Transportadora principal das compras (sem SSW): pedir a ela o EDI OCOREN ou a API de rastreio (TRA), ou importar a planilha de CT-e do portal.
 
 ## Decisões da usuária
+- 02/12: importações do Tiny (planilhas de contatos, produtos e kits, propostas, XML das notas emitidas, pedidos, Tiny pela API, base da My Frost) só para a conta master, guardadas para implantar o ERP em outras empresas. XML de fornecedor e extrato do banco continuam com quem já podia.
 - 31/10: Mercado Pago SP em outubro está certo (#632 Pix R$ 139 e Mercado Livre #613 R$ 89,27); os R$ 5 mil "sem conta" (conta pessoal da sócia, #628) estão certos.
 - 30/10 (pelo ELO): venda no Pix que vence no dia da aprovação ganha 1 dia a mais na cobrança: o aviso de vencida sai 2 dias depois (conta_receber_pix_do_dia, migração 204). O resto da cobrança fica igual.
 - 30/10: comissão de venda no cartão entra uma vez só (não uma por parcela). O pedido #628 não teve vendedor. Ela edita qualquer comissão (administrador).

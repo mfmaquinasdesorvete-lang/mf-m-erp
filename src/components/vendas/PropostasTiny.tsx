@@ -66,7 +66,7 @@ export function PropostasTiny({ onNovoOrcamento, empresaFixa }: {
   /** Só as propostas desta empresa (MF em Vendas; My Frost na Retaguarda), sem o filtro de empresa. */
   empresaFixa?: EmpresaProposta;
 }) {
-  const { papel } = usePerfil();
+  const { papel, master } = usePerfil();
   const { data: todas = [], isLoading, error } = useRows<PropostaTiny>("propostas_tiny", {
     select: SELECT, order: "data", ascending: false, key: [empresaFixa ?? "todas"],
     filtro: empresaFixa ? (q) => q.eq("empresa", empresaFixa) : undefined,
@@ -158,7 +158,7 @@ export function PropostasTiny({ onNovoOrcamento, empresaFixa }: {
           onLimpar={() => { setBusca(""); setVendedor(""); setMarcador(""); setPeriodo(SEM_PERIODO); setEmpresa(empresaFixa ?? "todas"); setSoLicenciados(false); setAba("todas"); setSel(new Set()); }}
           direita={<>
             <Button variant="secondary" disabled={!lista.length} onClick={() => exportar(lista)}><FileDown size={16} /> Exportar</Button>
-            {papel === "admin" && <Button variant="secondary" onClick={() => setImportar(true)}><Upload size={16} /> Importar do Tiny</Button>}
+            {master && <Button variant="secondary" onClick={() => setImportar(true)}><Upload size={16} /> Importar do Tiny</Button>}
           </>} />
         <div className="flex gap-2 overflow-x-auto pb-1">
           {!empresaFixa && (["todas", "mf", "my_frost"] as const).map((e) => (
@@ -190,7 +190,7 @@ export function PropostasTiny({ onNovoOrcamento, empresaFixa }: {
       {!isLoading && !error && !todas.length && (
         <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-600">
           <p className="font-semibold text-fg">Nenhuma proposta do Tiny ainda.</p>
-          <p className="mt-1 text-sm">{papel === "admin" ? "Use \"Importar do Tiny\" com a planilha de propostas exportada do Tiny." : "O administrador importa a planilha de propostas exportada do Tiny."}</p>
+          <p className="mt-1 text-sm">{master ? "Use \"Importar do Tiny\" com a planilha de propostas exportada do Tiny." : "A conta master importa a planilha de propostas exportada do Tiny."}</p>
         </div>
       )}
 
