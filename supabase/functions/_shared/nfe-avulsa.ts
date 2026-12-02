@@ -10,10 +10,12 @@ import { problemaIeDestinatario } from "./nfe-ajustes.ts";
 import { itensEntrada, pendenciasEntrada } from "./nfe-entrada.ts";
 import { transportadorNfe } from "./nfe-transportador.ts";
 import { semDifalNosItens } from "./nfe-contribuinte.ts";
+import { type AjusteItem, aplicarAjuste, problemaAjuste } from "./nfe-ajustes-item.ts";
 
 export type NotaAvulsa = {
   unidade_id: string; cliente_id: string; operacao: string; natureza?: string | null;
-  itens: { produto_id: string; descricao?: string | null; quantidade: number; valor_unitario: number }[];
+  /** produto_id vazio = item sem cadastro (código, descrição e NCM vêm do ajuste; o estoque não mexe). */
+  itens: { produto_id?: string | null; descricao?: string | null; quantidade: number; valor_unitario: number; ajustes?: AjusteItem | null }[];
   desconto?: number | null; frete?: number | null; modalidade_frete?: number | null; observacoes?: string | null;
   /** Transportadora do cadastro que sai na nota (só com frete: modalidade diferente de 9). */
   transportadora_id?: string | null;
@@ -30,7 +32,9 @@ export function validarAvulsa(n: Partial<NotaAvulsa>) {
   if (!operacaoNota(String(n.operacao ?? ""))) throw new HttpError(400, "escolha o tipo de operação");
   if (!Array.isArray(n.itens) || !n.itens.length) throw new HttpError(400, "adicione ao menos um item");
   for (const i of n.itens) {
-    if (!i.produto_id) throw new HttpError(400, "item sem produto");
+    if (!i.produto_id && (!String(i.ajustes?.codigo ?? "").trim() || !String(i.ajustes?.descricao ?? i.descricao ?? "").trim() || onlyDigits(i.ajustes?.ncm).length !== 8)) {
+      throw new HttpError(400, "item sem produto do cadastro: informe código, descrição e NCM (8 números) no item");
+    }
     if (!(Number(i.quantidade) > 0)) throw new HttpError(400, "quantidade dos itens deve ser maior que zero");
     if (!(Number(i.valor_unitario) >= 0)) throw new HttpError(400, "valor dos itens não pode ser negativo");
   }
@@ -47,7 +51,7 @@ export function validarAvulsa(n: Partial<NotaAvulsa>) {
 export async function emitirAvulsa(db: any, n: NotaAvulsa) {
   validarAvulsa(n);
   const op = operacaoNota(n.operacao)!;
-  const ids = [...new Set(n.itens.map((i) => i.produto_id))];
+  const ids = [...new Set(n.itens.map((i) => i.produto_id).filter(Boolean))] as string[];
   const [{ data: cfg }, { data: u }, { data: c }, { data: prods }, { data: ufsLista }] = await Promise.all([
     db.from("configuracoes").select("*").eq("id", 1).single(),
     db.from("unidades").select("*").eq("id", n.unidade_id).single(),
@@ -73,11 +77,18 @@ export async function emitirAvulsa(db: any, n: NotaAvulsa) {
   ].filter(Boolean);
   if (faltando.length) throw new HttpError(400, `cadastro do cliente incompleto: ${faltando.join(", ")}`);
 
-  const produto = (id: string) => (prods ?? []).find((p: any) => p.id === id);
-  const semProduto = n.itens.filter((i) => !produto(i.produto_id));
+  const produto = (id?: string | null) => (id ? (prods ?? []).find((p: any) => p.id === id) : undefined);
+  const semProduto = n.itens.filter((i) => i.produto_id && !produto(i.produto_id));
   if (semProduto.length) throw new HttpError(400, "produto não encontrado em algum item");
-  const semNcm = n.itens.filter((i) => onlyDigits(produto(i.produto_id)?.ncm).length !== 8);
-  if (semNcm.length) throw new HttpError(400, `produto(s) sem NCM válido: ${semNcm.map((i) => i.descricao || produto(i.produto_id)?.descricao).join(", ")}`);
+  // item sem cadastro: um "produto" só com o que a pessoa digitou (código, NCM, unidade, origem)
+  const daTela = (i: NotaAvulsa["itens"][number]) => ({
+    id: null, sku: String(i.ajustes?.codigo ?? "").trim(), descricao: String(i.ajustes?.descricao ?? i.descricao ?? "").trim(),
+    ncm: onlyDigits(i.ajustes?.ncm), unidade: String(i.ajustes?.unidade ?? "").trim() || "UN", origem: Number(i.ajustes?.origem ?? 0), tipo: "peca",
+    origem_producao: "comprado",
+  });
+  const prod = (i: NotaAvulsa["itens"][number]) => produto(i.produto_id) ?? daTela(i);
+  const semNcm = n.itens.filter((i) => onlyDigits(i.ajustes?.ncm || prod(i)?.ncm).length !== 8);
+  if (semNcm.length) throw new HttpError(400, `produto(s) sem NCM válido: ${semNcm.map((i) => i.descricao || prod(i)?.descricao).join(", ")}`);
 
   const interestadual = c.uf.toUpperCase() !== u.uf.toUpperCase();
   const contribuinte = c.tipo_pessoa === "PJ" && Number(c.contribuinte_icms) === 1;
@@ -89,10 +100,15 @@ export async function emitirAvulsa(db: any, n: NotaAvulsa) {
   const ufs: AliquotasUf = Object.fromEntries((ufsLista ?? []).map((x: any) => [x.uf, x]));
   const usadas = new Set<RegraTributaria>();
   const bases = n.itens.map((i, idx) => {
-    const p = produto(i.produto_id);
+    const p = prod(i);
     return itemBase(p, (i.descricao || p.descricao).trim(), Number(i.quantidade), Number(i.valor_unitario),
       { desconto: descontos[idx], frete: fretes[idx], ...(op.cfop ? { cfop: op.cfop } : {}) });
   });
+  // ajustes à mão (CFOP, CST, alíquota…): conferidos antes de calcular, aplicados depois das regras
+  for (const [k, i] of n.itens.entries()) {
+    const problema = problemaAjuste(i.ajustes, { saida: !op.entrada, interestadual });
+    if (problema) throw new HttpError(400, `item ${k + 1} (${(i.descricao || prod(i)?.descricao || "").trim()}): ${problema}`);
+  }
   const regras = await regrasDa(db, u.id);
   // Remessa (conserto, garantia, bonificação, demonstração…) não é receita: sem regra própria, PIS/COFINS saem
   // sem valor (CST 49, outras operações de saída) e as regras feitas só para "Venda" não entram.
@@ -103,6 +119,9 @@ export async function emitirAvulsa(db: any, n: NotaAvulsa) {
       regras, unidade_id: u.id, usadas, ibsCbs: configIbsCbs(cfg), ibsCbsUnidade: { cst: u.ibs_cbs_cst, class_trib: u.ibs_cbs_class_trib },
     })
     : itensVenda(uOp, { uf: c.uf.toUpperCase(), contribuinte }, bases, ufs, { regras, unidade_id: u.id, usadas, ibsCbs: configIbsCbs(cfg), operacao: op.financeiro ? "venda" : "remessa" });
+  // o que a pessoa mudou à mão em cada item vale por cima do cálculo
+  const pisCofins = { pisAliquota: Number(u.pis_aliquota ?? 1.65), cofinsAliquota: Number(u.cofins_aliquota ?? 7.6) };
+  (items as Record<string, any>[]).forEach((it, k) => { (items as Record<string, any>[])[k] = aplicarAjuste(it, n.itens[k].ajustes, pisCofins); });
   const chaveRef = chaveValida(n.chave_referenciada);
   // conferência antes de enviar: cBenef que a UF exige (SC: CST 40, 41, 50…) para aqui, sem gastar número
   if (op.entrada) {
@@ -155,7 +174,7 @@ export async function emitirAvulsa(db: any, n: NotaAvulsa) {
   return await emitir(db, referencia, payload, {
     unidade_id: u.id, cliente_id: c.id, destinatario_nome: c.nome, destinatario_doc: doc, valor_total: valorTotal,
     tipo_operacao: op.entrada ? "entrada" : "saida", finalidade: "normal", operacao: op.id, ...(chaveRef ? { chave_referenciada: chaveRef } : {}),
-    itens: n.itens.map((i) => ({ produto_id: i.produto_id, descricao: (i.descricao || produto(i.produto_id)?.descricao || "").trim(), quantidade: Number(i.quantidade), valor_unitario: Number(i.valor_unitario) })),
+    itens: n.itens.map((i) => ({ produto_id: i.produto_id || null, descricao: (i.ajustes?.descricao || i.descricao || prod(i)?.descricao || "").trim(), quantidade: Number(i.quantidade), valor_unitario: Number(i.valor_unitario) })),
     observacao_interna: `${op.entrada ? "Nota de entrada" : "Nota direta"} · ${op.rotulo}`,
   });
 }

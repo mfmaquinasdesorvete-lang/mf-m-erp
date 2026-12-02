@@ -32,8 +32,20 @@ function valorDoRotulo(linhas: unknown[][], l: number, c: number, rotulo: RegExp
   const m = new RegExp(rotulo.source, "i").exec(norm(celula));
   const resto = m ? celula.slice(m.index + m[0].length).replace(/^[^:\-–]*?[:\-–]\s*/, "").trim() : "";
   if (resto && aceita(resto)) return resto;
-  for (let k = c + 1; k < (linhas[l]?.length ?? 0); k++) if (txt(linhas[l][k]) && aceita(txt(linhas[l][k]))) return txt(linhas[l][k]);
-  for (let k = l + 1; k < Math.min(linhas.length, l + 1 + abaixo); k++) if (txt(linhas[k]?.[c]) && aceita(txt(linhas[k][c]))) return txt(linhas[k][c]);
+  // a célula preenchida logo à direita (só a primeira: mais adiante já é outra coisa da planilha)
+  for (let k = c + 1; k < (linhas[l]?.length ?? 0); k++) {
+    if (!txt(linhas[l][k])) continue;
+    if (aceita(txt(linhas[l][k]))) return txt(linhas[l][k]);
+    break;
+  }
+  // embaixo: na mesma coluna e, nas 2 linhas logo abaixo, até 3 colunas para os lados (células mescladas mudam a coluna)
+  for (let k = l + 1; k < Math.min(linhas.length, l + 1 + abaixo); k++) {
+    const desvios = k <= l + 2 ? [0, -1, 1, -2, 2, -3, 3] : [0];
+    for (const d of desvios) {
+      const v = txt(linhas[k]?.[c + d]);
+      if (v && aceita(v)) return v;
+    }
+  }
   return "";
 }
 
@@ -44,7 +56,8 @@ export function lerModeloDevolucao(linhas: unknown[][], itensNota: ItemNota[]): 
 
   linhas.forEach((linha, l) => (linha ?? []).forEach((cel, c) => {
     const n = norm(cel);
-    if (!n) return;
+    // rótulo é célula curta: um parágrafo que cita "informações complementares" não é o campo
+    if (!n || n.length > 100) return;
     if (!cfop && ROTULO_CFOP.test(n)) {
       // o número vem depois da palavra CFOP, na mesma célula ou ao lado ("5.202" também vale)
       // ao lado ou abaixo (rótulos em cima e valores embaixo, ou CFOP como coluna da tabela de itens)
@@ -54,7 +67,8 @@ export function lerModeloDevolucao(linhas: unknown[][], itensNota: ItemNota[]): 
     }
     // a célula ao lado pode ser outro rótulo (rótulos numa linha, valores embaixo): aí o valor está embaixo
     const naoRotulo = (v: string) => ![ROTULO_CFOP, ROTULO_NATUREZA, ROTULO_INFO].some((r) => r.test(norm(v)));
-    if (!natureza && ROTULO_NATUREZA.test(n)) natureza = valorDoRotulo(linhas, l, c, ROTULO_NATUREZA, naoRotulo) || null;
+    // a natureza é texto (pelo menos 3 letras): um número ao lado é de outra tabela da planilha
+    if (!natureza && ROTULO_NATUREZA.test(n)) natureza = valorDoRotulo(linhas, l, c, ROTULO_NATUREZA, (v) => naoRotulo(v) && /[A-Z]{3}/.test(norm(v))) || null;
     if (!informacoes && ROTULO_INFO.test(n)) informacoes = valorDoRotulo(linhas, l, c, ROTULO_INFO, naoRotulo) || null;
     // cabeçalho da tabela de itens: uma linha com "código" e "quantidade"
     if (!cabecalho && /^C(O|Ó)D/.test(n)) {
@@ -126,4 +140,70 @@ export async function linhasDaPlanilha(arquivo: File): Promise<unknown[][]> {
     if (linhas.some((l) => l.some((c) => txt(c)))) return linhas;
   }
   return [];
+}
+
+// ---------------------------------------------------------------------
+// Modelo de nota inteira (nota direta: garantia, remessa…), sem nota original para casar os itens
+// ---------------------------------------------------------------------
+export type LinhaModeloNota = {
+  codigo: string; descricao: string; ncm: string | null; quantidade: number; valor_unitario: number;
+  origem: number | null; icms_cst: string | null; icms_aliquota: number | null; icms_base: number | null;
+};
+export type ModeloNota = { cfop: string | null; natureza: string | null; informacoes: string | null; cnpj: string | null; itens: LinhaModeloNota[] };
+
+const CSTS_ICMS = ["00", "10", "20", "30", "40", "41", "50", "51", "60", "70", "90"];
+/** "200/2900" → origem 2, CST 00; "00" → CST 00; "041" → origem 0, CST 41. CSOSN (Simples) não serve para a MF. */
+export function cstDaPlanilha(v: unknown): { origem: number | null; cst: string | null } {
+  const s = txt(v).split(/[/\s]/)[0].replace(/\D/g, "");
+  if (s.length === 2 && CSTS_ICMS.includes(s)) return { origem: null, cst: s };
+  if (s.length === 3 && CSTS_ICMS.includes(s.slice(1)) && Number(s[0]) <= 8) return { origem: Number(s[0]), cst: s.slice(1) };
+  return { origem: null, cst: null };
+}
+
+/** Lê a planilha-modelo de uma nota (CFOP, natureza, texto, CNPJ do destinatário e a tabela de itens). */
+export function lerModeloNota(linhas: unknown[][]): ModeloNota {
+  const base = lerModeloDevolucao(linhas, []);
+  let cnpj = null as string | null;
+  let cab = null as { linha: number; col: Record<string, number> } | null;
+  linhas.forEach((linha, l) => (linha ?? []).forEach((cel, c) => {
+    const n = norm(cel);
+    if (!cnpj && /\bCNPJ\b/.test(n)) {
+      const v = valorDoRotulo(linhas, l, c, /\bCNPJ\b/, (x) => x.replace(/\D/g, "").length === 14, 6);
+      if (v) cnpj = v.replace(/\D/g, "");
+    }
+    if (!cab && /^C(O|Ó)D/.test(n)) {
+      const h = (linha ?? []).map((x) => norm(x));
+      const achar = (re: RegExp) => h.findIndex((x) => re.test(x));
+      const qtd = achar(/^(QTD|QUANT|QTDE)/);
+      if (qtd >= 0) cab = { linha: l, col: {
+        codigo: c, qtd, descricao: achar(/^(DESCRI|PRODUTO)/), ncm: achar(/NCM/), cst: achar(/^(CST|CSOSN)/),
+        unit: achar(/(UNIT|PRECO|PREÇO)/), base: achar(/^(BC|BASE)\b.*ICMS|^BC\s*ICMS|^BC$/), aliq: achar(/AL[IÍ]Q.*ICMS/),
+      } };
+    }
+  }));
+  const itens: LinhaModeloNota[] = [];
+  if (cab) {
+    const { linha: h, col } = cab;
+    for (let l = h + 1; l < linhas.length; l++) {
+      const r = linhas[l] ?? [];
+      const codigo = txt(r[col.codigo]);
+      if (/^TOTAL/.test(norm(codigo))) break;
+      const q = numeroPlanilha(r[col.qtd]);
+      const descricao = col.descricao >= 0 ? txt(r[col.descricao]) : "";
+      if (!(q > 0) || (!codigo && !descricao)) continue;
+      const cst = col.cst >= 0 ? cstDaPlanilha(r[col.cst]) : { origem: null, cst: null };
+      const aliqBruta = col.aliq >= 0 ? numeroPlanilha(r[col.aliq]) : NaN;
+      const base = col.base >= 0 ? numeroPlanilha(r[col.base]) : NaN;
+      const ncm = col.ncm >= 0 ? txt(r[col.ncm]).replace(/\D/g, "") : "";
+      itens.push({
+        codigo, descricao, ncm: ncm.length === 8 ? ncm : null, quantidade: q,
+        valor_unitario: col.unit >= 0 && numeroPlanilha(r[col.unit]) >= 0 ? numeroPlanilha(r[col.unit]) : 0,
+        origem: cst.origem, icms_cst: cst.cst,
+        // 0,17 na planilha é 17%
+        icms_aliquota: Number.isFinite(aliqBruta) ? (aliqBruta > 0 && aliqBruta < 1 ? Math.round(aliqBruta * 10000) / 100 : aliqBruta) : null,
+        icms_base: Number.isFinite(base) && base > 0 ? base : null,
+      });
+    }
+  }
+  return { cfop: base.cfop, natureza: base.natureza, informacoes: base.informacoes, cnpj, itens };
 }

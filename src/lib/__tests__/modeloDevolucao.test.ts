@@ -75,3 +75,32 @@ describe("numeroPlanilha", () => {
     expect(numeroPlanilha("abc")).toBeNaN();
   });
 });
+
+import { cstDaPlanilha, lerModeloNota } from "../modeloDevolucao";
+describe("lerModeloNota (modelo da Frigelar)", () => {
+  const linhas = [
+    ["NÃO ACEITAMOS RECLAMAÇÕES", "", "ORIGEM NF FRIGELAR", "CST NF FRIGELAR"],
+    ["CFOP", "NATUREZA DE OPERAÇÃO", "", "1"],
+    ["5949", "GARANTIA", "", "2"],
+    ["DESTINATÁRIO"],
+    ["NOME", "CNPJ", "INSC.EST."],
+    ["Frigelar Comércio e Industria LTDA", "92.660.406/0033-04", "257805435"],
+    ["PRODUTOS"],
+    ["CÓDIGO", "DESCRIÇÃO DO ITEM", "NCM/SH", "CST/CSOSN", "QUANT.", "VLR. UNIT.", "VLR. TOTAL", "BC  ICMS", "V. ICMS", "V. IPI", "ALÍQ. IPI", "ALÍQ. ICMS", "FRETE"],
+    ["C27468", "COMPRESSOR EMBRACO ASPERA 1.1/2HP 220V", "84143011", "200/2900", 1, 1720, 1720, 1720, 292.4, 0, 0, 0.17, 0],
+    ["", "", "", "", 0, 0],
+    ["TOTAL", "", "", "", 1, 1720],
+    ["DADOS ADICIONAIS"],
+    ["REF  1049657"],
+  ];
+  it("lê CFOP, natureza, CNPJ, texto e o item com CST, base e alíquota", () => {
+    const r = lerModeloNota(linhas);
+    expect(r).toMatchObject({ cfop: "5949", natureza: "GARANTIA", cnpj: "92660406003304", informacoes: "REF 1049657" });
+    expect(r.itens).toEqual([{ codigo: "C27468", descricao: "COMPRESSOR EMBRACO ASPERA 1.1/2HP 220V", ncm: "84143011", quantidade: 1, valor_unitario: 1720, origem: 2, icms_cst: "00", icms_aliquota: 17, icms_base: 1720 }]);
+  });
+  it("CST da planilha", () => {
+    expect(cstDaPlanilha("200/2900")).toEqual({ origem: 2, cst: "00" });
+    expect(cstDaPlanilha("41")).toEqual({ origem: null, cst: "41" });
+    expect(cstDaPlanilha("102")).toEqual({ origem: null, cst: null });
+  });
+});
