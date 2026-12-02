@@ -62,6 +62,10 @@ guias e os parcelamentos que chegam na caixa do contador.
   No ar em 29/10 (site e função); falta o teste: Validar uma nota emitida no ar.
 
 ## Esperando a usuária
+- Mercado Livre (decisão de 01/12): o ML emite a NF-e das vendas dele. NF 402 (#613) e 403 (#637), da Filial SP e
+  emitidas pelo ERP, podem estar em dobro com uma nota do ML. Ela confere na venda do ML (página "Notas das vendas do
+  ML"); se tiver nota do ML, o contador decide qual anular (nota de entrada de estorno; passou o prazo de 24 h).
+  Todo mês ela importa o .zip dos XML do ML em Emitidas → Importar (o MKT vê se dá para buscar pela API).
 - Regras do conserto (01/12, decisão dela): 5915 e 6915 com ICMS destacado (CST 00, sem cBenef), igual às notas de
   conserto autorizadas até 08/2026. O SC820028 que estava na regra é o da redução das máquinas (não serve no CST 50).
   Suspensão (CST 50) só quando o contador passar o cBenef certo. Falta a funcionária emitir e ver sair autorizada.
