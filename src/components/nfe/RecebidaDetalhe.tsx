@@ -4,7 +4,8 @@
 // produtos e ordem de compra (fornecedor/NotaFornecedorAbas).
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CircleCheck, Copy, Download, PackageCheck, PackagePlus, RefreshCw, ShieldCheck, Tags, Trash2, TriangleAlert, Undo2 } from "lucide-react";
+import { CircleCheck, Copy, Download, PackageCheck, PackagePlus, Receipt, RefreshCw, ShieldCheck, Tags, Trash2, TriangleAlert, Undo2 } from "lucide-react";
+import { AcoesAgrupadas, type Acao } from "@/components/AcoesAgrupadas";
 import { Button, Field, Modal, Tabs } from "@/components/ui";
 import { callFunction, supabase } from "@/lib/supabase";
 import { nomeArquivoXml, salvarArquivo, xmlDaRecebida } from "@/lib/xmlNotas";
@@ -202,22 +203,33 @@ export function RecebidaDetalhe({ nota: n, leitura, onClose }: { nota: Recebida;
             <Button type="button" variant="ghost" disabled={ocupado} title="Salvar o arquivo XML no computador" onClick={baixarXml}><Download size={15} /> {ocupado ? "Baixando…" : "XML"}</Button>
           </div>
         )}
-        {!leitura && (
-          <div className="flex flex-wrap justify-end gap-2 border-t pt-3">
-            <Button type="button" variant="ghost" disabled={ocupado} title="Salvar o arquivo XML no computador" onClick={baixarXml}><Download size={15} /> XML</Button>
-            <Button type="button" variant="ghost" onClick={() => setJanela("validar")} title="Conferir o XML com as regras oficiais da SEFAZ"><ShieldCheck size={15} /> Validar</Button>
-            {ativa && ["pendente", "aguardando_xml", "aguardando_vinculo", "revisao"].includes(n.processamento) && (
-              <Button type="button" variant="secondary" disabled={ocupado} onClick={() => executar({ acao: "processar", nfe_id: n.id }, (r) => `Situação: ${String(r.processamento).replace(/_/g, " ")}`, true)}><RefreshCw size={15} /> Processar de novo</Button>
-            )}
-            {ativa && n.processamento === "a_caminho" && <Button type="button" disabled={ocupado} onClick={chegou}><PackageCheck size={15} /> Chegou</Button>}
-            {ativa && !n.estoque_lancado && <Button type="button" variant="secondary" disabled={ocupado} onClick={() => irPara("itens")}><PackagePlus size={15} /> Entrada no estoque</Button>}
-            {ativa && fin && !n.conta_pagar_id && n.finalidade !== "devolucao" && (
-              <Button type="button" variant="secondary" disabled={ocupado} onClick={() => executar({ acao: "lancar_conta", nfe_id: n.id }, (r) => `${r.contas} ${pl(r.contas, "parcela", "parcelas")} ${pl(r.contas, "lançada", "lançadas")} em contas a pagar`, true)}>Lançar a pagar</Button>
-            )}
-            {ativa && fin && n.finalidade !== "devolucao" && <Button type="button" variant="secondary" onClick={() => setJanela("devolucao")}><Undo2 size={15} /> Devolução ou conserto</Button>}
-            {fin && !n.estoque_lancado && <Button type="button" variant="ghost" className="!text-red-600" onClick={() => setJanela("excluir")}><Trash2 size={15} /> Excluir</Button>}
-          </div>
-        )}
+        {/* ações agrupadas (AcoesAgrupadas): o próximo passo da nota em destaque, arquivos, o resto em grupo e excluir no fim */}
+        {!leitura && (() => {
+          const chegou_: Acao | false = ativa && n.processamento === "a_caminho" && { chave: "chegou", rotulo: "Chegou", icone: PackageCheck, onClick: chegou, desabilitado: ocupado };
+          const estoque: Acao | false = ativa && !n.estoque_lancado && { chave: "estoque", rotulo: "Entrada no estoque", icone: PackagePlus, tom: "logistica", onClick: () => irPara("itens"), desabilitado: ocupado };
+          const processar: Acao | false = ativa && ["pendente", "aguardando_xml", "aguardando_vinculo", "revisao"].includes(n.processamento) && { chave: "processar", rotulo: "Processar de novo", icone: RefreshCw, tom: "fiscal", desabilitado: ocupado,
+            onClick: () => executar({ acao: "processar", nfe_id: n.id }, (r) => `Situação: ${String(r.processamento).replace(/_/g, " ")}`, true) };
+          const principal = chegou_ || estoque || processar;
+          const fora = (a: Acao | false) => a && principal && a.chave === principal.chave ? false : a;
+          return (
+            <AcoesAgrupadas
+              principal={principal}
+              grupos={[
+                { titulo: "Arquivos", acoes: [
+                  { chave: "xml", rotulo: "XML", titulo: "Salvar o arquivo XML no computador", icone: Download, tom: "documento", onClick: baixarXml, desabilitado: ocupado },
+                  { chave: "validar", rotulo: "Validar", titulo: "Conferir o XML com as regras oficiais da SEFAZ", icone: ShieldCheck, tom: "fiscal", onClick: () => setJanela("validar") },
+                ] },
+                { titulo: "Lançar", acoes: [
+                  fora(chegou_), fora(estoque), fora(processar),
+                  ativa && fin && !n.conta_pagar_id && n.finalidade !== "devolucao" && { chave: "pagar", rotulo: "Lançar a pagar", icone: Receipt, tom: "documento", desabilitado: ocupado,
+                    onClick: () => executar({ acao: "lancar_conta", nfe_id: n.id }, (r) => `${r.contas} ${pl(r.contas, "parcela", "parcelas")} ${pl(r.contas, "lançada", "lançadas")} em contas a pagar`, true) },
+                  ativa && fin && n.finalidade !== "devolucao" && { chave: "devolucao", rotulo: "Devolução ou conserto", icone: Undo2, tom: "desfazer", onClick: () => setJanela("devolucao") },
+                ] },
+              ]}
+              perigo={[fin && !n.estoque_lancado && { chave: "excluir", rotulo: "Excluir", icone: Trash2, tom: "perigo", onClick: () => setJanela("excluir") }]}
+            />
+          );
+        })()}
         {n.finalidade === "devolucao" && ativa && (
           <ReembolsoDevolucao tipo="recebida" id={n.id} numero={numeroDaChave(n.chave)} valor={Number(n.valor_total)} contaId={n.conta_pagar_id}
             cliente={n.emitente_nome} podeFin={!leitura && fin} />

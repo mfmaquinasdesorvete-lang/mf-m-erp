@@ -76,6 +76,9 @@ degradê nem brilho decorativo, escuro liso como padrão. Celular repaginado no 
   (Enviar ao cliente · Nota fiscal · Entrega e serviço · Mais; principal: Aprovar / Salvar alterações / Emitir NF-e;
   Reabrir e Cancelar como texto no fim). Conferência de 8 itens feita; testado na demonstração (celular e computador).
 
+- `AcoesAgrupadas` também na OS, na nota emitida, na nota recebida, no pedido de compra e na OP (02/12); nomes
+  compridos quebram em 2 linhas no celular. Transferência ficou como estava (até 4 botões, já com Cancelar à esquerda).
+
 ## Em andamento
 - Rodada de fechamento: testar a janela de avisos com um aviso de verdade (pedido aec3838c).
 

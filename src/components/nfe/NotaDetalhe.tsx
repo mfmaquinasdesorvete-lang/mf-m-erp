@@ -2,7 +2,8 @@
 // (atualizar, reenviar, corrigir e reenviar a rejeitada, carta de correção, cancelar, devolução, excluir).
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Copy, Download, ExternalLink, FilePen, FlaskConical, Printer, RefreshCw, Search, Send, ShieldCheck, Tags, Trash2, Undo2, Wrench } from "lucide-react";
+import { Copy, Download, ExternalLink, FilePen, FlaskConical, Printer, RefreshCw, Search, Send, ShieldCheck, Tags, Trash2, Undo2, Wrench, XCircle } from "lucide-react";
+import { AcoesAgrupadas, type Acao } from "@/components/AcoesAgrupadas";
 import { Button, Field, Modal } from "@/components/ui";
 import { supabase, callFunction } from "@/lib/supabase";
 import { nomeArquivoXml, salvarArquivo, xmlDaEmitida, type NotaParaXml } from "@/lib/xmlNotas";
@@ -200,20 +201,38 @@ export function NotaDetalhe({ nota: n, leitura, onClose }: { nota: NotaEmitida; 
 
         {!n.pedido_id && n.itens?.length && !importada ? <AcoesNotaDireta n={n} leitura={!!leitura} teste={teste} /> : null}
 
-        <div className="flex flex-wrap justify-end gap-2 border-t pt-3">
-          {n.danfe_url && <a href={n.danfe_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md px-3 py-2 text-sm font-semibold text-brand hover:bg-brand-light"><ExternalLink size={15} /> DANFE</a>}
-          {(importada || n.xml_url) && <Button type="button" variant="ghost" disabled={baixandoXml} title="Salvar o arquivo XML no computador" onClick={async () => { setBaixandoXml(true); await baixarXmlEmitida(n); setBaixandoXml(false); }}><Download size={15} /> {baixandoXml ? "Baixando…" : "XML"}</Button>}
-          {n.chave && (importada || n.xml_url) && <Button type="button" variant="ghost" onClick={() => setJanela("validar")} title="Conferir o XML com as regras oficiais da SEFAZ"><ShieldCheck size={15} /> Validar</Button>}
-          {!leitura && (n.status === "processando" || duplicidadeSemOutraChave(n)) && <Button type="button" variant="secondary" disabled={ocupado} onClick={() => acao({}, "Situação atualizada")}><RefreshCw size={15} /> Atualizar</Button>}
-          {podeFiscal && n.status === "contingencia" && <Button type="button" variant="secondary" disabled={ocupado} onClick={() => acao({ acao: "reenviar" }, "Nota reenviada")}><Send size={15} /> Reenviar</Button>}
-          {podeFiscal && n.status === "erro" && !importada && <Button type="button" onClick={() => setJanela("corrigir")}><Wrench size={15} /> Corrigir e reenviar</Button>}
-          {/* nota do pedido: etiquetas de transporte e volume pelo pedido (a nota direta tem o botão no quadro dela) */}
-          {!leitura && n.pedido_id && n.status === "autorizada" && !teste && <Button type="button" variant="secondary" onClick={() => etiquetas.abrir({ tipo: "pedido", pedido_id: n.pedido_id!, nota_id: n.id })}><Printer size={15} /> Etiquetas</Button>}
-          {podeFiscal && !importada && n.status === "autorizada" && <Button type="button" variant="secondary" onClick={() => setJanela("carta")} title="Corrige transportadora, endereço de entrega, descrição ou informações (não valores)"><FilePen size={15} /> Carta de correção</Button>}
-          {podeFiscal && podeDevolverEmitida(n) && <Button type="button" variant="secondary" onClick={() => setJanela("devolucao")}><Undo2 size={15} /> NF de devolução</Button>}
-          {podeFiscal && !importada && n.status === "autorizada" && <Button type="button" variant="ghost" className="!text-red-600" onClick={() => setJanela("cancelar")}>Cancelar nota</Button>}
-          {podeFin && podeExcluirEmitida(n) && <Button type="button" variant="ghost" className="!text-red-600" onClick={() => setJanela("excluir")}><Trash2 size={15} /> Excluir</Button>}
-        </div>
+        {/* ações agrupadas (AcoesAgrupadas): o próximo passo em destaque, arquivos, o que se faz depois da nota e cancelar no fim */}
+        {(() => {
+          const atualizar: Acao | false = !leitura && (n.status === "processando" || duplicidadeSemOutraChave(n)) && { chave: "atualizar", rotulo: "Atualizar", icone: RefreshCw, onClick: () => acao({}, "Situação atualizada"), desabilitado: ocupado };
+          const reenviar: Acao | false = podeFiscal && n.status === "contingencia" && { chave: "reenviar", rotulo: "Reenviar", icone: Send, tom: "fiscal", onClick: () => acao({ acao: "reenviar" }, "Nota reenviada"), desabilitado: ocupado };
+          const corrigir: Acao | false = podeFiscal && n.status === "erro" && !importada && { chave: "corrigir", rotulo: "Corrigir e reenviar", icone: Wrench, tom: "fiscal", onClick: () => setJanela("corrigir") };
+          const principal = corrigir || reenviar || atualizar;
+          const fora = (a: Acao | false) => a && principal && a.chave === principal.chave ? false : a;
+          return (
+            <AcoesAgrupadas
+              principal={principal}
+              grupos={[
+                { titulo: "Arquivos", acoes: [
+                  !!n.danfe_url && { chave: "danfe", rotulo: "DANFE", icone: ExternalLink, tom: "documento", href: n.danfe_url! },
+                  (importada || !!n.xml_url) && { chave: "xml", rotulo: baixandoXml ? "Baixando…" : "XML", titulo: "Salvar o arquivo XML no computador", icone: Download, tom: "documento", desabilitado: baixandoXml,
+                    onClick: async () => { setBaixandoXml(true); await baixarXmlEmitida(n); setBaixandoXml(false); } },
+                  !!n.chave && (importada || !!n.xml_url) && { chave: "validar", rotulo: "Validar", titulo: "Conferir o XML com as regras oficiais da SEFAZ", icone: ShieldCheck, tom: "fiscal", onClick: () => setJanela("validar") },
+                ] },
+                { titulo: "Depois da nota", acoes: [
+                  fora(atualizar), fora(reenviar), fora(corrigir),
+                  // nota do pedido: etiquetas de transporte e volume pelo pedido (a nota direta tem o botão no quadro dela)
+                  !leitura && !!n.pedido_id && n.status === "autorizada" && !teste && { chave: "etiquetas", rotulo: "Etiquetas", icone: Printer, tom: "logistica", onClick: () => etiquetas.abrir({ tipo: "pedido", pedido_id: n.pedido_id!, nota_id: n.id }) },
+                  podeFiscal && !importada && n.status === "autorizada" && { chave: "carta", rotulo: "Carta de correção", titulo: "Corrige transportadora, endereço de entrega, descrição ou informações (não valores)", icone: FilePen, tom: "fiscal", onClick: () => setJanela("carta") },
+                  podeFiscal && podeDevolverEmitida(n) && { chave: "devolucao", rotulo: "NF de devolução", icone: Undo2, tom: "desfazer", onClick: () => setJanela("devolucao") },
+                ] },
+              ]}
+              perigo={[
+                podeFiscal && !importada && n.status === "autorizada" && { chave: "cancelar", rotulo: "Cancelar nota", icone: XCircle, tom: "perigo", onClick: () => setJanela("cancelar") },
+                podeFin && podeExcluirEmitida(n) && { chave: "excluir", rotulo: "Excluir", icone: Trash2, tom: "perigo", onClick: () => setJanela("excluir") },
+              ]}
+            />
+          );
+        })()}
 
         {n.chave && ["autorizada", "cancelada"].includes(n.status) && <EventosNota chave={n.chave} notaId={importada ? undefined : n.id} eventos={eventosNfe.get(n.chave) ?? []} podeBuscar={!leitura} />}
         <Historico tabela="notas_fiscais" id={n.id} />

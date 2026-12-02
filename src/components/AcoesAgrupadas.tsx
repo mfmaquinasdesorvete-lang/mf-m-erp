@@ -24,7 +24,7 @@ const SECUNDARIO = "border border-slate-300 bg-surface text-slate-700 shadow-sm"
 
 function BotaoAcao({ a, className = "" }: { a: Acao; className?: string }) {
   const Icone = a.icone;
-  const conteudo = <><Icone size={16} className={`shrink-0 ${a.tom ? TOM_ICONE[a.tom] : "text-slate-500"}`} aria-hidden /><span className="min-w-0 truncate">{a.rotulo}</span></>;
+  const conteudo = <><Icone size={16} className={`shrink-0 ${a.tom ? TOM_ICONE[a.tom] : "text-slate-500"}`} aria-hidden /><span className="min-w-0 text-center leading-tight">{a.rotulo}</span></>;
   if (a.href) return <a href={a.href} target="_blank" rel="noreferrer" title={a.titulo} className={`${CLASSE_BOTAO} ${SECUNDARIO} ${className}`}>{conteudo}</a>;
   return (
     <button type={a.submit ? "submit" : "button"} onClick={a.onClick} disabled={a.desabilitado} title={a.titulo}
