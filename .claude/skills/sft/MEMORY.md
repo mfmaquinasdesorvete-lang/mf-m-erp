@@ -8,9 +8,13 @@ Chat novo, aberto em 02/12. A usuária vai explicar aos poucos como a Soft Premi
 - Nada ainda.
 
 ## Em andamento
-- Ouvir a usuária e montar a lista das telas: entra / fica de fora / muda.
+- 02/12: página "Telas da Soft Premium" publicada (https://claude.ai/artifact/F2re82cs364j8dDD6iyNXy): 8 grupos
+  (vendas, estoque e produção, compras, entrega, financeiro, fiscal, cadastros e equipe, coisas só da MF) com
+  Entra / Fica de fora / Não sei, salvo no navegador e botão "Copiar minhas escolhas" para colar no chat.
+- Pedido no Sobre → Pedidos (grupo SFT) com situação "voce".
 
 ## Esperando a usuária
+- 02/12: ela escolheu "Explicar a empresa primeiro". Esperar a explicação; depois, marcar as telas na página.
 - Explicar a empresa: produtos, receitas, unidades, equipe e o que ela usa no dia a dia.
 - Decidir como separar: banco, site e endereço próprios (proposta do ELO: o mesmo código, com banco e site separados).
 
