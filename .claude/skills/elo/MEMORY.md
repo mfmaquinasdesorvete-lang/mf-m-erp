@@ -23,6 +23,8 @@ antes de dizer "publicado". O trabalho grande em curso é deixar o ERP menos dep
   separação na lista do advogado (MYF), git pull antes de enviar (FIS). Notas no painel do Escritório (doc estado/testes).
 - Escritório virtual (02/12): pessoas realistas e variadas (v26), MUT na lista do robô, e o cartão "v37 · Atualizado
   data · hora" embaixo do relógio (constante `PAGINA_VERSAO`). Regra no CLAUDE.md: quem republica atualiza o cartão.
+  Decisão da usuária (02/12): só o Robô publica a página; cada chat grava a sua situação na coleção "status";
+  robô de hora em hora vira reserva a cada 3 h.
 - Memória geral em `MEMORY.md` e modelo em `.claude/memoria-modelo.md`. Os 19 chats já têm a sua `MEMORY.md` (25/10).
 
 ## Em andamento

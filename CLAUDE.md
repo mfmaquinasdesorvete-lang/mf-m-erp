@@ -24,8 +24,14 @@
   todo dia) também ganha a sua página no chat, no mesmo estilo: o que estava errado, o que mudou, como ela confere em
   1 ou 2 passos e o que fica com ela, se ficar algo (pedido de 01/12).
   Toda página visual mostra um cartão pequeno com a versão e a data e hora (Brasília) da última atualização; quem
-  republica atualiza o cartão na mesma publicação, sempre. No Escritório virtual é a constante `PAGINA_VERSAO` (versão =
-  número que o Artifact devolve, data, hora, quem e o quê) (pedido de 02/12).
+  republica atualiza o cartão na mesma publicação, sempre (pedido de 02/12).
+- Escritório virtual (https://claude.ai/artifact/TAYmuoUNsZFnbF3HZvN4zn), decisão de 02/12:
+  1. Só o Robô do Escritório (session_01GkQC5Vhi9HmjTWyu1vcVXu) publica a página; ele mantém o cartão `PAGINA_VERSAO`.
+     Mudança na página: mandar o pedido a ele com send_message, nunca publicar direto.
+  2. Situação ao vivo: cada chat grava a própria situação ao terminar uma tarefa e quando precisa da usuária, com
+     ArtifactData action "set", url acima, collection "status", doc_id = sigla do chat, data = {"s": "work" | "need" |
+     "wait" | "ready" | "off" | "fail", "what": até 200 letras simples, sem dinheiro, CPF, CNPJ, e-mail ou nome de pessoa,
+     "ts": hora atual em milissegundos}. O CAR grava só "s" e "ts". O robô de hora em hora vira reserva (a cada 3 h).
 - Toda vez que precisar da usuária, perguntar com botões (AskUserQuestion), nunca só em texto (pedido de 31/10). Exemplos:
   publicar → "Pode publicar" / "Ainda não"; gravar no banco → "Pode gravar agora" / "Depois" (e ela aprova o cartão
   do Supabase logo em seguida); tarefa num painel (Supabase, GitHub, Hostinger, banco) → "Já fiz" / "Me explique o

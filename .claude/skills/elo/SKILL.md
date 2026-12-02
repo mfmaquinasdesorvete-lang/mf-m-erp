@@ -57,5 +57,5 @@ Organizo os outros chats: cada um com um assunto só, uma sigla, uma skill e as 
 - A Central dos chats acha as entregas pela linha `Claude-Session` dos commits; commit sem ela não aparece.
 - Ao atualizar uma skill, conferir de novo os caminhos com ls/grep: arquivos mudam de lugar.
 - O mapa do `CLAUDE.md` e a tabela do `elo.md` precisam dizer a mesma coisa.
-- Escritório virtual (e toda página visual): ao republicar, atualizar o cartão da última atualização
-  (`PAGINA_VERSAO`: versão do Artifact, data e hora de Brasília, quem e o quê). Ler a página inteira antes, porque outros chats publicam nela.
+- Escritório virtual: só o Robô publica a página (pedir a ele com send_message); cada chat grava a sua situação na
+  coleção "status" (regra no CLAUDE.md, 02/12).
