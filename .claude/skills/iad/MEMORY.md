@@ -36,7 +36,7 @@ custo da IA no ERP, Perguntar à IA em continuação, modelo econômico nas IAs 
   lote vai pelo FAZ (SQL Editor).
 
 ## Esperando a usuária
-- URGENTE (01/12): as IAs do ERP estão paradas desde 27/11 ("chave recusada", 401, em ia_registros). A chave nova foi
+- Histórico (01/12): as IAs do ERP estavam paradas desde 27/11 ("chave recusada", 401, em ia_registros). A chave nova foi
   guardada no Supabase com o nome "testes-chats"; o ERP só lê ANTHROPIC_API_KEY. Ela precisa apagar ANTHROPIC_API_KEY e
   criar de novo com a chave nova (Edge Functions → Secrets). Página de passos enviada; avisada no ERP e no celular.
   Depois: o primeiro uso ok em ia_registros fecha o pedido 3fadacdd (FAZ) como "feito".
