@@ -79,6 +79,10 @@ degradê nem brilho decorativo, escuro liso como padrão. Celular repaginado no 
 - `AcoesAgrupadas` também na OS, na nota emitida, na nota recebida, no pedido de compra e na OP (02/12); nomes
   compridos quebram em 2 linhas no celular. Transferência ficou como estava (até 4 botões, já com Cancelar à esquerda).
 
+- Apps do celular (02/12): pedido e OS abertos pelos apps já caem nas fichas com `AcoesAgrupadas`; nos cartões dos
+  apps a mesma regra (uma ação cheia; WhatsApp, Ligar e Devolver com contorno e a cor só no ícone). Expedição já tem
+  uma ação por etapa, ficou igual.
+
 ## Em andamento
 - Rodada de fechamento: testar a janela de avisos com um aviso de verdade (pedido aec3838c).
 

@@ -150,7 +150,7 @@ export default function AppAssistencia() {
                           <Camera size={17} /> {o.fotos?.length ? o.fotos.length : "Foto"}
                           <input type="file" accept="image/*" capture="environment" multiple className="sr-only" onChange={(e) => { void foto(o, e.target.files); e.target.value = ""; }} />
                         </label>
-                        {wa ? <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" aria-label="WhatsApp do cliente" className="flex items-center justify-center rounded-xl bg-fixo-emerald-500/15 px-3 py-3 text-fixo-emerald-300"><MessageCircle size={18} /></a>
+                        {wa ? <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" aria-label="WhatsApp do cliente" className="flex items-center justify-center rounded-xl border border-white/15 px-3 py-3 text-fixo-emerald-300"><MessageCircle size={18} /></a>
                           : <span className="rounded-xl border border-white/10 px-3 py-3 text-noite-apagado" title="Cliente sem WhatsApp"><MessageCircle size={18} /></span>}
                         <button type="button" disabled={ocupado === o.id} onClick={() => (botao ? avancar(o, s) : abrir(o))}
                           className="flex items-center justify-center gap-1.5 rounded-xl py-3 text-sm font-bold text-noite-fundo disabled:opacity-50" style={{ background: info.cor }}>
