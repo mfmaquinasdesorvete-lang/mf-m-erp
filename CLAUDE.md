@@ -23,6 +23,9 @@
   Correção importante feita por um chat (um erro que afetava dinheiro, nota fiscal, cadastro, cobrança ou o que ela usa
   todo dia) também ganha a sua página no chat, no mesmo estilo: o que estava errado, o que mudou, como ela confere em
   1 ou 2 passos e o que fica com ela, se ficar algo (pedido de 01/12).
+  Toda página visual mostra um cartão pequeno com a versão e a data e hora (Brasília) da última atualização; quem
+  republica atualiza o cartão na mesma publicação, sempre. No Escritório virtual é a constante `PAGINA_VERSAO` (versão =
+  número que o Artifact devolve, data, hora, quem e o quê) (pedido de 02/12).
 - Toda vez que precisar da usuária, perguntar com botões (AskUserQuestion), nunca só em texto (pedido de 31/10). Exemplos:
   publicar → "Pode publicar" / "Ainda não"; gravar no banco → "Pode gravar agora" / "Depois" (e ela aprova o cartão
   do Supabase logo em seguida); tarefa num painel (Supabase, GitHub, Hostinger, banco) → "Já fiz" / "Me explique o

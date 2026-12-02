@@ -21,6 +21,8 @@ antes de dizer "publicado". O trabalho grande em curso é deixar o ERP menos dep
   Rodadas de 01/12: 14/54 com o banco vazio e 20/54 com dados de exemplo (simulated_data em cada caso). As duas custaram ≈ US$ 77.
   Achados para os donos: botão "Pode gravar agora" (ENT, SOR, CAR, SEG), tokens e 8 itens (DSG), onde fazer no resumo (FAZ),
   separação na lista do advogado (MYF), git pull antes de enviar (FIS). Notas no painel do Escritório (doc estado/testes).
+- Escritório virtual (02/12): pessoas realistas e variadas (v26), MUT na lista do robô, e o cartão "v37 · Atualizado
+  data · hora" embaixo do relógio (constante `PAGINA_VERSAO`). Regra no CLAUDE.md: quem republica atualiza o cartão.
 - Memória geral em `MEMORY.md` e modelo em `.claude/memoria-modelo.md`. Os 19 chats já têm a sua `MEMORY.md` (25/10).
 
 ## Em andamento
