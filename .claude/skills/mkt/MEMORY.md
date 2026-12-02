@@ -31,8 +31,8 @@ My Frost. Os outros canais (Google Shopping, WhatsApp, Shopee etc.) aparecem só
 ## Em andamento
 - Auditoria de 01/12 (página https://claude.ai/artifact/QF23TK5Vvnh6wEbFbB7Und): falta pôr #651, #656 e #660 na Expedição
   depois da resposta dela (o ML não mandou o envio delas; descobrir o endpoint certo do envio).
-- FIS avisado em 02/12: as NF 402 (#613) e 403 (#637) do ERP estão autorizadas e fora do prazo de cancelamento; a
-  usuária confere se o ML também emitiu; se sim, o contador decide qual anular. XML das notas do ML: por enquanto ela
+- FIS avisado em 02/12: as NF 402 (#613) e 403 (#637) do ERP ficam valendo; a usuária conferiu e o ML não emitiu nota
+  nelas (sem nota em dobro). Daqui em diante ela importa todo mês os XML das notas do ML. XML das notas do ML: por enquanto ela
   baixa o .zip no ML e importa em Notas fiscais → Emitidas → Importar. Buscar o XML pela API do ML (por pedido) e mandar
   para importarXmlEmitida é ideia do MKT (só se ela pedir; avisar o FIS se fizer).
 
