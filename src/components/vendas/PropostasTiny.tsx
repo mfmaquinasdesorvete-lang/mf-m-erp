@@ -210,8 +210,9 @@ export function PropostasTiny({ onNovoOrcamento, empresaFixa }: {
                 {comValor(p) ? <span className="num text-base font-bold text-fg">{brl(p.total)}</span> : <span className="text-xs">sem valores</span>}
               </div>
               {p.proximo_contato && <div className="mt-1 text-sm">Próximo contato: <ProxContato p={p} /></div>}
-              <div className="mt-2 flex items-center justify-end gap-0.5 text-sm font-semibold text-brand">Ver <ChevronRight size={16} /></div>
             </button>
+            {/* o cartão abre ao tocar: só a seta, sem a linha "Ver" */}
+            <ChevronRight size={18} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-brand" aria-hidden />
           </div>
         ))}
       </div>

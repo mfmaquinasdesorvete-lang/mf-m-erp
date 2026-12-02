@@ -368,6 +368,14 @@ select option { background: rgb(var(--campo)); color: rgb(var(--fg)); }
   .tabela > tbody > tr > td:has(> input[type=checkbox]:only-child)[data-label=""] { position: absolute; top: 12px; right: 12px; width: auto; padding: 0; border: 0; }
   .tabela > tbody > tr > td.sel { position: absolute; top: 12px; right: 12px; width: auto; min-height: 0; padding: 0; }
   .tabela > tbody > tr > td.sel::before { content: none; }
+  /* "Abrir ›" (CelulaAbrir): a linha inteira já abre, então no celular vira só a seta no meio da borda direita,
+     sem gastar uma faixa do cartão (como o cartão da venda, 02/12) */
+  .tabela.tabela > tbody > tr:has(> td.cel-abrir) { padding-right: 36px; }
+  .tabela.tabela > tbody > tr > td.cel-abrir {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: auto; padding: 0; border: 0; order: 0;
+    grid-column: auto; /* com coluna marcada, a posição contava da área da grade, não da borda do cartão */
+  }
+  .tabela > tbody > tr > td.cel-abrir .cel-abrir-texto { display: none; }
   /* itens do pedido, OS e NF-e: cada item vira um cartão (descrição em cima; quantidade, valor e lixeira embaixo) */
   .itens thead { display: none; }
   .itens, .itens > tbody { display: block; width: 100%; }

@@ -676,8 +676,8 @@ export function Table({ head, children, empty, limite, carregando }: { head: Rea
 /** Última célula das linhas que abrem ao tocar: deixa claro que dá para ver/editar. */
 export function CelulaAbrir({ texto = "Abrir" }: { texto?: string }) {
   return (
-    <td className="td whitespace-nowrap text-right">
-      <span className="inline-flex items-center gap-0.5 rounded-lg px-2 py-1 text-sm font-semibold text-brand">{texto} <ChevronRight size={16} /></span>
+    <td className="td cel-abrir whitespace-nowrap text-right">
+      <span className="inline-flex items-center gap-0.5 rounded-lg px-2 py-1 text-sm font-semibold text-brand"><span className="cel-abrir-texto">{texto}</span> <ChevronRight size={16} aria-hidden /></span>
     </td>
   );
 }

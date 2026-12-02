@@ -2,8 +2,9 @@ import { bicosDoModelo, proximaPreventiva6m, serieMF } from "@/lib/serieMaquina"
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AlarmClock, BellRing, CalendarCheck, CalendarClock, Clock, History, MessageCircle, Plus, ShieldAlert, ShieldCheck, ShieldOff, Wrench } from "lucide-react";
-import { Badge, Button, Field, Modal, PageHeader, Stat, Table, TOM_ACAO } from "@/components/ui";
+import { AlarmClock, BellRing, CalendarCheck, CalendarClock, Clock, History, MessageCircle, Pencil, Plus, ShieldAlert, ShieldCheck, ShieldOff, Wrench } from "lucide-react";
+import { Badge, Button, Field, Modal, PageHeader, Stat, Table } from "@/components/ui";
+import { TOM_ICONE } from "@/components/AcoesAgrupadas";
 import { ler, limpar, useInvalidate, useRows, useSave } from "@/lib/data";
 import { dataBR, hoje, somarDias, whatsappLink, pl } from "@/lib/format";
 import { diasAte, situacaoGarantia, situacaoPreventiva, textoVenda } from "@/lib/garantia";
@@ -157,11 +158,11 @@ export default function Garantias() {
               <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3">
                 {e.cliente?.whatsapp && (
                   <a href={whatsappLink(e.cliente.whatsapp, mensagem(e))} target="_blank" rel="noreferrer"
-                    className={`botao-mini ${TOM_ACAO.enviar}`}><MessageCircle size={13} aria-hidden /> WhatsApp</a>
+                    className="botao-mini border border-slate-300 bg-surface text-slate-700 shadow-sm"><MessageCircle size={13} className={TOM_ICONE.enviar} aria-hidden /> WhatsApp</a>
                 )}
-                <Button tamanho="mini" variant="secondary" onClick={() => setHistorico(e)}><History size={13} aria-hidden /> Histórico</Button>
-                {pode("editar_os") && <Button tamanho="mini" tom="servico" onClick={() => abrirOS(e)}><Wrench size={13} aria-hidden /> Abrir OS</Button>}
-                {pode("editar_equipamentos") && <Button tamanho="mini" variant="ghost" onClick={() => setEditando(e)}>Editar</Button>}
+                <Button tamanho="mini" variant="secondary" onClick={() => setHistorico(e)}><History size={13} className={TOM_ICONE.documento} aria-hidden /> Histórico</Button>
+                {pode("editar_os") && <Button tamanho="mini" variant="secondary" onClick={() => abrirOS(e)}><Wrench size={13} className={TOM_ICONE.servico} aria-hidden /> Abrir OS</Button>}
+                {pode("editar_equipamentos") && <Button tamanho="mini" variant="secondary" onClick={() => setEditando(e)}><Pencil size={13} className={TOM_ICONE.documento} aria-hidden /> Editar</Button>}
               </div>
             </div>
           );

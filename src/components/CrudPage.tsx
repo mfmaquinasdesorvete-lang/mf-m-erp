@@ -533,14 +533,12 @@ export function CrudPage<T extends { id: string }>(props: Props<T>) {
                   <ChipsMarcadores ids={(row as { marcadores?: string[] | null }).marcadores} todos={todosMarcadores} pequeno
                     ocultar={props.ocultarMarcadorNoCartao ? (nome) => props.ocultarMarcadorNoCartao!(row, nome) : undefined} />
                 </div>}
-                {/* no guia o cartão já abre o cadastro ao tocar: o rodapé só aparece quando tem o que mostrar */}
-                {(!props.cartoesNoPc || marcadores || rowActions) && <div className={`mt-auto flex items-center justify-end gap-1 border-t border-slate-100 pt-2 ${props.rodapeCelular ? "flex-nowrap" : "flex-wrap"}`}>
+                {/* o cartão abre o cadastro ao tocar (como a venda, 02/12): sem o "Editar" repetido; o rodapé só aparece
+                    quando tem o que mostrar (contato, marcadores, ações) */}
+                {(props.rodapeCelular || marcadores || rowActions) && <div className={`mt-auto flex items-center justify-end gap-1 border-t border-slate-100 pt-2 ${props.rodapeCelular ? "flex-nowrap" : "flex-wrap"}`}>
                   {props.rodapeCelular && <div className="mr-auto flex min-w-0 shrink items-center">{props.rodapeCelular(row)}</div>}
                   {marcadores && <BotaoMarcadores tabela={table as TabelaMarcavel} registro={row as T & { marcadores?: string[] | null }} nome={marcadores} />}
                   {rowActions?.(row)}
-                  {/* com o contato no rodapé (rodapeCelular) o Editar fica só no lápis, para tudo caber numa linha */}
-                  {!readOnly && <Button tamanho="mini" variant="secondary" className="ml-1" onClick={() => abrir({ ...row })} aria-label="Editar" title="Editar">
-                    <Pencil size={13} aria-hidden />{props.rodapeCelular ? null : " Editar"}</Button>}
                 </div>}
               </li>
             ))}

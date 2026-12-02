@@ -83,6 +83,11 @@ degradê nem brilho decorativo, escuro liso como padrão. Celular repaginado no 
   apps a mesma regra (uma ação cheia; WhatsApp, Ligar e Devolver com contorno e a cor só no ícone). Expedição já tem
   uma ação por etapa, ficou igual.
 
+- Listas no celular (02/12): cartões do CrudPage (clientes, fornecedores, produtos, funcionários, técnicos) sem o
+  "Editar" repetido (o cartão abre); `CelulaAbrir` vira só a seta na borda direita do cartão (OS, notas, produção,
+  compras, transferências; CSS `.cel-abrir`, com `grid-column: auto` senão a posição conta da área da grade);
+  Propostas do Tiny sem a linha "Ver"; Garantias com botões de contorno e cor no ícone.
+
 ## Em andamento
 - Rodada de fechamento: testar a janela de avisos com um aviso de verdade (pedido aec3838c).
 
