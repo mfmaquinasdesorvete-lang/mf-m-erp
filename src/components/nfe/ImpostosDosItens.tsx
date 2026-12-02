@@ -14,7 +14,8 @@ const NOME_CST_ICMS: Record<string, string> = {
   "41": "não tributada", "50": "suspensão", "51": "diferimento", "60": "ICMS cobrado antes por ST", "70": "redução de base com ST", "90": "outras",
 };
 const CST_IPI_OPCOES: [string, string][] = [["", "Não destacar IPI"], ["50", "50 - Saída tributada"], ["99", "99 - Outras saídas"], ["52", "52 - Saída isenta"], ["53", "53 - Saída não tributada"], ["55", "55 - Saída com suspensão"], ["51", "51 - Alíquota zero"], ["00", "00 - Entrada com crédito"], ["49", "49 - Outras entradas"]];
-const num = (v: string) => (v.trim() === "" ? null : Number(v.replace(",", ".")));
+const num = (v: string) => { const t = v.trim(); if (!t) return null; return Number(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t); };
+const ORIGENS: [string, string][] = [["0", "0 - Nacional"], ["1", "1 - Importação direta"], ["2", "2 - Importada, comprada no Brasil"], ["3", "3 - Nacional com mais de 40% importado"], ["4", "4 - Nacional, processo básico"], ["5", "5 - Nacional com até 40% importado"], ["6", "6 - Importação direta sem similar"], ["7", "7 - Importada no Brasil sem similar"], ["8", "8 - Nacional com mais de 70% importado"]];
 
 export function ImpostosDosItens({ linhas, onAjuste, saida, interestadual }: {
   linhas: LinhaImposto[]; onAjuste: (chave: string, a: AjusteItem | null) => void; saida: boolean; interestadual: boolean;
@@ -70,7 +71,7 @@ function EditarItem({ linha, onClose, onSalvar, saida, interestadual }: { linha:
     codigo: s(a.codigo ?? it.codigo_produto), descricao: s(a.descricao ?? it.descricao), ncm: s(a.ncm ?? it.codigo_ncm), unidade: s(a.unidade ?? it.unidade_comercial),
     cfop: s(a.cfop ?? it.cfop), icms_cst: s(a.icms_cst ?? it.icms_situacao_tributaria), icms_base: s(a.icms_base ?? it.icms_base_calculo),
     icms_aliquota: s(a.icms_aliquota ?? it.icms_aliquota), cbenef: s(a.cbenef ?? it.codigo_beneficio_fiscal),
-    ipi_cst: s(a.ipi_cst ?? it.ipi_situacao_tributaria ?? ""), ipi_aliquota: s(a.ipi_aliquota ?? it.ipi_aliquota), pis_cofins_cst: s(a.pis_cofins_cst ?? it.pis_situacao_tributaria),
+    origem: s(a.origem ?? it.icms_origem ?? 0), ipi_cst: s(a.ipi_cst ?? it.ipi_situacao_tributaria ?? ""), ipi_aliquota: s(a.ipi_aliquota ?? it.ipi_aliquota), pis_cofins_cst: s(a.pis_cofins_cst ?? it.pis_situacao_tributaria),
   });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   // grava só o que mudou em relação ao cálculo (o resto continua vindo das regras)
@@ -81,6 +82,7 @@ function EditarItem({ linha, onClose, onSalvar, saida, interestadual }: { linha:
     ...(igual(f.ncm, it.codigo_ncm) ? {} : { ncm: f.ncm.replace(/\D/g, "") }),
     ...(igual(f.unidade, it.unidade_comercial) ? {} : { unidade: f.unidade.trim() }),
     ...(igual(f.cfop, it.cfop) ? {} : { cfop: f.cfop.replace(/\D/g, "") }),
+    ...(igual(f.origem, it.icms_origem ?? 0) ? {} : { origem: Number(f.origem) }),
     ...(igual(f.icms_cst, it.icms_situacao_tributaria) ? {} : { icms_cst: f.icms_cst }),
     ...(igual(f.icms_base, it.icms_base_calculo) ? {} : { icms_base: num(f.icms_base) }),
     ...(igual(f.icms_aliquota, it.icms_aliquota) ? {} : { icms_aliquota: num(f.icms_aliquota) }),
@@ -90,8 +92,10 @@ function EditarItem({ linha, onClose, onSalvar, saida, interestadual }: { linha:
   };
   // o que já estava mudado à mão e não foi mexido agora continua
   const final: AjusteItem = { ...a, ...ajuste };
-  const problema = problemaAjuste(final, { saida, interestadual });
-  const tributado = ["00", "10", "20", "70", "90"].includes(f.icms_cst);
+  const tributado = ["00", "20", "90"].includes(f.icms_cst);
+  const problema = tributado && f.icms_aliquota.trim() === "" ? `Informe a alíquota do ICMS para o CST ${f.icms_cst}`
+    : f.icms_cst === "20" && f.icms_base.trim() !== "" && (num(f.icms_base) ?? 0) >= Number(it.valor_bruto ?? 0) - 0.005 ? "CST 20 é com redução de base: digite a base menor que o valor do item, ou use o CST 00"
+    : problemaAjuste(final, { saida, interestadual });
   return (
     <Modal open onClose={onClose} title={`Editar item · ${it.descricao ?? linha.rotulo}`} wide>
       <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
@@ -100,7 +104,9 @@ function EditarItem({ linha, onClose, onSalvar, saida, interestadual }: { linha:
         <Field label="NCM"><input className="input" inputMode="numeric" maxLength={10} value={f.ncm} onChange={set("ncm")} /></Field>
         <Field label="Unidade"><input className="input" maxLength={6} value={f.unidade} onChange={set("unidade")} /></Field>
         <Field label="CFOP"><input className="input" inputMode="numeric" maxLength={5} value={f.cfop} onChange={set("cfop")} /></Field>
-        <div />
+        <Field label="Origem">
+          <select className="input" value={f.origem} onChange={set("origem")}>{ORIGENS.map(([v, r]) => <option key={v} value={v}>{r}</option>)}</select>
+        </Field>
         <Field label="CST do ICMS" className="col-span-2">
           <select className="input" value={f.icms_cst} onChange={set("icms_cst")}>
             {CST_ICMS.map((c) => <option key={c} value={c}>{c} - {NOME_CST_ICMS[c]}</option>)}

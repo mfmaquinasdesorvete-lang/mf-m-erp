@@ -29,7 +29,10 @@ import { supabase } from "@/lib/supabase";
 
 /** Item sem cadastro na nota direta (ex.: a peça com o código do fornecedor): código, descrição e NCM vêm do ajuste. */
 type ItemAvulso = { descricao: string; quantidade: string; valor_unitario: string; ajustes: AjusteItem };
-const numero = (v: string) => Number(String(v).replace(",", ".") || 0);
+/** Número digitado: "1.720,50" ou "1720.5"; vazio = 0. */
+const numero = (v: string) => { const t = String(v ?? "").trim(); if (!t) return 0; return Number(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t); };
+/** Item do cadastro com o ajuste à mão na própria linha (sai junto quando a linha sai). */
+type ItemNota = Item & { ajustes?: AjusteItem | null };
 
 const COM_NOTA = ["autorizada", "processando", "contingencia"];
 
@@ -98,7 +101,7 @@ function NotaDireta({ onClose, trocar, inicial }: { onClose: () => void; trocar:
   const [clienteId, setClienteId] = useState(inicial?.cliente_id ?? "");
   const [operacao, setOperacao] = useState(inicial?.operacao ?? "venda");
   const [natureza, setNatureza] = useState("");
-  const [itens, setItens] = useState<Item[]>(inicial?.itens ?? []);
+  const [itens, setItens] = useState<ItemNota[]>(inicial?.itens ?? []);
   const [desconto, setDesconto] = useState("");
   const [frete, setFrete] = useState("");
   const [modalidade, setModalidade] = useState(9);
@@ -108,8 +111,7 @@ function NotaDireta({ onClose, trocar, inicial }: { onClose: () => void; trocar:
     select: "id, nome, nome_fantasia", order: "nome", ascending: true, filtro: (q) => q.eq("ativo", true).is("unificado_em", null),
   });
   const [obs, setObs] = useState(inicial?.obs ?? "");
-  // ajustes à mão por item do cadastro (chave "p:<produto>") e itens sem cadastro (com o ajuste deles)
-  const [ajustes, setAjustes] = useState<Record<string, AjusteItem>>({});
+  // itens sem cadastro (com o ajuste deles); o ajuste do item do cadastro fica na própria linha
   const [avulsos, setAvulsos] = useState<ItemAvulso[]>([]);
   const [lendoModelo, setLendoModelo] = useState(false);
   const arquivoModelo = useRef<HTMLInputElement>(null);
@@ -127,12 +129,22 @@ function NotaDireta({ onClose, trocar, inicial }: { onClose: () => void; trocar:
   /** Itens como a função vai montar (CST, cBenef): para a conferência parar o que a SEFAZ rejeitaria. */
   function previaItens(): Record<string, unknown>[] {
     if (!unidade?.uf || !cliente?.uf) return [];
+    // NCM, origem e CFOP à mão entram antes do cálculo (igual ao servidor)
+    const antes = (aj: AjusteItem | null | undefined) => ({
+      ...((aj?.ncm ?? "").replace(/\D/g, "").length === 8 ? { ncm: aj!.ncm!.replace(/\D/g, "") } : {}),
+      ...(aj?.origem != null && String(aj.origem) !== "" ? { origem: Number(aj.origem) } : {}),
+    });
+    const cfopDe = (aj: AjusteItem | null | undefined) => (aj?.cfop ?? "").replace(/\D/g, "") || op.cfop;
     const doCadastro = [...itens.map((i) => {
       const p = produtos.find((x) => x.id === i.produto_id);
-      return itemDoCadastro(p ?? { id: i.produto_id, tipo: "peca" }, i.descricao, Number(i.quantidade), Number(i.valor_unitario), op.cfop ? { cfop: op.cfop } : {});
-    }), ...avulsos.map((a) => itemDoCadastro(
-      { sku: a.ajustes.codigo ?? "", ncm: a.ajustes.ncm ?? "", unidade: a.ajustes.unidade || "UN", origem: a.ajustes.origem ?? 0, tipo: "peca", origem_producao: "comprado" },
-      a.descricao, numero(a.quantidade), numero(a.valor_unitario), op.cfop ? { cfop: op.cfop } : {}))];
+      const c = cfopDe(i.ajustes);
+      return itemDoCadastro({ ...(p ?? { id: i.produto_id, tipo: "peca" }), ...antes(i.ajustes) }, i.descricao, Number(i.quantidade), Number(i.valor_unitario), c ? { cfop: c } : {});
+    }), ...avulsos.map((a) => {
+      const c = cfopDe(a.ajustes);
+      return itemDoCadastro(
+        { sku: a.ajustes.codigo ?? "", ncm: a.ajustes.ncm ?? "", unidade: a.ajustes.unidade || "UN", origem: a.ajustes.origem ?? 0, tipo: "peca", origem_producao: "comprado", ...antes(a.ajustes) },
+        a.descricao, numero(a.quantidade), numero(a.valor_unitario), c ? { cfop: c } : {});
+    })];
     const daUnidade = regras.filter((r) => r.ativo !== false && (!r.unidade_id || r.unidade_id === unidade.id));
     const contrib = cliente.tipo_pessoa === "PJ" && Number(cliente.contribuinte_icms) === 1;
     try {
@@ -145,10 +157,20 @@ function NotaDireta({ onClose, trocar, inicial }: { onClose: () => void; trocar:
     } catch { return []; }
   }
   /** Ajuste de cada posição: primeiro os itens do cadastro, depois os sem cadastro. */
-  const ajusteDe = (k: number): AjusteItem | null => k < itens.length ? ajustes[`p:${itens[k].produto_id}`] ?? null : avulsos[k - itens.length]?.ajustes ?? null;
+  const ajusteDe = (k: number): AjusteItem | null => k < itens.length ? itens[k].ajustes ?? null : avulsos[k - itens.length]?.ajustes ?? null;
   function comAjustes(lista: Record<string, unknown>[]) {
-    const pc = { pisAliquota: Number(unidade?.pis_aliquota ?? 1.65), cofinsAliquota: Number(unidade?.cofins_aliquota ?? 7.6) };
-    return lista.map((it, k) => aplicarAjuste(it as Record<string, any>, ajusteDe(k), pc));
+    if (!cliente || !unidade) return lista;
+    const contrib = cliente.tipo_pessoa === "PJ" && Number(cliente.contribuinte_icms) === 1;
+    const indicador = cliente.tipo_pessoa === "PJ" ? Number(cliente.contribuinte_icms) : 9;
+    const inter = (cliente.uf ?? "").toUpperCase() !== (unidade.uf ?? "").toUpperCase();
+    const ufDest = ufsIcms.find((x) => x.uf === (cliente.uf ?? "").toUpperCase());
+    const u = unidade as unknown as Record<string, any>;
+    const opc = {
+      pisAliquota: Number(u.pis_aliquota ?? 1.65), cofinsAliquota: Number(u.cofins_aliquota ?? 7.6), excluiIcms: !!u.pis_cofins_exclui_icms, consumidorFinal: !contrib,
+      difal: !op.entrada && inter && indicador === 9 && u.difal_ativo && ufDest ? { aliquota_interna: Number(ufDest.aliquota_interna), fcp: Number(ufDest.fcp) } : null,
+    };
+    // na prévia, um ajuste que a SEFAZ recusaria fica sem efeito (o erro aparece ao salvar o item e ao emitir)
+    return lista.map((it, k) => { try { return aplicarAjuste(it as Record<string, any>, ajusteDe(k), opc); } catch { return it; } });
   }
   const entrada = !!op.entrada;
   const chaveDigitos = chaveRef.replace(/\D/g, "");
@@ -162,8 +184,8 @@ function NotaDireta({ onClose, trocar, inicial }: { onClose: () => void; trocar:
     if (!unidade) return notify("Escolha a empresa", "erro");
     if (!cliente) return notify("Escolha o cliente", "erro");
     if (!itens.length && !avulsos.length) return notify("Adicione ao menos um item", "erro");
-    const avulsoRuim = avulsos.find((a) => !a.descricao.trim() || !String(a.ajustes.codigo ?? "").trim() || String(a.ajustes.ncm ?? "").replace(/\D/g, "").length !== 8 || !(numero(a.quantidade) > 0));
-    if (avulsoRuim) return notify(`Item sem cadastro "${avulsoRuim.descricao || "sem nome"}": preencha descrição, quantidade e, em editar, o código e o NCM (8 números)`, "erro");
+    const avulsoRuim = avulsos.find((a) => !a.descricao.trim() || !String(a.ajustes.codigo ?? "").trim() || String(a.ajustes.ncm ?? "").replace(/\D/g, "").length !== 8 || !(numero(a.quantidade) > 0) || !(numero(a.valor_unitario) > 0));
+    if (avulsoRuim) return notify(`Item sem cadastro "${avulsoRuim.descricao || "sem nome"}": preencha descrição, quantidade, valor unitário e, em editar, o código e o NCM (8 números)`, "erro");
     if (!chaveOk) return notify("Chave da NF referenciada inválida: confira os 44 números ou deixe em branco", "erro");
     if (!conferido) {
       // na entrada não há DIFAL (os avisos de venda para consumidor final não valem)
@@ -189,7 +211,7 @@ function NotaDireta({ onClose, trocar, inicial }: { onClose: () => void; trocar:
       const r = await callFunction<{ nota?: { status: string; numero?: string | null } }>("nfe-emitir", { avulsa: {
         unidade_id: unidade.id, cliente_id: cliente.id, operacao, natureza: natureza.trim() || null,
         itens: [
-          ...itens.map((i) => ({ produto_id: i.produto_id, descricao: i.descricao, quantidade: Number(i.quantidade), valor_unitario: Number(i.valor_unitario), ajustes: ajustes[`p:${i.produto_id}`] ?? null })),
+          ...itens.map((i) => ({ produto_id: i.produto_id, descricao: i.descricao, quantidade: Number(i.quantidade), valor_unitario: Number(i.valor_unitario), ajustes: i.ajustes ?? null })),
           ...avulsos.map((a) => ({ produto_id: null, descricao: a.descricao.trim(), quantidade: numero(a.quantidade), valor_unitario: numero(a.valor_unitario), ajustes: { ...a.ajustes, descricao: a.ajustes.descricao || a.descricao.trim() } })),
         ],
         desconto: Number(desconto.replace(",", ".") || 0), frete: Number(frete.replace(",", ".") || 0), modalidade_frete: modalidade, transportadora_id: modalidade !== 9 ? transportadora || null : null, observacoes: obs.trim() || null,
@@ -225,11 +247,14 @@ function NotaDireta({ onClose, trocar, inicial }: { onClose: () => void; trocar:
       if (dest) setClienteId(dest.id);
       if (m.informacoes) setObs((o) => (o.trim() ? `${o.trim()} - ${m.informacoes}` : m.informacoes!));
       // "REF 1049657": a NF de compra citada vira a nota referenciada, se ela estiver em NF-e recebidas
+      // só com o CNPJ do fornecedor no modelo: a busca fica presa à raiz do CNPJ dele (posições 7 a 14 da chave)
       const ref = /\bREF\.?\s*:?\s*(\d{3,9})\b/i.exec(m.informacoes ?? "")?.[1];
-      if (ref) {
-        const { data } = await supabase.from("nfe_recebidas").select("chave").like("chave", `_________________________${ref.padStart(9, "0")}%`).is("excluida_em", null).limit(2);
+      let avisoRef = "";
+      if (ref && m.cnpj) {
+        const { data } = await supabase.from("nfe_recebidas").select("chave").like("chave", `______${m.cnpj.slice(0, 8)}____________${ref.padStart(9, "0")}%`).is("excluida_em", null).limit(2);
         if (data?.length === 1) setChaveRef(data[0].chave);
-      }
+        else avisoRef = ` A NF ${ref} citada no modelo ${data?.length ? "aparece mais de uma vez" : "não está em NF-e recebidas"}: ponha a chave à mão.`;
+      } else if (ref) avisoRef = ` Ponha à mão a chave da NF ${ref} citada no modelo.`;
       setAvulsos((av) => [...av, ...m.itens.map((i) => ({
         descricao: i.descricao, quantidade: String(i.quantidade), valor_unitario: String(i.valor_unitario),
         ajustes: {
@@ -239,13 +264,13 @@ function NotaDireta({ onClose, trocar, inicial }: { onClose: () => void; trocar:
           cfop: novaOp ? null : m.cfop,
         },
       }))]);
-      notify(`Modelo lido: ${m.itens.length} ${m.itens.length === 1 ? "item" : "itens"}${dest ? `, destinatário ${dest.nome}` : m.cnpj ? " (o CNPJ do modelo não está nos clientes: escolha o destinatário)" : ""}. Confira tudo antes de emitir.`);
+      notify(`Modelo lido: ${m.itens.length} ${m.itens.length === 1 ? "item" : "itens"}${dest ? `, destinatário ${dest.nome}` : m.cnpj ? " (o CNPJ do modelo não está nos clientes: escolha o destinatário)" : ""}. Confira tudo antes de emitir.${avisoRef}`);
     } catch (e) { notifyError(e); } finally { setLendoModelo(false); if (arquivoModelo.current) arquivoModelo.current.value = ""; }
   }
   const interestadualNota = !!(cliente?.uf && unidade?.uf && cliente.uf.toUpperCase() !== unidade.uf.toUpperCase());
   const previaTela = cliente && unidade ? previaItens() : [];
   const linhasImposto: LinhaImposto[] = [
-    ...itens.map((i, k) => ({ chave: `p:${i.produto_id}`, rotulo: i.descricao, item: (previaTela[k] as Record<string, any>) ?? null, ajuste: ajustes[`p:${i.produto_id}`] ?? null })),
+    ...itens.map((i, k) => ({ chave: `i:${k}`, rotulo: i.descricao, item: (previaTela[k] as Record<string, any>) ?? null, ajuste: i.ajustes ?? null })),
     ...avulsos.map((a, k) => ({ chave: `a:${k}`, rotulo: a.descricao, item: (previaTela[itens.length + k] as Record<string, any>) ?? null, ajuste: a.ajustes })),
   ];
   function mudarAjuste(chave: string, a: AjusteItem | null) {
@@ -253,7 +278,10 @@ function NotaDireta({ onClose, trocar, inicial }: { onClose: () => void; trocar:
       const k = Number(chave.slice(2));
       // o item sem cadastro guarda código e NCM no ajuste: "desfazer" só limpa os impostos
       setAvulsos((av) => av.map((x, j) => j !== k ? x : { ...x, ajustes: a ? a : { codigo: x.ajustes.codigo, ncm: x.ajustes.ncm, unidade: x.ajustes.unidade, origem: x.ajustes.origem } }));
-    } else setAjustes((m) => { const n = { ...m }; if (a) n[chave] = a; else delete n[chave]; return n; });
+    } else {
+      const k = Number(chave.slice(2));
+      setItens((its) => its.map((x, j) => (j === k ? { ...x, ajustes: a } : x)));
+    }
   }
 
   if (conferindo) return <Conferencia titulo="nota direta" pendencias={conferindo} onVoltar={() => setConferindo(null)} onEmitir={() => emitir(true)} />;

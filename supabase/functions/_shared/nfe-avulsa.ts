@@ -36,7 +36,8 @@ export function validarAvulsa(n: Partial<NotaAvulsa>) {
       throw new HttpError(400, "item sem produto do cadastro: informe código, descrição e NCM (8 números) no item");
     }
     if (!(Number(i.quantidade) > 0)) throw new HttpError(400, "quantidade dos itens deve ser maior que zero");
-    if (!(Number(i.valor_unitario) >= 0)) throw new HttpError(400, "valor dos itens não pode ser negativo");
+    if (i.valor_unitario == null || !Number.isFinite(Number(i.valor_unitario)) || Number(i.valor_unitario) < 0) throw new HttpError(400, "valor dos itens não pode ser negativo nem vazio");
+    if (!i.produto_id && !(Number(i.valor_unitario) > 0)) throw new HttpError(400, "informe o valor do item sem cadastro");
   }
   if (Number(n.desconto ?? 0) < 0 || Number(n.frete ?? 0) < 0) throw new HttpError(400, "desconto e frete não podem ser negativos");
   if (String(n.chave_referenciada ?? "").trim() && !chaveValida(n.chave_referenciada)) {
@@ -101,8 +102,12 @@ export async function emitirAvulsa(db: any, n: NotaAvulsa) {
   const usadas = new Set<RegraTributaria>();
   const bases = n.itens.map((i, idx) => {
     const p = prod(i);
-    return itemBase(p, (i.descricao || p.descricao).trim(), Number(i.quantidade), Number(i.valor_unitario),
-      { desconto: descontos[idx], frete: fretes[idx], ...(op.cfop ? { cfop: op.cfop } : {}) });
+    // NCM, origem e CFOP à mão entram antes do cálculo: a regra, a alíquota interestadual e o DIFAL já saem por eles
+    const aj = i.ajustes ?? {};
+    const comAjuste = { ...p, ...(onlyDigits(aj.ncm).length === 8 ? { ncm: onlyDigits(aj.ncm) } : {}), ...(aj.origem != null && String(aj.origem) !== "" ? { origem: Number(aj.origem) } : {}) };
+    const cfop = onlyDigits(aj.cfop) || op.cfop;
+    return itemBase(comAjuste, (i.descricao || p.descricao).trim(), Number(i.quantidade), Number(i.valor_unitario),
+      { desconto: descontos[idx], frete: fretes[idx], ...(cfop ? { cfop } : {}) });
   });
   // ajustes à mão (CFOP, CST, alíquota…): conferidos antes de calcular, aplicados depois das regras
   for (const [k, i] of n.itens.entries()) {
@@ -120,8 +125,17 @@ export async function emitirAvulsa(db: any, n: NotaAvulsa) {
     })
     : itensVenda(uOp, { uf: c.uf.toUpperCase(), contribuinte }, bases, ufs, { regras, unidade_id: u.id, usadas, ibsCbs: configIbsCbs(cfg), operacao: op.financeiro ? "venda" : "remessa" });
   // o que a pessoa mudou à mão em cada item vale por cima do cálculo
-  const pisCofins = { pisAliquota: Number(u.pis_aliquota ?? 1.65), cofinsAliquota: Number(u.cofins_aliquota ?? 7.6) };
-  (items as Record<string, any>[]).forEach((it, k) => { (items as Record<string, any>[])[k] = aplicarAjuste(it, n.itens[k].ajustes, pisCofins); });
+  const indicador = c.tipo_pessoa === "PJ" ? Number(c.contribuinte_icms) : 9;
+  const ufDest = ufs[c.uf.toUpperCase()];
+  const opcAjuste = {
+    pisAliquota: Number(u.pis_aliquota ?? 1.65), cofinsAliquota: Number(u.cofins_aliquota ?? 7.6), excluiIcms: !!uOp.pis_cofins_exclui_icms,
+    consumidorFinal: !contribuinte,
+    difal: !op.entrada && interestadual && indicador === 9 && u.difal_ativo && ufDest ? { aliquota_interna: Number(ufDest.aliquota_interna), fcp: Number(ufDest.fcp) } : null,
+  };
+  (items as Record<string, any>[]).forEach((it, k) => {
+    try { (items as Record<string, any>[])[k] = aplicarAjuste(it, n.itens[k].ajustes, opcAjuste); }
+    catch (e) { throw new HttpError(400, `item ${k + 1} (${String(it.descricao ?? "")}): ${(e as Error).message}`); }
+  });
   const chaveRef = chaveValida(n.chave_referenciada);
   // conferência antes de enviar: cBenef que a UF exige (SC: CST 40, 41, 50…) para aqui, sem gastar número
   if (op.entrada) {

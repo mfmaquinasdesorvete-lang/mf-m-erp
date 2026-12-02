@@ -34,6 +34,33 @@ describe("aplicarAjuste", () => {
   });
 });
 
+describe("aplicarAjuste: casos da revisão", () => {
+  it("CST 20 com base digitada grava a redução (pRedBC)", () => {
+    const r = aplicarAjuste(ITEM, { icms_cst: "20", icms_base: 860, icms_aliquota: 17, cbenef: "SC820028" }, ALIQ);
+    expect(r).toMatchObject({ icms_situacao_tributaria: "20", icms_base_calculo: 860, icms_reducao_base_calculo: 50, icms_valor: 146.2, codigo_beneficio_fiscal: "SC820028" });
+  });
+  it("CST 20 sem base menor e CST com ST são recusados", () => {
+    expect(() => aplicarAjuste(ITEM, { icms_cst: "20", icms_aliquota: 17 }, ALIQ)).toThrow(/redução/);
+    expect(problemaAjuste({ icms_cst: "10" }, { saida: true, interestadual: false })).toMatch(/ST/);
+  });
+  it("CST tributado sem alíquota é recusado", () => {
+    const semAliq = { ...ITEM, icms_situacao_tributaria: "41", icms_aliquota: undefined, icms_base_calculo: undefined, icms_valor: undefined };
+    expect(() => aplicarAjuste(semAliq, { icms_cst: "00" }, ALIQ)).toThrow(/alíquota/);
+  });
+  it("DIFAL refeito com a alíquota nova e IPI na base do consumidor final", () => {
+    const r = aplicarAjuste(ITEM, { icms_aliquota: 12, ipi_cst: "50", ipi_aliquota: 10 }, { ...ALIQ, consumidorFinal: true, difal: { aliquota_interna: 17, fcp: 2 } });
+    expect(r.ipi_valor).toBe(172);
+    expect(r.icms_base_calculo).toBe(1892);
+    expect(r.icms_valor).toBe(227.04);
+    expect(r).toMatchObject({ icms_valor_uf_destino: 94.6, fcp_valor_uf_destino: 37.84, icms_aliquota_interestadual: 12 });
+  });
+  it("só o cBenef não mexe no resto do ICMS (desoneração fica)", () => {
+    const desonerado = { ...ITEM, icms_situacao_tributaria: "20", icms_reducao_base_calculo: 26.66, icms_valor_desonerado: 10, icms_motivo_desoneracao: 9 };
+    const r = aplicarAjuste(desonerado, { cbenef: "SC820028" }, ALIQ);
+    expect(r).toMatchObject({ icms_reducao_base_calculo: 26.66, icms_valor_desonerado: 10, codigo_beneficio_fiscal: "SC820028" });
+  });
+});
+
 describe("problemaAjuste", () => {
   it("confere CFOP pelo estado, NCM e CST", () => {
     expect(problemaAjuste({ cfop: "6949" }, { saida: true, interestadual: false })).toMatch(/5949/);
