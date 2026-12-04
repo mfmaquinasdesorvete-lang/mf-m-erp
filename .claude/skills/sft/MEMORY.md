@@ -14,11 +14,20 @@ Chat novo, aberto em 02/12. A usuária vai explicar aos poucos como a Soft Premi
 - Pedido no Sobre → Pedidos (grupo SFT) com situação "voce".
 
 ## Esperando a usuária
+- 04/12: telas decididas. Falta ela explicar produtos e receitas, o que fica em SC e em SP, e a equipe.
 - 02/12: ela escolheu "Explicar a empresa primeiro". Esperar a explicação; depois, marcar as telas na página.
 - Explicar a empresa: produtos, receitas, unidades, equipe e o que ela usa no dia a dia.
 - Decidir como separar: banco, site e endereço próprios (proposta do ELO: o mesmo código, com banco e site separados).
 
 ## Decisões da usuária
+- 04/12: telas. Entram vendas, estoque e produção, compras, entrega, financeiro, fiscal e cadastros (quase tudo).
+  Ficam de fora: venda de máquinas, assistência técnica, técnicos, máquinas/peças/tornearia, scrum, carteira pessoal
+  (continua só no ERP da MF). "Tudo do cliente" entra (só consulta).
+- 04/12: a Soft usa o Tiny hoje: importar os dados do Tiny DA SOFT (nunca os da MF).
+- 04/12: as lojas My Frost Sorveterias compram da Soft: entram como clientes, com preço e comissão diferentes para
+  os licenciados. Sem licenças e sócios das lojas (isso é do SOR, no ERP da MF).
+- 04/12: canais de venda: parceiros representantes (comissão em carteira a cada compra do cliente dele), site e
+  escritório. Portal do representante entra.
 - 02/12: o ERP da Soft é mais simples que o da MF: poucos produtos e muitas funções a menos.
 - 02/12: matriz em SC, filial em SP; a produção e a maioria das saídas são em SP.
 - 02/12: o estoque é cuidado por receita (ficha técnica).
