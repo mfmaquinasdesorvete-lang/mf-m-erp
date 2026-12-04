@@ -12,6 +12,8 @@ Chat novo, aberto em 02/12. A usuária vai explicar aos poucos como a Soft Premi
   (vendas, estoque e produção, compras, entrega, financeiro, fiscal, cadastros e equipe, coisas só da MF) com
   Entra / Fica de fora / Não sei, salvo no navegador e botão "Copiar minhas escolhas" para colar no chat.
 - Pedido no Sobre → Pedidos (grupo SFT) com situação "voce".
+- 04/12: página "Mapa do ERP Soft Premium" (https://claude.ai/artifact/YNBuQ3jdSS6gH2642CyaGd): mapa mental com as 8 partes,
+  o caminho de um pedido e como a receita mexe no estoque. Republicar aqui quando ela explicar a empresa.
 
 ## Esperando a usuária
 - 04/12: telas decididas. Falta ela explicar produtos e receitas, o que fica em SC e em SP, e a equipe.
