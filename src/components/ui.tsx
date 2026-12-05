@@ -3,14 +3,16 @@ import { cloneElement, isValidElement, useEffect, useId, useLayoutEffect, useRef
 import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight, Inbox, RotateCcw, Loader2, MoreHorizontal, X, type LucideIcon } from "lucide-react";
 import { achatar, celulasDa, ordenarLinhas, sentidoNatural, temInterativo, textoDoNo, valorDaCelula } from "@/lib/ordenarColunas";
 import { useModulo } from "@/lib/modulo";
+import { Contagem } from "./Animar";
 
 type Variant = "primary" | "secondary" | "danger" | "ghost";
 
+// o hover e o toque vêm da camada de estado (Material 3, em CLASSE_BOTAO): a cor do botão não muda, ganha uma película
 const variants: Record<Variant, string> = {
-  primary: "bg-brand text-brand-fg shadow-sm hover:bg-brand-dark",
-  secondary: "border border-slate-300 bg-surface text-slate-700 shadow-sm hover:bg-slate-50",
-  danger: "bg-solido-vermelho text-white shadow-sm hover:opacity-90",
-  ghost: "text-slate-600 hover:bg-slate-100",
+  primary: "bg-brand text-brand-fg shadow-sm",
+  secondary: "border border-slate-300 bg-surface text-slate-700 shadow-sm",
+  danger: "bg-solido-vermelho text-white shadow-sm",
+  ghost: "text-slate-600",
 };
 
 /**
@@ -21,15 +23,15 @@ const variants: Record<Variant, string> = {
  */
 export type TomAcao = "enviar" | "fiscal" | "logistica" | "servico" | "documento" | "desfazer" | "perigo";
 export const TOM_ACAO: Record<TomAcao, string> = {
-  enviar: "border border-emerald-200 bg-emerald-50 text-emerald-800 shadow-sm hover:bg-emerald-100",
-  fiscal: "border border-sky-200 bg-sky-50 text-sky-800 shadow-sm hover:bg-sky-100",
-  logistica: "border border-amber-200 bg-amber-50 text-amber-800 shadow-sm hover:bg-amber-100",
-  servico: "border border-purple-200 bg-purple-50 text-purple-800 shadow-sm hover:bg-purple-100",
-  documento: "border border-slate-300 bg-surface text-slate-700 shadow-sm hover:bg-slate-50",
-  desfazer: "border border-orange-200 bg-orange-50 text-orange-800 shadow-sm hover:bg-orange-100",
-  perigo: "border border-red-200 bg-red-50 text-red-800 shadow-sm hover:bg-red-100",
+  enviar: "border border-emerald-200 bg-emerald-50 text-emerald-800 shadow-sm",
+  fiscal: "border border-sky-200 bg-sky-50 text-sky-800 shadow-sm",
+  logistica: "border border-amber-200 bg-amber-50 text-amber-800 shadow-sm",
+  servico: "border border-purple-200 bg-purple-50 text-purple-800 shadow-sm",
+  documento: "border border-slate-300 bg-surface text-slate-700 shadow-sm",
+  desfazer: "border border-orange-200 bg-orange-50 text-orange-800 shadow-sm",
+  perigo: "border border-red-200 bg-red-50 text-red-800 shadow-sm",
 };
-export const CLASSE_BOTAO = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-botao px-3.5 py-2 text-sm font-semibold sm:min-h-0 sm:px-4 transition disabled:cursor-not-allowed disabled:opacity-50";
+export const CLASSE_BOTAO = "camada-estado inline-flex min-h-10 items-center justify-center gap-1.5 rounded-botao px-3.5 py-2 text-sm font-semibold sm:min-h-0 sm:px-4 transition disabled:cursor-not-allowed disabled:opacity-50";
 
 /**
  * Botão padrão do ERP; `tamanho="mini"` é o pequeno das ações dentro de linhas e cartões.
@@ -250,7 +252,7 @@ export function Indicador({ rotulo, valor, sub, icon: Icon, cor = "neutro" }: {
         {Icon && <span className={`float-right mb-1 ml-2 grid h-7 w-7 place-items-center rounded-lg ${c.icone}`} aria-hidden><Icon size={15} /></span>}
         <span className="text-sm font-semibold leading-tight text-slate-700">{rotulo}</span>
       </div>
-      <div className={`num valor-fit mt-0.5 font-bold [--valor-max:1.375rem] ${c.valor}`} style={fitValor(valor)}>{valor}</div>
+      <div className={`num valor-fit mt-0.5 font-bold [--valor-max:1.375rem] ${c.valor}`} style={fitValor(valor)}><Contagem>{valor}</Contagem></div>
       {sub && <div className="text-xs leading-snug text-slate-600">{sub}</div>}
     </div>
   );
@@ -303,7 +305,7 @@ export function Stat({ label, valor, sub, icon: Icon, tom = "neutro", onClick }:
         {Icon && <span className={`float-right mb-1 ml-2 grid h-8 w-8 place-items-center rounded-lg sm:h-9 sm:w-9 ${c.icone}`}><Icon size={17} /></span>}
         <span className="text-xs font-semibold leading-tight text-slate-600">{label}</span>
       </span>
-      <span className={`num valor-fit mt-1 block font-bold tracking-tight [--valor-max:1.375rem] ${tom === "bom" || tom === "info" ? "text-fg" : c.valor}`} style={fitValor(valor)}>{valor}</span>
+      <span className={`num valor-fit mt-1 block font-bold tracking-tight [--valor-max:1.375rem] ${tom === "bom" || tom === "info" ? "text-fg" : c.valor}`} style={fitValor(valor)}><Contagem>{valor}</Contagem></span>
       {sub && <span className="mt-0.5 block text-xs leading-snug text-slate-600">{sub}</span>}
     </Tag>
   );
@@ -367,6 +369,7 @@ const badgeColors: Record<string, string> = {
   ignorado: "bg-slate-100 text-slate-500",
   transferencia: "bg-sky-100 text-sky-800 ring-1 ring-inset ring-sky-200",
   indicio: "bg-amber-100 text-amber-800 ring-1 ring-inset ring-amber-200",
+  novo: "bg-sky-100 text-sky-800 ring-1 ring-inset ring-sky-200",
   confirmado: "bg-red-100 text-red-800 ring-1 ring-inset ring-red-200",
   resolvido: "bg-emerald-100 text-emerald-800 ring-1 ring-inset ring-emerald-200",
   descartado: "bg-slate-100 text-slate-500",
@@ -380,7 +383,7 @@ const badgeLabel: Record<string, string> = {
   em_garantia: "em garantia", vence_logo: "garantia vence em breve", fora_garantia: "fora da garantia",
   em_producao: "em produção", pc_cotacao: "em cotação", pc_enviado: "pedido enviado", pc_parcial: "recebido em parte",
   pc_recebido: "recebido", pc_cancelado: "cancelado", contingencia: "em contingência (fila)",
-  transferencia: "transferência", indicio: "indício", ferias: "em férias",
+  transferencia: "transferência", indicio: "em análise", ferias: "em férias",
 };
 
 /** Selo cheio (fundo forte e letra branca) para a etapa da venda: a lista fica colorida nos dois temas. */
@@ -606,7 +609,8 @@ export function ErroLista({ erro, onTentar, className = "" }: { erro?: unknown; 
   );
 }
 
-export function Table({ head, children, empty, limite, carregando }: { head: ReactNode; children: ReactNode; empty?: boolean; limite?: number; carregando?: boolean }) {
+/** `empty`: true mostra o vazio padrão; um elemento (ex.: <Vazio … acao={…} />) mostra esse vazio no lugar. */
+export function Table({ head, children, empty, limite, carregando }: { head: ReactNode; children: ReactNode; empty?: boolean | ReactNode; limite?: number; carregando?: boolean }) {
   const ref = useRef<HTMLTableElement>(null);
   const [ordem, setOrdem] = useState<{ col: number; crescente: boolean } | null>(null);
   const titulos = achatar(head).filter((t) => isValidElement(t)) as ReactElement<Record<string, unknown> & { children?: ReactNode }>[];
@@ -664,7 +668,7 @@ export function Table({ head, children, empty, limite, carregando }: { head: Rea
           <tbody className="divide-y divide-slate-100">{mostradas}</tbody>
         </table>
       </RolagemLateral>
-      {carregando ? <Carregando linhas={3} className="p-3 [&_.cartao]:border-0 [&_.cartao]:shadow-none" /> : empty && <Vazio />}
+      {carregando ? <Carregando linhas={3} className="p-3 [&_.cartao]:border-0 [&_.cartao]:shadow-none" /> : empty === true ? <Vazio /> : empty || null}
     </Card>
   );
 }
@@ -672,8 +676,8 @@ export function Table({ head, children, empty, limite, carregando }: { head: Rea
 /** Última célula das linhas que abrem ao tocar: deixa claro que dá para ver/editar. */
 export function CelulaAbrir({ texto = "Abrir" }: { texto?: string }) {
   return (
-    <td className="td whitespace-nowrap text-right">
-      <span className="inline-flex items-center gap-0.5 rounded-lg px-2 py-1 text-sm font-semibold text-brand">{texto} <ChevronRight size={16} /></span>
+    <td className="td cel-abrir whitespace-nowrap text-right">
+      <span className="inline-flex items-center gap-0.5 rounded-lg px-2 py-1 text-sm font-semibold text-brand"><span className="cel-abrir-texto">{texto}</span> <ChevronRight size={16} aria-hidden /></span>
     </td>
   );
 }

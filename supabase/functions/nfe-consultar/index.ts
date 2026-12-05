@@ -11,9 +11,10 @@
 // POST { acao: "importar_xml", xmls: string[] }                -> NF-e emitidas em outro sistema (ex.: Tiny) e seus cancelamentos
 // POST { nota_id, acao: "reenviar_corrigida", alteracoes }      -> nota rejeitada: corrige natureza, informações, destinatário
 //                                                                 e NCM/CFOP/descrição dos itens e manda de novo (valores não mudam)
+// POST { nota_id, acao: "xml" }                               -> o XML da nota na Focus (para o Validador; o navegador não baixa direto)
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { adminClient, HttpError, onlyDigits, requireErpUser } from "../_shared/supabase.ts";
-import { codigoUnidade, focus, focusProducao, focusUrl } from "../_shared/focusnfe.ts";
+import { codigoUnidade, focus, focusBaseUrl, focusProducao, focusToken, focusUrl } from "../_shared/focusnfe.ts";
 import { aplicarRetornoNfe } from "../_shared/nfe-status.ts";
 import { aplicarRetornoDoEnvio, enviarNfe } from "../_shared/nfe-envio.ts";
 import { importarXmlEmitida } from "../_shared/nfe-importar.ts";
@@ -31,10 +32,32 @@ Deno.serve(async (req) => {
     const corpo = await req.json();
     const { nota_id, acao = "consultar" } = corpo;
     const db = adminClient();
-    const { userId } = await requireErpUser(req, ["inutilizar", "importar_xml", "diagnostico"].includes(acao) ? ["financeiro"] : ["vendas", "financeiro"]);
+    const { userId } = await requireErpUser(req, ["inutilizar", "importar_xml", "diagnostico"].includes(acao) ? ["financeiro"]
+      : acao === "xml" ? ["vendas", "financeiro", "contador"] : ["vendas", "financeiro"]);
 
     if (acao === "ambiente") return json({ ok: true, ambiente: focusProducao() ? "producao" : "homologacao" });
     if (acao === "diagnostico") return json({ ok: true, ...(await diagnosticoNfe(db)) });
+
+    if (acao === "xml") {
+      const { data: n } = await db.from("notas_fiscais").select("xml_url, unidade_id").eq("id", nota_id).is("excluida_em", null).maybeSingle();
+      if (!n) throw new HttpError(404, "nota não encontrada");
+      let url: URL | null = null;
+      try { url = n.xml_url ? new URL(n.xml_url) : null; } catch { url = null; }
+      if (!url || url.protocol !== "https:" || !/^(api|homologacao)\.focusnfe\.com\.br$/.test(url.hostname)) throw new HttpError(404, "esta nota não tem o XML na Focus");
+      // o token só vai para a Focus do mesmo ambiente (igual ao pacote do contador)
+      const token = focusToken(await codigoUnidade(db, n.unidade_id));
+      const headers: Record<string, string> = token && url.href.startsWith(focusBaseUrl()) ? { Authorization: "Basic " + btoa(`${token}:`) } : {};
+      let xml: string;
+      try {
+        const r = await fetch(url, { headers, signal: AbortSignal.timeout(20_000) });
+        if (!r.ok) throw new HttpError(502, `A Focus não entregou o XML desta nota (HTTP ${r.status})`);
+        xml = await r.text();
+      } catch (e) {
+        if (e instanceof HttpError) throw e;
+        throw new HttpError(504, "A Focus não respondeu a tempo; tente de novo em instantes");
+      }
+      return json({ ok: true, xml });
+    }
 
     if (acao === "importar_xml") {
       const xmls = corpo.xmls;
@@ -118,7 +141,8 @@ Deno.serve(async (req) => {
     }
 
     if (acao === "carta_correcao") {
-      const correcao = String(corpo.correcao ?? "").trim();
+      // a SEFAZ não aceita quebra de linha nem espaço repetido no texto da correção
+      const correcao = String(corpo.correcao ?? "").replace(/\s+/g, " ").trim();
       if (nota.status !== "autorizada") throw new HttpError(400, "só notas autorizadas recebem carta de correção");
       if (correcao.length < 15 || correcao.length > 1000) throw new HttpError(400, "a correção deve ter entre 15 e 1.000 caracteres");
       const res = await focus(`/v2/nfe/${ref}/carta_correcao`, { method: "POST", body: JSON.stringify({ correcao }) }, codigo);
@@ -130,7 +154,20 @@ Deno.serve(async (req) => {
         pdf_url: focusUrl(body.caminho_pdf_carta_correcao), xml_url: focusUrl(body.caminho_xml_carta_correcao), resposta: body,
       }).select().single();
       if (!ok) throw new HttpError(422, data?.mensagem ?? "carta de correção não aceita");
-      return json({ ok: true, carta: data });
+      // carta que troca a transportadora (tela Carta de correção → Trocar a transportadora): o pedido e a expedição
+      // ainda não despachada passam a usar a nova (pelo servidor: quem é só do financeiro não muda o pedido pela tela)
+      let trocada = false;
+      if (corpo.transportadora_id && nota.pedido_id && /Transportadora: onde se lê/.test(correcao)) {
+        const { data: t } = await db.from("transportadoras").select("id").eq("id", corpo.transportadora_id).maybeSingle();
+        if (t) {
+          const mod = Number(corpo.modalidade_frete);
+          const { error: e1 } = await db.from("pedidos").update({ transportadora_id: t.id, ...([0, 1, 2, 3, 4].includes(mod) ? { modalidade_frete: mod } : {}) }).eq("id", nota.pedido_id);
+          const { error: e2 } = await db.from("expedicoes").update({ transportadora_id: t.id }).eq("pedido_id", nota.pedido_id)
+            .not("status", "in", "(despachado,entregue,cancelada)");
+          trocada = !e1 && !e2;
+        }
+      }
+      return json({ ok: true, carta: data, transportadora_trocada: trocada });
     }
 
     if (acao === "reenviar_corrigida") {

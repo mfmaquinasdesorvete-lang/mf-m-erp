@@ -70,6 +70,7 @@ const PUBLICAS: Record<string, string> = {
 
 /** Ajudantes de leitura para quem está logado: devolvem um número, um nome ou um sim/não, sem dado sigiloso */
 const AJUDANTES: Record<string, string> = {
+  ml_nota_pelo_ml: "só diz sim/não: a venda é do Mercado Livre e a nota é dele (fechada para anon)",
   aprovar_cotacao_envio: "repassa para aprovar_frete_envio, que confere o papel",
   clientes_fornecedores: "lista de quem é cliente e fornecedor ao mesmo tempo (só ids)",
   desconto_maximo: "desconto máximo do canal/forma de pagamento",
@@ -87,6 +88,7 @@ const AJUDANTES: Record<string, string> = {
   rateio_valido: "sim/não: o rateio fecha 100%",
   rosto_vigente: "sim/não: o login com o rosto já é obrigatório (data em configuracoes)",
   sessao_viva: "sim/não: a sessão de quem chama ainda existe (o administrador pode derrubar)",
+  so_tecnico: "sim/não: quem chama tem só o papel técnico (regra que tira dele compras, fornecedores etc.)",
   termo_ficha_cadastral: "texto do termo da ficha cadastral",
   unidade_matriz: "id da unidade matriz",
 };

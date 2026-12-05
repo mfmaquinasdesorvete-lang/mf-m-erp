@@ -65,8 +65,13 @@ Atualizado em 25/10/2026 pelo ELO.
   - uma ação principal clara, com um botão cheio;
   - cartões lisos com borda fina, sem degradê, brilho ou sombra pesada; o escuro liso é o padrão;
   - para carregando, vazio e erro, usar as peças `Carregando`, `Vazio` e `ErroLista` de `src/components/ui.tsx`.
+- 28/10: o Gmail conectado aos chats é o da My Frost (empresa anterior), ligado só para buscar coisas antigas. Não criar
+  rascunho nem mandar e-mail da MF por ele; o que for da MF a usuária manda pela conta da MF.
 
 ## Armadilhas conhecidas
+- 28/10: importar extrato nunca pode cair numa conta "por padrão". Dois OFX do cartão do Fabiano (arquivo "Infinit…")
+  entraram no Banco Inter SC porque a tela escolhia a primeira conta da lista quando não reconhecia o arquivo. Conta não
+  reconhecida = campo vazio e escolha obrigatória; número do OFX que não bate com a conta = bloquear (GER conserta).
 - "Feita" na fila de publicação não quer dizer que está no ar: em 24/10, três sites ficaram só montados. Conferir
   sempre o index.html da Hostinger.
 - A Hostinger e o Supabase desconectam no meio do trabalho. Se acontecer, soltar a trava e avisar a usuária que o
@@ -84,6 +89,12 @@ Atualizado em 25/10/2026 pelo ELO.
     uma vez só. Nunca para escapar da confirmação: se o banco pedir, espera-se a aprovação dela;
   - criar ou apagar tabela pelo MCP trava. Peça à usuária para rodar o SQL no SQL Editor do Supabase;
   - antes de gravar, avise a usuária para ficar com o chat aberto e tocar em "Permitir".
+- Os workflows agendados (backup das 02:15 e CI) rodam pelo arquivo da `main`. Desde 27/10 a `main` está igual à
+  `paineis-no-ar` (a antiga ficou em `main-antiga-2026-10-27`); quem mudar um arquivo de `.github/workflows/` na
+  `paineis-no-ar` precisa levar a mudança à `main` também (com o SEG).
+- O repositório vai ficar privado (decisão de 27/10, a cargo do SEG). Depois da troca, publicar na Hostinger com
+  `repository_url` git@github.com:mfmaquinasdesorvete-lang/mf-m-erp.git (SSH), não o https. Continua valendo: nada de
+  dados da empresa, nomes, valores ou segredos no código.
 - O push é recusado ("fetch first" ou "cannot lock ref") quando outro chat enviou antes. Repetir `pull --rebase` e
   push até 3 vezes, com uma pausa curta entre as tentativas.
 - O teste `designSystemPadrao` tem um limite de botões feitos à mão que vale para o projeto todo. Botão novo deve usar
@@ -102,9 +113,8 @@ Atualizado em 25/10/2026 pelo ELO.
 | Sigla | Assunto |
 |---|---|
 | ELO | organiza os chats e escreve as skills |
-| GER | tudo o que não tem outro dono: vendas, OS, máquinas, estoque, compras, produção, financeiro |
+| GER | tudo o que não tem outro dono: vendas, OS, máquinas, estoque, compras, produção, financeiro; o que sobrou do Tiny (juntou o TIN em 31/10) |
 | FIS | impostos, notas fiscais, contador |
-| TIN | importações do Tiny |
 | MYF | My Frost, a empresa anterior |
 | SOR | lojas My Frost Sorveterias e Yozzy |
 | MKT | Mercado Livre e outros canais online |
@@ -116,10 +126,7 @@ Atualizado em 25/10/2026 pelo ELO.
 | DSG | visual (design system) |
 | SEG | segurança |
 | CAR | carteira pessoal |
-| ENT | entradas nas contas da MF |
+| ENT | entradas nas contas da MF e Auditor Financeiro IA (juntou o AUD em 31/10) |
 | IAD | IA do dia a dia |
-| CNF | conferência dos pedidos |
-| DOC | documentos em Markdown (`docs/`) |
-| AUD | Auditor Financeiro IA da MF (só leitura) |
-| FAZ | o que só a usuária faz no Supabase, GitHub e Hostinger (lista e cobrança) |
-| REV | revisão: velocidade, links e itens mortos, repetidos |
+| FAZ | acompanhamento dos pedidos e o que só a usuária faz nos painéis (juntou o CNF em 31/10) |
+| REV | revisão: velocidade, links e itens mortos, repetidos; documentos .md (juntou o DOC em 31/10) |

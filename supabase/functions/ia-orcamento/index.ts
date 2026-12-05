@@ -2,16 +2,19 @@
 // produtos no catálogo vendável (ver _shared/ia-orcamento.ts) e procura o cliente no cadastro (CPF/CNPJ, telefone ou nome).
 // Só sugere: o vendedor confere, os itens entram com o preço da tabela do pedido e ele salva. Confere o "IA desligada" e grava o uso.
 // POST { texto } -> { cliente, clientes: { id, nome, codigo, cidade, motivo }[], itens, nao_achados, pagamento, observacao, modelo }
-import Anthropic from "npm:@anthropic-ai/sdk@0.130.0";
+import Anthropic from "npm:@anthropic-ai/sdk@1.9.0";
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { adminClient, HttpError, requireErpUser } from "../_shared/supabase.ts";
-import { conferirIaLigada, mensagemPedidoRecusado, registrarIa } from "../_shared/ia-controle.ts";
+import { conferirIaLigada, registrarIa } from "../_shared/ia-controle.ts";
+import { erroDaIa, MODELO_LEVE, MODELO_PADRAO, opcoesModelo } from "../_shared/ia-anthropic.ts";
+import { usoDaIa } from "../_shared/ia-custo.ts";
 import {
   ESQUEMA_ORCAMENTO, INSTRUCOES_ORCAMENTO, LIMITE_TEXTO_ORCAMENTO, montarCatalogo, montarPedidoOrcamento, normalizarOrcamento,
   type ClienteFalado, type ProdutoCatalogo,
 } from "../_shared/ia-orcamento.ts";
 
-const MODELO = "claude-opus-5-5";
+// modelo econômico quando o interruptor de Configurações → IA está ligado (só lê e preenche; a pessoa confere)
+const modeloDe = (leve: boolean) => (leve ? MODELO_LEVE : MODELO_PADRAO);
 type Db = ReturnType<typeof adminClient>;
 type Achado = { id: string; nome: string; codigo: number | null; cidade: string | null; motivo: string };
 
@@ -48,7 +51,7 @@ Deno.serve(async (req) => {
     if (!chave) throw new HttpError(503, "IA não configurada: cadastre o secret ANTHROPIC_API_KEY no Supabase (Edge Functions → Secrets).");
     const texto = typeof body.texto === "string" ? body.texto.trim().slice(0, LIMITE_TEXTO_ORCAMENTO) : "";
     if (texto.length < 6) throw new HttpError(400, "Cole a conversa do cliente ou escreva o que ele quer.");
-    await conferirIaLigada(db);
+    const { modeloLeve } = await conferirIaLigada(db);
     uso = { acao: "orcamento", resumo: texto.slice(0, 120) };
 
     const { data: prods, error } = await db.from("produtos").select("id, sku, descricao, modelo, tipo")
@@ -60,20 +63,14 @@ Deno.serve(async (req) => {
     let resposta: Anthropic.Beta.BetaMessage;
     try {
       resposta = await client.beta.messages.create({
-        model: MODELO,
+        ...opcoesModelo(modeloDe(modeloLeve)),
         max_tokens: 4000,
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
         output_config: { effort: "low", format: { type: "json_schema", schema: ESQUEMA_ORCAMENTO as unknown as Record<string, unknown> } },
         system: [{ type: "text", text: INSTRUCOES_ORCAMENTO, cache_control: { type: "ephemeral" } }],
         messages: [{ role: "user", content: montarPedidoOrcamento(texto, catalogo) }],
       });
     } catch (e) {
-      if (e instanceof Anthropic.AuthenticationError) throw new HttpError(503, "A chave da IA (ANTHROPIC_API_KEY) foi recusada: confira o secret no Supabase.");
-      if (e instanceof Anthropic.RateLimitError) throw new HttpError(429, "A IA está ocupada agora: tente de novo em um minuto.");
-      if (e instanceof Anthropic.BadRequestError) throw new HttpError(400, mensagemPedidoRecusado(e.message));
-      if (e instanceof Anthropic.APIError) throw new HttpError(502, `A IA não respondeu (erro ${e.status}): tente de novo.`);
-      throw e;
+      throw erroDaIa(e);
     }
     if (resposta.stop_reason === "refusal") throw new HttpError(422, "A IA não quis ler isso: monte o orçamento à mão.");
     if (resposta.stop_reason === "max_tokens") throw new HttpError(502, "A resposta da IA ficou incompleta: tente de novo.");
@@ -82,7 +79,7 @@ Deno.serve(async (req) => {
     try { lido = JSON.parse(bruto); } catch { throw new HttpError(502, "A resposta da IA veio num formato inesperado: tente de novo."); }
     const r = normalizarOrcamento(lido, codigos);
     const clientes = await acharCliente(db, r.cliente);
-    await registrarIa(db, userId, { funcao: "ia-orcamento", ...uso, resumo: `${uso.resumo} → ${r.itens.length} itens`, modelo: resposta.model, ok: true });
+    await registrarIa(db, userId, { funcao: "ia-orcamento", ...uso, resumo: `${uso.resumo} → ${r.itens.length} itens`, modelo: resposta.model, ...usoDaIa(resposta), ok: true });
     return json({ ...r, clientes, modelo: resposta.model });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);

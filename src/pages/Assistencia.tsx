@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { BarraFiltros } from "@/components/filtros/BarraFiltros";
+import { BarraFiltros, type FiltroLigado, type SugestaoFiltro } from "@/components/filtros/BarraFiltros";
 import { noPeriodoOuPendente, SEM_PERIODO, semanaAtual, type Periodo } from "@/lib/filtroLista";
 import { SeloCidade } from "@/components/SeloCidade";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -30,6 +30,8 @@ import { comUnidade, pdfOS } from "@/lib/pdf";
 import { useConfig } from "@/lib/useConfig";
 import type { Cliente, Equipamento, FotoOS, Item, ItemChecklist, OrdemServico, Produto } from "@/lib/types";
 import { usePerfil } from "@/lib/auth";
+import { soTecnico } from "@/lib/permissoes";
+import { ehDoTecnico } from "@/lib/appCelular";
 import { DuvidaManutencao } from "@/components/DuvidaManutencao";
 import { useQuery } from "@tanstack/react-query";
 import { ClienteBusca } from "@/components/ClienteBusca";
@@ -41,7 +43,8 @@ import { CONDICAO_REMOTA, EQUIPAMENTO_A_CONFIRMAR, deCampoHora, passoVideo, term
 import { CartaoEtapa, QuadroEtapas, diasDesde } from "@/components/quadro/QuadroEtapas";
 import { PainelVideoChamadas } from "@/components/assistencia/PainelVideoChamadas";
 import { ETAPAS_OS, proximoStatus, situacaoOS, type AcaoOS, type SituacaoOS } from "@/lib/quadroOS";
-import { Columns3, List, PackageOpen, Send, Stethoscope, ThumbsUp, FolderOpen, Video } from "lucide-react";
+import { Columns3, List, Save, PackageOpen, Send, Stethoscope, ThumbsUp, FolderOpen, Video } from "lucide-react";
+import { AcoesAgrupadas, type Acao } from "@/components/AcoesAgrupadas";
 import { GarantiaCliente, naGarantia, type MaquinaCliente } from "@/components/assistencia/GarantiaCliente";
 
 const STATUS_EDITAVEIS = [
@@ -76,13 +79,15 @@ const nova = (extra: Partial<OS> = {}): OS => ({
 });
 
 export default function Assistencia() {
-  const { pode } = usePerfil();
+  const { pode, papel, papeis_extras, nome } = usePerfil();
+  const soDele = soTecnico(papel, papeis_extras);
   const [duvida, setDuvida] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const { filtrar } = useUnidade();
   const { data: ordensTodos = [], isLoading } = useRows<OSX>("ordens_servico", { select: SELECT });
-  const ordens = useMemo(() => filtrar(ordensTodos), [ordensTodos, filtrar]);
+  // o técnico (só técnico) vê só as OS em que ele é o técnico
+  const ordens = useMemo(() => filtrar(ordensTodos).filter((o) => !soDele || ehDoTecnico(o.tecnico, nome)), [ordensTodos, filtrar, soDele, nome]);
   const [mostrarFinalizadas, setMostrarFinalizadas] = useState(false);
   const [busca, setBusca] = useState("");
   const [marcador, setMarcador] = useState("");
@@ -221,6 +226,15 @@ export default function Assistencia() {
         </>}
         nFiltros={(marcador ? 1 : 0) + (mostrarFinalizadas ? 1 : 0)}
         onLimpar={() => { setBusca(""); setMarcador(""); setMostrarFinalizadas(false); setPeriodo(SEM_PERIODO); }}
+        // barra nova (31/10): o que está ligado em pílulas e a busca sugere os filtros
+        ligados={[
+          ...(marcador ? [{ rotulo: "Marcador", valor: marcadores.find((m) => m.id === marcador)?.nome ?? "marcador", tirar: () => setMarcador("") }] : []),
+          ...(mostrarFinalizadas && modo === "lista" ? [{ rotulo: "Mostrando", valor: "entregues e canceladas", tirar: () => setMostrarFinalizadas(false) }] : []),
+        ] satisfies FiltroLigado[]}
+        sugestoes={[
+          ...marcadores.map((m) => ({ tipo: "Marcador", rotulo: m.nome, aplicar: () => setMarcador(m.id) })),
+          ...(modo === "lista" ? [{ tipo: "Mostrar", rotulo: "Entregues e canceladas", aplicar: () => setMostrarFinalizadas(true) }] : []),
+        ] satisfies SugestaoFiltro[]}
         direita={
           <div className="inline-flex overflow-hidden rounded-lg border border-slate-200 text-sm font-semibold" role="group" aria-label="Ver como">
             {([["quadro", "Quadro", Columns3], ["lista", "Lista", List], ["video", "Vídeo chamadas", Video]] as const).map(([v, l, I]) => (
@@ -825,30 +839,28 @@ function OSModal({ os: inicial, onClose }: { os: OS; onClose: () => void }) {
 
         {o.id && <Anexos entidade="os" id={o.id} />}
 
-        {/* no celular: documentos em cima (2 por linha) e as ações principais embaixo, largas */}
-        <div className="space-y-2 border-t border-slate-100 pt-4 sm:flex sm:flex-wrap sm:items-center sm:gap-2 sm:space-y-0">
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-            <Button type="button" variant="ghost" className="border border-slate-200 sm:border-0" onClick={() => gerarPdf("entrada")} disabled={!o.defeito_relatado}>
-              <FileDown size={16} /> <span className="sm:hidden">Comprovante</span><span className="hidden sm:inline">Comprovante de entrada</span>
-            </Button>
-            {(o.diagnostico || encerrada) && <Button type="button" variant="ghost" className="border border-slate-200 sm:border-0" onClick={() => gerarPdf("laudo")}><FileDown size={16} /> Laudo<span className="hidden sm:inline"> / entrega</span></Button>}
-            {o.id && cliente?.whatsapp && (
-              <a href={whatsappLink(cliente.whatsapp, mensagem)} target="_blank" rel="noreferrer"
-                className="col-span-2 inline-flex min-h-toque items-center justify-center gap-1.5 rounded-lg border border-emerald-600 px-3 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 sm:min-h-0">
-                <MessageCircle size={16} /> Avisar cliente
-              </a>
-            )}
-          </div>
-          <span className="hidden sm:block sm:flex-1" />
-          <div className="grid grid-cols-3 gap-2 sm:flex">
-            {podeEditar && o.status === "concluida" && <Button type="button" variant="ghost" className="col-span-3 border border-slate-200 sm:border-0" onClick={() => setReabrir(true)} disabled={ocupado}><RotateCcw size={16} /> Reabrir OS</Button>}
-            {podeEditar && o.status === "concluida" && <Button type="button" variant="secondary" className="col-span-3" onClick={entregar} disabled={ocupado}><PackageCheck size={16} /> Marcar entregue</Button>}
-            {!somenteLeitura && <Button variant="secondary" className={o.id ? "" : "col-span-3"} disabled={ocupado}>Salvar</Button>}
-            {o.id && !somenteLeitura && (
-              <Button type="button" className="col-span-2 whitespace-nowrap" onClick={concluir} disabled={ocupado}><CheckCircle2 size={16} /> Concluir serviço</Button>
-            )}
-          </div>
-        </div>
+        {/* ações agrupadas (AcoesAgrupadas, como no pedido): uma principal, documentos e aviso ao cliente, reabrir no fim */}
+        {(() => {
+          const concluir_: Acao | false = !!o.id && !somenteLeitura && { chave: "concluir", rotulo: "Concluir serviço", icone: CheckCircle2, onClick: concluir, desabilitado: ocupado };
+          const entregar_: Acao | false = podeEditar && o.status === "concluida" && { chave: "entregar", rotulo: "Marcar entregue", icone: PackageCheck, tom: "logistica", onClick: entregar, desabilitado: ocupado };
+          const salvar_: Acao | false = !somenteLeitura && { chave: "salvar", rotulo: "Salvar", icone: Save, tom: "documento", submit: true, desabilitado: ocupado };
+          const principal = concluir_ || entregar_ || salvar_;
+          const fora = (a: Acao | false) => a && principal && a.chave === principal.chave ? false : a;
+          return (
+            <AcoesAgrupadas
+              principal={principal}
+              grupos={[
+                { titulo: "Documentos e cliente", acoes: [
+                  { chave: "entrada", rotulo: "Comprovante", titulo: "Comprovante de entrada", icone: FileDown, tom: "documento", onClick: () => gerarPdf("entrada"), desabilitado: !o.defeito_relatado },
+                  (!!o.diagnostico || encerrada) && { chave: "laudo", rotulo: "Laudo", titulo: "Laudo / entrega", icone: FileDown, tom: "documento", onClick: () => gerarPdf("laudo") },
+                  !!o.id && !!cliente?.whatsapp && { chave: "zap", rotulo: "Avisar cliente", icone: MessageCircle, tom: "enviar", href: whatsappLink(cliente!.whatsapp, mensagem) },
+                ] },
+                { titulo: "Mais", acoes: [fora(entregar_), fora(salvar_)] },
+              ]}
+              perigo={[podeEditar && o.status === "concluida" && { chave: "reabrir", rotulo: "Reabrir OS", icone: RotateCcw, tom: "desfazer", onClick: () => setReabrir(true), desabilitado: ocupado }]}
+            />
+          );
+        })()}
       </form>
 
       {pdf && <PdfViewer {...pdf} onClose={() => setPdf(null)} />}

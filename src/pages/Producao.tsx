@@ -20,7 +20,7 @@ import { folhasDaFicha, pecasDaFicha } from "@/lib/fichaMontagem";
 import { useConfig } from "@/lib/useConfig";
 import { textoPadrao } from "@/lib/textosPadrao";
 import { UltimasCompras } from "@/components/compras/UltimasCompras";
-import { NotasDaOc } from "@/components/compras/NotasDaOc";
+import { NotasDaOc, useNotasDaOc } from "@/components/compras/NotasDaOc";
 import { ContasDaOc, lancarContasOc, useContasDaOc } from "@/components/compras/ContasDaOc";
 import { podeLancarOc } from "@/lib/contasOc";
 import { DadosOc, ObservacoesOc, PagamentoOc, TotaisDaOc, TransporteOc } from "@/components/compras/CamposOc";
@@ -37,7 +37,8 @@ import { BotaoMarcadores, ChipsMarcadores, useMarcadores } from "@/components/nf
 import { DocumentosExcluidos, ExcluirDocumento } from "@/components/ExcluirDocumento";
 import { CartaoEtapa, QuadroEtapas, diasDesde } from "@/components/quadro/QuadroEtapas";
 import { ETAPAS_OC, ETAPAS_OP, situacaoOC, situacaoOP } from "@/lib/quadros";
-import { Cog, Columns3, Ruler, FolderOpen, List as ListaIcone, PackageOpen, Play as Iniciar, ShoppingCart } from "lucide-react";
+import { Cog, Columns3, Ruler, Save, FolderOpen, List as ListaIcone, PackageOpen, Play as Iniciar, ShoppingCart } from "lucide-react";
+import { AcoesAgrupadas, type Acao } from "@/components/AcoesAgrupadas";
 import { SETORES, setorDaOP, type SetorOP } from "@/lib/setorProducao";
 import { DocumentosMaquina } from "@/components/produtos/GaleriaProduto";
 import { confirmar } from "@/components/Dialogos";
@@ -603,14 +604,25 @@ function OPModal({ inicial, onClose, irParaCompras }: { inicial: Partial<OrdemPr
 
         {o.id && ehMaquina && <TesteGigaDaOp numerosSerie={o.numeros_serie} produtoId={o.produto_id} opId={o.id} />}
 
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-4">
-          {podeEditar && o.id && <Button type="button" variant="ghost" className="!text-red-600" onClick={() => mudarStatus("cancelada", "Ordem cancelada")} disabled={ocupado}><XCircle size={16} /> Cancelar OP</Button>}
-          {o.id && ehMaquina && <Button type="button" variant="ghost" onClick={gerarFicha}><FileDown size={16} /> Ficha de montagem</Button>}
-          <span className="flex-1" />
-          {podeEditar && <Button variant="secondary" disabled={ocupado}>Salvar</Button>}
-          {podeEditar && o.status === "planejada" && o.id && <Button type="button" variant="secondary" onClick={() => mudarStatus("em_producao", "Produção iniciada")} disabled={ocupado}><Play size={16} /> Iniciar produção</Button>}
-          {podeEditar && o.id && <Button type="button" onClick={concluir} disabled={ocupado || !nec.length || nec.some((n) => Number(n.estoque_atual) < Number(n.necessario))}><CheckCircle2 size={16} /> Concluir produção</Button>}
-        </div>
+        {/* ações agrupadas (AcoesAgrupadas, como no pedido e na OS) */}
+        {(() => {
+          const faltaPeca = !nec.length || nec.some((n) => Number(n.estoque_atual) < Number(n.necessario));
+          const concluir_: Acao | false = podeEditar && !!o.id && { chave: "concluir", rotulo: "Concluir produção", icone: CheckCircle2, onClick: concluir, desabilitado: ocupado || faltaPeca,
+            titulo: faltaPeca ? "Falta peça no estoque para concluir" : undefined };
+          const salvar_: Acao | false = podeEditar && { chave: "salvar", rotulo: "Salvar", icone: Save, tom: "documento", submit: true, desabilitado: ocupado };
+          const principal = concluir_ || salvar_;
+          return (
+            <AcoesAgrupadas
+              principal={principal}
+              grupos={[{ titulo: "Mais", acoes: [
+                podeEditar && o.status === "planejada" && !!o.id && { chave: "iniciar", rotulo: "Iniciar produção", icone: Play, tom: "servico", onClick: () => mudarStatus("em_producao", "Produção iniciada"), desabilitado: ocupado },
+                !!o.id && ehMaquina && { chave: "ficha", rotulo: "Ficha de montagem", icone: FileDown, tom: "documento", onClick: gerarFicha },
+                principal && principal.chave !== "salvar" && salvar_,
+              ] }]}
+              perigo={[podeEditar && !!o.id && { chave: "cancelar", rotulo: "Cancelar OP", icone: XCircle, tom: "perigo", onClick: () => mudarStatus("cancelada", "Ordem cancelada"), desabilitado: ocupado }]}
+            />
+          );
+        })()}
       </form>
       {fichaPdf && <PdfViewer blob={fichaPdf} nome={`ficha-montagem-op-${o.numero ?? ""}.pdf`} titulo={`Ficha de montagem · OP #${o.numero}`} onClose={() => setFichaPdf(null)} />}
     </Modal>
@@ -787,6 +799,9 @@ function PCModal({ inicial, onClose }: { inicial: Partial<PedidoCompra> & { iten
   const { unidades, padrao } = useUnidade();
   const invalidate = useInvalidate();
   const editavel = pode("editar_producao") && ["cotacao", "enviado"].includes(p.status ?? "cotacao");
+  // OC com nota do fornecedor ligada entra pela nota ("Chegou" em Notas fiscais do fornecedor): sem "Receber sem nota"
+  const { data: notasOc = [] } = useNotasDaOc(p.id, ["enviado", "parcial"].includes(p.status ?? ""));
+  const temNotaLigada = notasOc.some((n) => n.ligada);
   const fornecedor = fornecedores.find((f) => f.id === p.fornecedor_id);
   // compra nova já vem para a unidade em que se está trabalhando; dá para trocar (SC ou SP) até confirmar
   const unidadeId = (p as any).unidade_id ?? (p.id ? null : padrao);
@@ -952,27 +967,29 @@ function PCModal({ inicial, onClose }: { inicial: Partial<PedidoCompra> & { iten
         )}
         {p.id && pode("receber_compras") && <Historico tabela="pedidos_compra" id={p.id} />}
 
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-4">
-          {p.itens.length > 0 && <Button type="button" variant="ghost" onClick={gerarPdf}><FileDown size={16} /> PDF</Button>}
-          {p.itens.length > 0 && (
-            <a href={whatsappLink(foneWhats, mensagem(p.status === "cotacao"))} target="_blank" rel="noreferrer"
-              title={foneWhats ? `Abre a conversa com ${fornecedor?.nome}` : "O fornecedor não tem WhatsApp no cadastro: o WhatsApp abre para você escolher o contato"}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-600 px-3 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50">
-              <MessageCircle size={16} /> {p.status === "cotacao" ? "Pedir cotação" : "Enviar pedido"} no WhatsApp
-            </a>
-          )}
-          {editavel && p.id && <Button type="button" variant="ghost" className="!text-red-600" disabled={ocupado} onClick={() => executar(() => gravar("cancelado"), "Pedido cancelado", true)}>Cancelar</Button>}
-          <span className="flex-1" />
-          {editavel && <Button variant="secondary" disabled={ocupado || !p.itens.length}>Salvar</Button>}
-          {editavel && p.status === "cotacao" && (
-            <Button type="button" disabled={ocupado || !p.itens.length || !p.fornecedor_id} onClick={() => executar(() => gravar("enviado"), "Pedido confirmado com o fornecedor")}>
-              <CheckCircle2 size={16} /> Confirmar pedido
-            </Button>
-          )}
-          {pode("receber_compras") && p.id && ["enviado", "parcial"].includes(p.status ?? "") && (
-            <Button type="button" onClick={() => setReceber(true)}><PackageCheck size={16} /> Receber sem nota</Button>
-          )}
-        </div>
+        {/* ações agrupadas (AcoesAgrupadas): confirmar ou receber em destaque, enviar ao fornecedor, cancelar no fim */}
+        {(() => {
+          const confirmar_: Acao | false = editavel && p.status === "cotacao" && { chave: "confirmar", rotulo: "Confirmar pedido", icone: CheckCircle2, desabilitado: ocupado || !p.itens.length || !p.fornecedor_id,
+            onClick: () => executar(() => gravar("enviado"), "Pedido confirmado com o fornecedor") };
+          const receber_: Acao | false = pode("receber_compras") && !!p.id && ["enviado", "parcial"].includes(p.status ?? "") && !temNotaLigada
+            && { chave: "receber", rotulo: "Receber sem nota", icone: PackageCheck, tom: "logistica", onClick: () => setReceber(true) };
+          const salvar_: Acao | false = editavel && { chave: "salvar", rotulo: "Salvar", icone: Save, tom: "documento", submit: true, desabilitado: ocupado || !p.itens.length };
+          const principal = confirmar_ || receber_ || salvar_;
+          return (
+            <AcoesAgrupadas
+              principal={principal}
+              grupos={[
+                { titulo: "Enviar ao fornecedor", acoes: [
+                  p.itens.length > 0 && { chave: "pdf", rotulo: "PDF", icone: FileDown, tom: "documento", onClick: gerarPdf },
+                  p.itens.length > 0 && { chave: "zap", rotulo: p.status === "cotacao" ? "Pedir cotação" : "Enviar pedido", icone: MessageCircle, tom: "enviar", href: whatsappLink(foneWhats, mensagem(p.status === "cotacao")),
+                    titulo: foneWhats ? `Abre a conversa com ${fornecedor?.nome} no WhatsApp` : "O fornecedor não tem WhatsApp no cadastro: o WhatsApp abre para você escolher o contato" },
+                ] },
+                { titulo: "Mais", acoes: [principal && principal.chave !== "salvar" && salvar_, principal && principal.chave !== "receber" && receber_] },
+              ]}
+              perigo={[editavel && !!p.id && { chave: "cancelar", rotulo: "Cancelar pedido", icone: XCircle, tom: "perigo", onClick: () => executar(() => gravar("cancelado"), "Pedido cancelado", true), desabilitado: ocupado }]}
+            />
+          );
+        })()}
       </form>
       {receber && <ReceberModal pc={p as PedidoCompra & { itens: ItemCompra[] }} onClose={() => setReceber(false)} onFeito={onClose} />}
       {pdf && <PdfViewer blob={pdf} nome={`pedido-compra-${p.numero ?? "rascunho"}.pdf`} titulo={p.status === "cotacao" ? "Solicitação de cotação" : `Pedido de compra #${p.numero}`} onClose={() => setPdf(null)} />}

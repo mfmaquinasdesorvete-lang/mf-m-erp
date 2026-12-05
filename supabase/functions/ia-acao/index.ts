@@ -2,14 +2,16 @@
 // (ver _shared/ia-acao.ts) e a função procura, com o login de quem pediu, as contas em aberto ou o cliente. Não grava
 // nada: a tela abre a ação de sempre já preenchida e só faz depois do Confirmar de quem pode. Confere o "IA desligada".
 // POST { pedido } -> { proposta, contas: [...], clientes: [...], modelo }
-import Anthropic from "npm:@anthropic-ai/sdk@0.130.0";
+import Anthropic from "npm:@anthropic-ai/sdk@1.9.0";
 import { createClient } from "npm:@supabase/supabase-js@2.86.0";
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { adminClient, HttpError, requireErpUser } from "../_shared/supabase.ts";
-import { conferirIaLigada, mensagemPedidoRecusado, registrarIa } from "../_shared/ia-controle.ts";
+import { conferirIaLigada, registrarIa } from "../_shared/ia-controle.ts";
+import { erroDaIa, MODELO_PADRAO, opcoesModelo } from "../_shared/ia-anthropic.ts";
+import { usoDaIa } from "../_shared/ia-custo.ts";
 import { ESQUEMA_ACAO, INSTRUCOES_ACAO, LIMITE_PEDIDO_ACAO, limparNome, normalizarAcao, ordenarContas } from "../_shared/ia-acao.ts";
 
-const MODELO = "claude-opus-5-5";
+const MODELO = MODELO_PADRAO;
 const hojeBR = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 
 Deno.serve(async (req) => {
@@ -31,20 +33,14 @@ Deno.serve(async (req) => {
     let resposta: Anthropic.Beta.BetaMessage;
     try {
       resposta = await client.beta.messages.create({
-        model: MODELO,
+        ...opcoesModelo(MODELO),
         max_tokens: 2000,
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
         output_config: { effort: "low", format: { type: "json_schema", schema: ESQUEMA_ACAO as unknown as Record<string, unknown> } },
         system: [{ type: "text", text: INSTRUCOES_ACAO, cache_control: { type: "ephemeral" } }],
         messages: [{ role: "user", content: `Hoje é ${hojeBR()}.\nPedido: """${pedido}"""` }],
       });
     } catch (e) {
-      if (e instanceof Anthropic.AuthenticationError) throw new HttpError(503, "A chave da IA (ANTHROPIC_API_KEY) foi recusada: confira o secret no Supabase.");
-      if (e instanceof Anthropic.RateLimitError) throw new HttpError(429, "A IA está ocupada agora: tente de novo em um minuto.");
-      if (e instanceof Anthropic.BadRequestError) throw new HttpError(400, mensagemPedidoRecusado(e.message));
-      if (e instanceof Anthropic.APIError) throw new HttpError(502, `A IA não respondeu (erro ${e.status}): tente de novo.`);
-      throw e;
+      throw erroDaIa(e);
     }
     if (resposta.stop_reason === "refusal") throw new HttpError(422, "A IA não quis preparar isso.");
     const bruto = resposta.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
@@ -76,7 +72,7 @@ Deno.serve(async (req) => {
         .is("arquivado_em", null).or(`nome.ilike.%${nome}%,nome_fantasia.ilike.%${nome}%`).limit(6);
       clientes = data ?? [];
     }
-    await registrarIa(admin, userId, { funcao: "ia-acao", ...uso, resumo: `${uso.resumo} → ${proposta.acao}`, modelo: resposta.model, ok: true });
+    await registrarIa(admin, userId, { funcao: "ia-acao", ...uso, resumo: `${uso.resumo} → ${proposta.acao}`, modelo: resposta.model, ...usoDaIa(resposta), ok: true });
     return json({ proposta, contas, clientes, modelo: resposta.model });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);

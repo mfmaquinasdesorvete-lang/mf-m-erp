@@ -4,16 +4,19 @@
 // POST { produto, foto_caminho?, imagem?: { tipo, base64 }, documento?: { nome, base64 } } -> { sugestao, modelo }
 // POST { acao: "situacao" }                                                               -> { configurada, ligada }
 // POST { acao: "itens", itens: ItemIA[] } (Conferir itens das notas, até 25)              -> { itens: SugestaoItemIA[], modelo }
-import Anthropic from "npm:@anthropic-ai/sdk@0.130.0";
+import Anthropic from "npm:@anthropic-ai/sdk@1.9.0";
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { adminClient, HttpError, requireErpUser } from "../_shared/supabase.ts";
-import { conferirIaLigada, registrarIa, mensagemPedidoRecusado } from "../_shared/ia-controle.ts";
+import { conferirIaLigada, registrarIa } from "../_shared/ia-controle.ts";
+import { erroDaIa, MODELO_LEVE, MODELO_PADRAO, opcoesModelo } from "../_shared/ia-anthropic.ts";
+import { usoDaIa } from "../_shared/ia-custo.ts";
 import {
   ESQUEMA_SUGESTAO, INSTRUCOES, LIMITE_ARQUIVO, montarPedido, normalizarSugestao, TIPOS_IMAGEM, type ProdutoEntrada, type SugestaoIA,
 } from "../_shared/ia-produto.ts";
 import { ESQUEMA_ITENS, INSTRUCOES_ITENS, LIMITE_ITENS, montarPedidoItens, normalizarItens, type ItemIA } from "../_shared/ia-itens.ts";
 
-const MODELO = "claude-opus-5-5";
+// modelo econômico quando o interruptor de Configurações → IA está ligado (só lê e preenche; a pessoa confere)
+const modeloDe = (leve: boolean) => (leve ? MODELO_LEVE : MODELO_PADRAO);
 type TipoImagem = (typeof TIPOS_IMAGEM)[number];
 
 /** base64 → tamanho em bytes (sem decodificar). */
@@ -36,30 +39,24 @@ async function fotoGuardada(db: ReturnType<typeof adminClient>, caminho: string)
 }
 
 /** Uma pergunta ao Claude com resposta no formato do esquema; erros da API viram mensagens em português. */
-async function perguntar<T>(chave: string, instrucoes: string, esquema: unknown, conteudo: Anthropic.Beta.BetaContentBlockParam[], recusa: string) {
+async function perguntar<T>(chave: string, modelo: string, instrucoes: string, esquema: unknown, conteudo: Anthropic.Beta.BetaContentBlockParam[], recusa: string) {
   const client = new Anthropic({ apiKey: chave });
   let resposta: Anthropic.Beta.BetaMessage;
   try {
     resposta = await client.beta.messages.create({
-      model: MODELO,
+      ...opcoesModelo(modelo),
       max_tokens: 16000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
       output_config: { effort: "medium", format: { type: "json_schema", schema: esquema as Record<string, unknown> } },
       system: [{ type: "text", text: instrucoes, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: conteudo }],
     });
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) throw new HttpError(503, "A chave da IA (ANTHROPIC_API_KEY) foi recusada: confira o secret no Supabase.");
-    if (e instanceof Anthropic.RateLimitError) throw new HttpError(429, "A IA está ocupada agora: tente de novo em um minuto.");
-    if (e instanceof Anthropic.BadRequestError) throw new HttpError(400, mensagemPedidoRecusado(e.message));
-    if (e instanceof Anthropic.APIError) throw new HttpError(502, `A IA não respondeu (erro ${e.status}): tente de novo.`);
-    throw e;
+    throw erroDaIa(e);
   }
   if (resposta.stop_reason === "refusal") throw new HttpError(422, recusa);
   if (resposta.stop_reason === "max_tokens") throw new HttpError(502, "A resposta da IA ficou incompleta: tente de novo.");
   const texto = resposta.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
-  try { return { bruta: JSON.parse(texto) as T, modelo: resposta.model }; }
+  try { return { bruta: JSON.parse(texto) as T, modelo: resposta.model, uso: usoDaIa(resposta) }; }
   catch { throw new HttpError(502, "A resposta da IA veio num formato inesperado: tente de novo."); }
 }
 
@@ -77,15 +74,15 @@ Deno.serve(async (req) => {
       return json({ configurada: !!chave, ligada: c?.ia_ligada !== false });
     }
     if (!chave) throw new HttpError(503, "IA não configurada: cadastre o secret ANTHROPIC_API_KEY no Supabase (Edge Functions → Secrets).");
-    await conferirIaLigada(db);
+    const { modeloLeve } = await conferirIaLigada(db);
 
     if (body.acao === "itens") {
       const itens = (Array.isArray(body.itens) ? body.itens : []).slice(0, LIMITE_ITENS) as ItemIA[];
       if (!itens.length) throw new HttpError(400, "Nenhum item para conferir.");
       uso = { acao: "itens", resumo: `Conferir ${itens.length} itens das notas: ${itens.slice(0, 3).map((i) => i.descricao).join("; ")}` };
-      const r = await perguntar<{ itens?: [] }>(chave, INSTRUCOES_ITENS, ESQUEMA_ITENS, [{ type: "text", text: montarPedidoItens(itens) }],
+      const r = await perguntar<{ itens?: [] }>(chave, modeloDe(modeloLeve), INSTRUCOES_ITENS, ESQUEMA_ITENS, [{ type: "text", text: montarPedidoItens(itens) }],
         "A IA não quis responder sobre estes itens: confira à mão.");
-      await registrarIa(db, userId, { funcao: "ia-produto", ...uso, modelo: r.modelo, ok: true });
+      await registrarIa(db, userId, { funcao: "ia-produto", ...uso, modelo: r.modelo, ...r.uso, ok: true });
       return json({ itens: normalizarItens(r.bruta, itens), modelo: r.modelo });
     }
 
@@ -112,9 +109,9 @@ Deno.serve(async (req) => {
     if (documento) conteudo.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: documento.base64 }, title: documento.nome });
     conteudo.push({ type: "text", text: montarPedido(produto, categorias, { temFoto: !!imagem, temDocumento: !!documento, nomeDocumento: documento?.nome }) });
 
-    const r = await perguntar<Partial<SugestaoIA>>(chave, INSTRUCOES, ESQUEMA_SUGESTAO, conteudo,
+    const r = await perguntar<Partial<SugestaoIA>>(chave, modeloDe(modeloLeve), INSTRUCOES, ESQUEMA_SUGESTAO, conteudo,
       "A IA não quis responder sobre este produto. Preencha à mão ou tente sem o arquivo.");
-    await registrarIa(db, userId, { funcao: "ia-produto", ...uso, modelo: r.modelo, ok: true });
+    await registrarIa(db, userId, { funcao: "ia-produto", ...uso, modelo: r.modelo, ...r.uso, ok: true });
     return json({ sugestao: normalizarSugestao(r.bruta, categorias), modelo: r.modelo, foto_usada: !!imagem, documento_usado: !!documento });
   } catch (e) {
     if (uso) await registrarIa(db, userId, { funcao: "ia-produto", ...uso, ok: false, erro: (e as Error).message });

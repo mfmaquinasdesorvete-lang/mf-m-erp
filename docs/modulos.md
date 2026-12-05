@@ -3,7 +3,7 @@
 > Documento gerado a partir do código do ERP com o comando `npx tsx scripts/gerar-docs.mjs`. Não edite à mão: mude o texto
 > na fonte (src/lib/modulos.ts, src/lib/modulosDetalhe.ts e src/lib/esquemas.ts) e gere de novo.
 
-**Atualizado em:** 27/10/2026 · **11 áreas**, **69 telas** e **32 processos**.
+**Atualizado em:** 01/12/2026 · **11 áreas**, **70 telas** e **32 processos**.
 
 Este documento explica, em português simples, o que cada tela do ERP Line faz, na mesma ordem do menu, e quem pode abrir cada uma. No fim estão os principais processos da empresa, passo a passo, com quem faz cada passo e em qual tela.
 
@@ -12,10 +12,10 @@ Este documento explica, em português simples, o que cada tela do ERP Line faz, 
 - [Perfis de acesso](#perfis-de-acesso)
 - Áreas e telas
   - [Início](#início) (2 telas)
-  - [Vendas](#vendas) (6 telas)
-  - [Cadastros](#cadastros) (6 telas)
+  - [Vendas](#vendas) (7 telas)
+  - [Cadastros](#cadastros) (7 telas)
   - [Logística](#logística) (6 telas)
-  - [Assistência](#assistência) (5 telas)
+  - [Assistência](#assistência) (4 telas)
   - [Fábrica e estoque](#fábrica-e-estoque) (11 telas)
   - [Financeiro](#financeiro) (8 telas)
   - [Fiscal](#fiscal) (8 telas)
@@ -37,8 +37,8 @@ Cada pessoa entra no ERP com um perfil principal e pode somar perfis adicionais.
 
 - **Administrador:** Acesso total, usuários e configurações.
 - **Vendas:** Pedidos, PDV, clientes, cobranças e NF-e das vendas.
-- **Financeiro:** Contas a pagar/receber, notas fiscais, estoque, compras e fornecedores.
-- **Técnico:** Assistência técnica, garantias, produção e compras de peças.
+- **Financeiro:** Contas a pagar/receber, bancos, notas fiscais, fornecedores, relatórios e salários.
+- **Técnico:** Técnico da equipe: só as OS dele e o próprio cadastro.
 - **Contador:** Só consulta: notas fiscais, financeiro e o fechamento mensal (XML e planilhas).
 - **Expedição:** Separar, conferir, embalar e despachar os pedidos; etiquetas e DANFE.
 - **Marketplaces:** Ajusta os cadastros dos produtos para os anúncios: título, descrição, fotos, EAN, categorias e medidas (sem preço, custo nem estoque).
@@ -62,7 +62,7 @@ Telas: [Início](#início-1) · [Caixa de e-mail](#caixa-de-e-mail)
 Resumo do dia: vendas, contas da semana, avisos e atalhos para o que precisa de atenção.
 
 - **Tags:** RESUMO · INDICADORES · ALERTAS
-- **Quem pode abrir:** Administrador, Vendas, Financeiro e Técnico
+- **Quem pode abrir:** Administrador e Vendas
 
 O que a tela faz:
 
@@ -94,7 +94,7 @@ O que a tela faz:
 Caixa de e-mail da empresa dentro do ERP, para ler e enviar sem sair do sistema.
 
 - **Tags:** E-MAIL · NF-E · EXTRATO
-- **Quem pode abrir:** Administrador, Vendas e Financeiro
+- **Quem pode abrir:** Administrador e Vendas
 
 O que a tela faz:
 
@@ -118,7 +118,7 @@ O que a tela faz:
 
 Do orçamento à venda: peças, máquinas, PDV, Mercado Livre, comissões e metas.
 
-Telas: [Painel de vendas](#painel-de-vendas) · [Venda de Peças](#venda-de-peças) · [Venda de Máquinas](#venda-de-máquinas) · [Loja online e marketplace](#loja-online-e-marketplace) · [Gestão de preços](#gestão-de-preços) · [PDV (venda de balcão)](#pdv-venda-de-balcão)
+Telas: [Painel de vendas](#painel-de-vendas) · [Oportunidades (CRM)](#oportunidades-crm) · [Venda de Peças](#venda-de-peças) · [Venda de Máquinas](#venda-de-máquinas) · [Loja online e marketplace](#loja-online-e-marketplace) · [Gestão de preços](#gestão-de-preços) · [PDV (venda de balcão)](#pdv-venda-de-balcão)
 
 ### Painel de vendas
 
@@ -127,7 +127,7 @@ Telas: [Painel de vendas](#painel-de-vendas) · [Venda de Peças](#venda-de-peç
 Indicadores de vendas por período, com comparação, funil, canal e vendedor; tocar num gráfico filtra o resto.
 
 - **Tags:** INDICADORES · FUNIL · VENDEDORES
-- **Quem pode abrir:** Administrador, Vendas e Financeiro
+- **Quem pode abrir:** Administrador e Vendas
 
 O que a tela faz:
 
@@ -150,6 +150,28 @@ O que a tela faz:
 - **Unidade:** os números seguem a unidade escolhida no alto (matriz SC, filial SP ou todas).
 - **Quem vê:** vendas, financeiro e administrador.
 
+### Oportunidades (CRM)
+
+**Acompanhar cada contato até virar venda, sem esquecer ninguém.**
+
+Oportunidades antes do orçamento num quadro por etapas (novo contato, conversa, proposta, ganho, perdido), com notas, histórico e as métricas do funil.
+
+- **Tags:** CRM · FUNIL · KANBAN
+- **Quem pode abrir:** Administrador e Vendas
+
+O que a tela faz:
+
+- **Quadro por etapas:** novo contato, em conversa, proposta enviada, ganho e perdido, com quantas e quanto vale cada etapa.
+- **Cartão:** cliente ou contato, o que procura, valor, responsável, marcadores e há quantos dias está parada.
+- **O que pede ação:** novo contato sem resposta, conversa parada e proposta sem resposta aparecem em amarelo ou vermelho.
+- **Próximo passo:** o botão do cartão leva para a etapa seguinte; WhatsApp abre a conversa com o contato.
+- **Oportunidade:** título, cliente ou contato que ainda não é cliente, valor, responsável, previsão e como chegou.
+- **Perdido:** pede o motivo (preço, comprou de outro, sem resposta…), que entra nas métricas.
+- **Orçamento:** abre um orçamento novo em Vendas para o cliente e liga o orçamento ou pedido à oportunidade.
+- **Notas e histórico:** anotações da equipe e tudo o que mudou (etapa, valor, responsável), com quem e quando.
+- **Métricas:** valor no funil, taxa de ganho, conversão de uma etapa para a outra, tempo em cada etapa, por responsável e motivos de perda.
+- **Quem vê:** vendas mexe; financeiro só vê; excluir é do administrador.
+
 ### Venda de Peças
 
 **Do orçamento à entrega, sem perder nenhuma venda.**
@@ -157,7 +179,7 @@ O que a tela faz:
 Orçamentos e pedidos de peças: se já foram pagos, forma de pagamento e de envio em ícone, rastreio, NF e foto do produto, com a situação do Tiny, período, soma no rodapé e ações em lote.
 
 - **Tags:** ORÇAMENTO · PEDIDO · KANBAN
-- **Quem pode abrir:** Administrador, Vendas e Financeiro
+- **Quem pode abrir:** Administrador e Vendas
 
 O que a tela faz:
 
@@ -194,7 +216,7 @@ O que a tela faz:
 Propostas da MF e da My Frost e vendas de máquinas, ligadas ao pedido, à ordem de produção e à NF-e.
 
 - **Tags:** PROPOSTA · MÁQUINAS · TINY
-- **Quem pode abrir:** Administrador, Vendas e Financeiro
+- **Quem pode abrir:** Administrador e Vendas
 
 O que a tela faz:
 
@@ -224,7 +246,7 @@ O que a tela faz:
 Loja online e marketplace: na aba Marketplace, os cadastros prontos para anunciar (repetidos, nomes fora do padrão, EAN); no Mercado Livre, as vendas pagas entram sozinhas e o estoque e o preço do ERP vão para os anúncios.
 
 - **Tags:** LOJA ONLINE · MARKETPLACE · MERCADO LIVRE
-- **Quem pode abrir:** Administrador, Vendas, Financeiro e Marketplaces
+- **Quem pode abrir:** Administrador, Vendas e Marketplaces
 
 O que a tela faz:
 
@@ -258,7 +280,7 @@ O que a tela faz:
 Gestão de preços: os preços para revisar quando o custo muda, as regras de margem e despesas e as tabelas de preço (atacado, revenda…).
 
 - **Tags:** PREÇOS · MARGEM · TABELAS
-- **Quem pode abrir:** Administrador, Vendas, Financeiro, Técnico, Marketplaces e Compras
+- **Quem pode abrir:** Administrador, Vendas, Marketplaces e Compras
 
 O que a tela faz:
 
@@ -276,7 +298,7 @@ O que a tela faz:
 Venda de balcão em outra aba, sem o menu do ERP, só com as peças de reposição. Abre na tela de entrada colorida (relógio, data, caixa aberto, vendas de hoje, vendedor F9 e cliente F8); bipar o primeiro produto abre a venda: bipa ou digita o produto (com foto), escolhe o cliente (ou cadastra na hora) e o vendedor, e recebe em dinheiro com troco, Pix, cartão ou dividido. Desconto acima do limite pede a senha do administrador. Ao finalizar, a venda fica entregue, o estoque da loja baixa, a conta entra recebida e sai o comprovante de 80 mm; link InfinitePay e "a prazo" deixam a conta em aberto.
 
 - **Tags:** BALCÃO · CAIXA · PIX
-- **Quem pode abrir:** Administrador, Vendas e Financeiro
+- **Quem pode abrir:** Administrador e Vendas
 - **Onde fica:** fora da lista do menu; abre por Cartão rosa "PDV" no alto do menu (abre em outra aba) (ou pela busca do menu)
 
 O que a tela faz:
@@ -304,7 +326,7 @@ O que a tela faz:
 
 Pessoas e serviços usados em todas as áreas: painel dos clientes, clientes, técnicos parceiros, fornecedores e serviços.
 
-Telas: [Painel dos clientes](#painel-dos-clientes) · [Clientes](#clientes) · [Tudo do cliente](#tudo-do-cliente) · [Técnicos](#técnicos) · [Fornecedores](#fornecedores) · [Serviços](#serviços)
+Telas: [Painel dos clientes](#painel-dos-clientes) · [Clientes](#clientes) · [Tudo do cliente](#tudo-do-cliente) · [Técnicos](#técnicos) · [Fornecedores](#fornecedores) · [Serviços](#serviços) · [Máquinas](#máquinas)
 
 ### Painel dos clientes
 
@@ -313,7 +335,7 @@ Telas: [Painel dos clientes](#painel-dos-clientes) · [Clientes](#clientes) · [
 Clientes novos e sumidos e a qualidade dos cadastros.
 
 - **Tags:** CLIENTES · CADASTRO · QUALIDADE
-- **Quem pode abrir:** Administrador, Vendas, Financeiro e Técnico
+- **Quem pode abrir:** Administrador e Vendas
 
 O que a tela faz:
 
@@ -340,7 +362,7 @@ O que a tela faz:
 Cadastro dos clientes: o novo é passo a passo (Receita, contato, endereço, venda e revisão); o completo tem até 3 endereços, WhatsApp, máquinas compradas, técnico ligado e a Ficha 360°.
 
 - **Tags:** CLIENTES · RECEITA · FICHA 360°
-- **Quem pode abrir:** Administrador, Vendas, Financeiro e Técnico
+- **Quem pode abrir:** Administrador e Vendas
 
 O que a tela faz:
 
@@ -376,7 +398,7 @@ O que a tela faz:
 Busca pelo CNPJ, CPF ou nome, confirma quem é e junta numa página só tudo do cliente: vendas, propostas, notas, contas, extrato dos bancos, recibos, OS, máquinas e fretes.
 
 - **Tags:** CLIENTES · BUSCA · HISTÓRICO
-- **Quem pode abrir:** Administrador, Vendas, Financeiro e Técnico
+- **Quem pode abrir:** Administrador e Vendas
 
 O que a tela faz:
 
@@ -394,7 +416,7 @@ O que a tela faz:
 Técnicos parceiros por cidade e região, para indicar a quem precisa de assistência.
 
 - **Tags:** TÉCNICOS · REGIÃO · ASSISTÊNCIA
-- **Quem pode abrir:** Administrador, Vendas, Financeiro e Técnico
+- **Quem pode abrir:** Só administrador
 
 O que a tela faz:
 
@@ -418,7 +440,7 @@ O que a tela faz:
 Fornecedores conferidos na Receita, com filiais, produtos que vendem, cotações e últimas compras.
 
 - **Tags:** FORNECEDORES · RECEITA · GOLPE
-- **Quem pode abrir:** Administrador, Vendas, Financeiro e Compras
+- **Quem pode abrir:** Administrador, Financeiro e Compras
 
 O que a tela faz:
 
@@ -443,7 +465,7 @@ O que a tela faz:
 Serviços sem estoque (carga de gás, limpeza, troca de compressor…) usados nas OS e nas vendas.
 
 - **Tags:** SERVIÇOS · OS · MÃO DE OBRA
-- **Quem pode abrir:** Administrador, Vendas, Financeiro, Técnico, Marketplaces e Compras
+- **Quem pode abrir:** Administrador, Vendas, Marketplaces e Compras
 
 O que a tela faz:
 
@@ -462,6 +484,34 @@ O que a tela faz:
 - **Painel dos produtos:** botão para o painel com os mais vendidos e a margem.
 - **Quem vê:** todas as áreas que veem produtos; cadastro novo, financeiro e administrador; excluir, só o administrador.
 
+### Máquinas
+
+**Cada modelo de máquina completo: peças, custo, manuais e clientes.**
+
+Máquinas fabricadas: ficha técnica em vários níveis, fotos e vídeos, manuais, garantia e custos.
+
+- **Tags:** MÁQUINAS · FICHA TÉCNICA · MANUAIS
+- **Quem pode abrir:** Administrador, Vendas, Marketplaces e Compras
+
+O que a tela faz:
+
+- **Vitrine dos modelos:** cartão de cada máquina com foto, preço, estoque e quantas estão com clientes; tocar abre a ficha.
+- **Lista das máquinas:** preço, custo e margem, estoque em SC e SP, vendidas em 3 meses e NCM, separadas das peças e dos componentes.
+- **Aba Ficha técnica:** as peças de cada máquina por grupo (estrutura, refrigeração, elétrica, mecânica…), o custo e a parte de cada grupo no total.
+- **Etapas de produção na ficha:** o passo a passo da montagem, marcando o que é feito fora (ex.: injeção terceirizada), com um modelo pronto para começar.
+- **Subconjuntos:** peça fabricada aqui pode ser montada junto ou ter estoque e OP próprios; mostra como cada item chega (comprado, fabricado, terceirizado).
+- **Arrastar para ordenar:** peças, etapas e manuais mudam de lugar pela alça de pontinhos (mouse, dedo ou teclado); soltar em outro grupo muda o grupo.
+- **Aba Manuais:** os documentos de todas as máquinas num lugar só (manual, manual elétrico e dicas de manutenção), com o que falta em cada uma.
+- **Cadastro da máquina:** especificações (voltagem, capacidade…), etapas de produção, dicas de manutenção, manuais em PDF, fotos e vídeo.
+- **Ficha da máquina:** abas Máquina, Clientes (quem tem e a garantia), Assistência (OS do modelo e peças trocadas em garantia), Anúncios e Custos.
+- **Link da máquina para o cliente:** página com manuais, dicas, garantia e o botão da assistência, mandada pelo WhatsApp (abre sem login).
+- **Garantia do modelo:** meses de garantia de cada máquina (vazio usa o padrão), usados para calcular a garantia das vendidas.
+- **Abas comuns:** Qualidade, Anúncios, Categorias, Preços, Tabelas de preço e Contagem, iguais às de Produtos e estoque.
+- **Movimentar e histórico:** entrada, ajuste e baixa fiscal da máquina, e o histórico de alterações e de movimentações.
+- **Avisos:** preços para revisar e máquinas no estoque mínimo (só as máquinas).
+- **Atalhos:** Painel das máquinas e Teste do giga (REG-006) a um clique.
+- **Quem vê:** vendas, financeiro, técnico, compras, marketplaces e administrador; manuais, fotos e vídeos o técnico também edita.
+
 ## Logística
 
 Depois da venda: fluxo dos pedidos, separação e embalagem, fretes, transportadoras e embalagens.
@@ -475,7 +525,7 @@ Telas: [Fluxo de pedidos](#fluxo-de-pedidos) · [Separação e embalagem](#separ
 Quadro dos pedidos aprovados até a entrega: NF-e, separação, despacho e entrega, com as ações no cartão.
 
 - **Tags:** PEDIDOS · ETAPAS · ENTREGA
-- **Quem pode abrir:** Administrador, Vendas, Financeiro e Expedição
+- **Quem pode abrir:** Administrador, Vendas e Expedição
 
 O que a tela faz:
 
@@ -508,7 +558,7 @@ O que a tela faz:
 Fila de separação e embalagem: conferir os itens, embalar, imprimir etiquetas e despachar.
 
 - **Tags:** SEPARAÇÃO · EMBALAGEM · DESPACHO
-- **Quem pode abrir:** Administrador, Vendas, Financeiro e Expedição
+- **Quem pode abrir:** Administrador, Vendas e Expedição
 
 O que a tela faz:
 
@@ -540,7 +590,7 @@ O que a tela faz:
 Cotação de frete padronizada, envios, comprovantes, conferência com as faturas e indicadores do mês.
 
 - **Tags:** FRETE · COTAÇÃO · CT-E
-- **Quem pode abrir:** Administrador, Vendas e Financeiro
+- **Quem pode abrir:** Administrador e Vendas
 
 O que a tela faz:
 
@@ -577,7 +627,7 @@ O que a tela faz:
 As entregas na estrada: código de rastreio, link da transportadora, mandar ao cliente pelo WhatsApp e e-mail automático quando o código é preenchido.
 
 - **Tags:** RASTREIO · ENTREGA · CLIENTE
-- **Quem pode abrir:** Administrador, Vendas e Financeiro
+- **Quem pode abrir:** Administrador e Vendas
 
 O que a tela faz:
 
@@ -595,7 +645,7 @@ O que a tela faz:
 Transportadoras por marca, com filiais, contatos, site e API.
 
 - **Tags:** TRANSPORTADORAS · FILIAIS · COLETA
-- **Quem pode abrir:** Administrador, Vendas, Financeiro e Compras
+- **Quem pode abrir:** Administrador, Financeiro e Compras
 
 O que a tela faz:
 
@@ -625,7 +675,7 @@ O que a tela faz:
 Caixas, engradados e paletes com medidas e peso, usados na cotação do frete.
 
 - **Tags:** EMBALAGENS · MEDIDAS · CUBAGEM
-- **Quem pode abrir:** Administrador, Vendas e Financeiro
+- **Quem pode abrir:** Administrador e Vendas
 
 O que a tela faz:
 
@@ -644,7 +694,7 @@ O que a tela faz:
 
 Ordens de serviço, garantias e preventivas das máquinas dos clientes.
 
-Telas: [Painel da assistência](#painel-da-assistência) · [Ordens de serviço](#ordens-de-serviço) · [Garantias e preventivas](#garantias-e-preventivas) · [Máquinas](#máquinas) · [Teste do giga (REG-006)](#teste-do-giga-reg-006)
+Telas: [Painel da assistência](#painel-da-assistência) · [Ordens de serviço](#ordens-de-serviço) · [Garantias e preventivas](#garantias-e-preventivas) · [Teste do giga (REG-006)](#teste-do-giga-reg-006)
 
 ### Painel da assistência
 
@@ -653,7 +703,7 @@ Telas: [Painel da assistência](#painel-da-assistência) · [Ordens de serviço]
 Indicadores da assistência: OS abertas, tempo de conserto, garantias e preventivas.
 
 - **Tags:** ASSISTÊNCIA · INDICADORES · GARANTIA
-- **Quem pode abrir:** Administrador, Vendas, Financeiro e Técnico
+- **Quem pode abrir:** Só administrador
 
 O que a tela faz:
 
@@ -681,7 +731,7 @@ O que a tela faz:
 Ordens de serviço com a máquina e a garantia do cliente, peças e serviços, NFS-e e o aviso das máquinas vendidas pela My Frost.
 
 - **Tags:** OS · CONSERTO · NFS-E
-- **Quem pode abrir:** Administrador, Vendas, Financeiro e Técnico
+- **Quem pode abrir:** Administrador e Técnico
 
 O que a tela faz:
 
@@ -718,7 +768,7 @@ O que a tela faz:
 Garantias das máquinas vendidas e preventivas a fazer.
 
 - **Tags:** GARANTIA · PREVENTIVA · LEMBRETES
-- **Quem pode abrir:** Administrador, Vendas, Financeiro e Técnico
+- **Quem pode abrir:** Só administrador
 
 O que a tela faz:
 
@@ -738,34 +788,6 @@ O que a tela faz:
 - **Celular:** uma máquina por cartão, com os botões de WhatsApp, histórico, abrir OS e editar.
 - **Quem vê:** vendas, financeiro, técnico e administrador; cadastrar máquina: vendas, técnico e administrador; abrir OS: técnico e administrador.
 
-### Máquinas
-
-**Cada modelo de máquina completo: peças, custo, manuais e clientes.**
-
-Máquinas fabricadas: ficha técnica em vários níveis, fotos e vídeos, manuais, garantia e custos.
-
-- **Tags:** MÁQUINAS · FICHA TÉCNICA · MANUAIS
-- **Quem pode abrir:** Administrador, Vendas, Financeiro, Técnico, Marketplaces e Compras
-
-O que a tela faz:
-
-- **Vitrine dos modelos:** cartão de cada máquina com foto, preço, estoque e quantas estão com clientes; tocar abre a ficha.
-- **Lista das máquinas:** preço, custo e margem, estoque em SC e SP, vendidas em 3 meses e NCM, separadas das peças e dos componentes.
-- **Aba Ficha técnica:** as peças de cada máquina por grupo (estrutura, refrigeração, elétrica, mecânica…), o custo e a parte de cada grupo no total.
-- **Etapas de produção na ficha:** o passo a passo da montagem, marcando o que é feito fora (ex.: injeção terceirizada), com um modelo pronto para começar.
-- **Subconjuntos:** peça fabricada aqui pode ser montada junto ou ter estoque e OP próprios; mostra como cada item chega (comprado, fabricado, terceirizado).
-- **Arrastar para ordenar:** peças, etapas e manuais mudam de lugar pela alça de pontinhos (mouse, dedo ou teclado); soltar em outro grupo muda o grupo.
-- **Aba Manuais:** os documentos de todas as máquinas num lugar só (manual, manual elétrico e dicas de manutenção), com o que falta em cada uma.
-- **Cadastro da máquina:** especificações (voltagem, capacidade…), etapas de produção, dicas de manutenção, manuais em PDF, fotos e vídeo.
-- **Ficha da máquina:** abas Máquina, Clientes (quem tem e a garantia), Assistência (OS do modelo e peças trocadas em garantia), Anúncios e Custos.
-- **Link da máquina para o cliente:** página com manuais, dicas, garantia e o botão da assistência, mandada pelo WhatsApp (abre sem login).
-- **Garantia do modelo:** meses de garantia de cada máquina (vazio usa o padrão), usados para calcular a garantia das vendidas.
-- **Abas comuns:** Qualidade, Anúncios, Categorias, Preços, Tabelas de preço e Contagem, iguais às de Produtos e estoque.
-- **Movimentar e histórico:** entrada, ajuste e baixa fiscal da máquina, e o histórico de alterações e de movimentações.
-- **Avisos:** preços para revisar e máquinas no estoque mínimo (só as máquinas).
-- **Atalhos:** Painel das máquinas e Teste do giga (REG-006) a um clique.
-- **Quem vê:** vendas, financeiro, técnico, compras, marketplaces e administrador; manuais, fotos e vídeos o técnico também edita.
-
 ### Teste do giga (REG-006)
 
 **Toda máquina testada e registrada antes de sair da fábrica.**
@@ -773,7 +795,7 @@ O que a tela faz:
 Registro de qualidade REG-006: teste de cada máquina na bancada, com histórico e reteste.
 
 - **Tags:** QUALIDADE · REG-006 · TESTE
-- **Quem pode abrir:** Administrador, Financeiro, Técnico e Só o giga
+- **Quem pode abrir:** Administrador e Só o giga
 
 O que a tela faz:
 
@@ -807,7 +829,7 @@ Telas: [Painel da fábrica](#painel-da-fábrica) · [Produtos e estoque](#produt
 Indicadores da fábrica: ordens de produção, peças faltando, estoque mínimo e compras.
 
 - **Tags:** FÁBRICA · PRODUÇÃO · ESTOQUE
-- **Quem pode abrir:** Administrador, Vendas, Financeiro, Técnico e Compras
+- **Quem pode abrir:** Administrador e Compras
 
 O que a tela faz:
 
@@ -835,7 +857,7 @@ O que a tela faz:
 Produtos e estoque por unidade: NCM, EAN, custos, preços, kits, tabelas de preço, formação de preço e contagem. Em Qualidade, as correções sugeridas pelo ERP (NCM, custo, categoria, marca) para aplicar com um toque.
 
 - **Tags:** PRODUTOS · ESTOQUE · PREÇOS
-- **Quem pode abrir:** Administrador, Vendas, Financeiro, Técnico, Marketplaces e Compras
+- **Quem pode abrir:** Administrador, Vendas, Marketplaces e Compras
 
 O que a tela faz:
 
@@ -873,7 +895,7 @@ O que a tela faz:
 Ordens de produção planejadas, em produção, prontas e atrasadas, com as peças que faltam.
 
 - **Tags:** OP · PRODUÇÃO · FICHA TÉCNICA
-- **Quem pode abrir:** Administrador, Vendas, Financeiro e Técnico
+- **Quem pode abrir:** Só administrador
 
 O que a tela faz:
 
@@ -902,7 +924,7 @@ O que a tela faz:
 Pedidos de compra, cotações por e-mail com resposta online, necessidades de compra e reposição para SC ou SP.
 
 - **Tags:** COTAÇÃO · OC · REPOSIÇÃO
-- **Quem pode abrir:** Administrador, Vendas, Financeiro, Técnico e Compras
+- **Quem pode abrir:** Administrador e Compras
 
 O que a tela faz:
 
@@ -935,7 +957,7 @@ O que a tela faz:
 Onde está cada peça pedida: ordem de compra, nota do fornecedor, transporte e chegada.
 
 - **Tags:** COMPRAS · OC · NF-E · TRANSPORTE
-- **Quem pode abrir:** Administrador, Vendas, Financeiro, Técnico e Compras
+- **Quem pode abrir:** Administrador e Compras
 
 O que a tela faz:
 
@@ -953,7 +975,7 @@ O que a tela faz:
 Transferência de estoque entre a matriz (SC) e a filial (SP), com a NF-e de transferência.
 
 - **Tags:** TRANSFERÊNCIA · NF-E · SC ↔ SP
-- **Quem pode abrir:** Administrador, Vendas, Financeiro e Técnico
+- **Quem pode abrir:** Administrador e Vendas
 
 O que a tela faz:
 
@@ -982,7 +1004,7 @@ O que a tela faz:
 Como estão as máquinas: quantas vendemos e de quais modelos, quanto há pronto e em montagem (e para quantos meses dá no ritmo de venda), onde estão as vendidas, garantias a vencer, preventivas atrasadas e os modelos que mais voltam para a assistência. Tocar num modelo filtra o painel inteiro.
 
 - **Tags:** MÁQUINAS · VENDAS · ESTOQUE
-- **Quem pode abrir:** Administrador, Vendas, Financeiro, Técnico, Marketplaces e Compras
+- **Quem pode abrir:** Administrador, Vendas, Marketplaces e Compras
 - **Onde fica:** fora da lista do menu; abre por Botão "Painel das máquinas" na tela Máquinas (ou pela busca do menu)
 
 O que a tela faz:
@@ -1011,7 +1033,7 @@ O que a tela faz:
 Produtos mais vendidos, curva ABC, parados, margem e o que vai faltar.
 
 - **Tags:** PRODUTOS · CURVA ABC · REPOSIÇÃO
-- **Quem pode abrir:** Administrador, Vendas, Financeiro, Técnico, Marketplaces e Compras
+- **Quem pode abrir:** Administrador, Vendas, Marketplaces e Compras
 - **Onde fica:** fora da lista do menu; abre por Botão "Painel dos produtos" em Produtos e estoque (ou pela busca do menu)
 
 O que a tela faz:
@@ -1040,7 +1062,7 @@ O que a tela faz:
 Peças à venda (a tela que abre em Produtos e estoque): o que o cliente compra. Vão para o catálogo, os pedidos, o PDV e os anúncios, com preço, estoque em SC e SP, foto, código do fabricante e NCM.
 
 - **Tags:** PEÇAS · CATÁLOGO · REPOSIÇÃO
-- **Quem pode abrir:** Administrador, Vendas, Financeiro, Técnico, Marketplaces e Compras
+- **Quem pode abrir:** Administrador, Vendas, Marketplaces e Compras
 - **Onde fica:** fora da lista do menu; abre por Cartão "Peças à venda" em Produtos e estoque (ou pela busca do menu)
 
 O que a tela faz:
@@ -1067,7 +1089,7 @@ O que a tela faz:
 Tornearia: as peças usinadas, com o marcador "Tornearia". A usinada que também vende aparece aqui e em Peças à venda.
 
 - **Tags:** TORNEARIA · USINADAS · FÁBRICA
-- **Quem pode abrir:** Administrador, Vendas, Financeiro, Técnico, Marketplaces e Compras
+- **Quem pode abrir:** Administrador, Vendas, Marketplaces e Compras
 - **Onde fica:** fora da lista do menu; abre por Cartão "Tornearia (usinadas)" em Produtos e estoque (ou pela busca do menu)
 
 O que a tela faz:
@@ -1086,7 +1108,7 @@ O que a tela faz:
 Insumos: o que vai dentro das máquinas e não se vende avulso. Entram na ficha técnica, nas ordens de produção e nas necessidades de compra; a peça de reposição que também é usada na fábrica aparece com a etiqueta "também vende".
 
 - **Tags:** INSUMOS · COMPONENTES · FICHA TÉCNICA · FÁBRICA
-- **Quem pode abrir:** Administrador, Vendas, Financeiro, Técnico, Marketplaces e Compras
+- **Quem pode abrir:** Administrador, Vendas, Marketplaces e Compras
 - **Onde fica:** fora da lista do menu; abre por Cartão "Insumos" em Produtos e estoque (ou pela busca do menu)
 
 O que a tela faz:
@@ -1117,7 +1139,7 @@ Telas: [Painel do financeiro](#painel-do-financeiro) · [Contas a pagar e recebe
 Quanto tem, quanto entra e quanto sai: saldos, contas da semana, inadimplência e despesas por categoria.
 
 - **Tags:** SALDO · FLUXO DE CAIXA · INADIMPLÊNCIA
-- **Quem pode abrir:** Administrador, Vendas, Financeiro e Contador
+- **Quem pode abrir:** Administrador, Financeiro e Contador
 
 O que a tela faz:
 
@@ -1152,7 +1174,7 @@ O que a tela faz:
 Contas a pagar e a receber, contas fixas, recibos, boletos, régua de cobrança, plano de contas e DRE.
 
 - **Tags:** CONTAS A PAGAR · COBRANÇA · DRE
-- **Quem pode abrir:** Administrador, Vendas, Financeiro e Contador
+- **Quem pode abrir:** Administrador, Financeiro e Contador
 
 O que a tela faz:
 
@@ -1191,7 +1213,7 @@ O que a tela faz:
 Revisão das contas antes do contador (1ª e 2ª revisão e pendências); a conta a pagar só é paga depois de aprovada.
 
 - **Tags:** REVISÃO · ALÇADA · CONTADOR
-- **Quem pode abrir:** Administrador, Vendas, Financeiro e Contador
+- **Quem pode abrir:** Administrador, Financeiro e Contador
 
 O que a tela faz:
 
@@ -1247,7 +1269,7 @@ O que a tela faz:
 Gastos acompanhados à parte, uma aba para cada: combustível por posto, compras no Mercado Livre, TikTok, Shopee e Amazon e tarifas de cartão, da Olist e dos bancos, de todas as contas. Impostos pagos ficam no Fiscal, pagamentos aos funcionários em Funcionários e quiosques em My Frost Sorveterias.
 
 - **Tags:** COMBUSTÍVEL · MARKETPLACES · TARIFAS
-- **Quem pode abrir:** Administrador, Vendas, Financeiro e Contador
+- **Quem pode abrir:** Administrador, Financeiro e Contador
 
 O que a tela faz:
 
@@ -1325,7 +1347,7 @@ O que a tela faz:
 Formas de pagamento como no Tiny: nome, meio (Pix, boleto, cartão, dinheiro…), condição (parcelas, intervalo e 1º vencimento) e custo (taxa % e tarifa por parcela). As vendas e as contas fixas escolhem daqui, e a taxa entra na margem.
 
 - **Tags:** PIX · BOLETO · CARTÃO
-- **Quem pode abrir:** Administrador, Vendas, Financeiro e Contador
+- **Quem pode abrir:** Administrador, Financeiro e Contador
 - **Onde fica:** fora da lista do menu; abre por Engrenagem no fim do menu → Configurações (ou pela busca do menu)
 
 O que a tela faz:
@@ -1425,7 +1447,7 @@ O que a tela faz:
 Situação do mês para o contador (pendências, conciliação dos bancos, fechamento e pacote de arquivos) e o calendário de obrigações do Lucro Real, com o que foi pago ou entregue.
 
 - **Tags:** FECHAMENTO · LUCRO REAL · CONTADOR
-- **Quem pode abrir:** Administrador, Financeiro e Contador
+- **Quem pode abrir:** Administrador e Contador
 
 O que a tela faz:
 
@@ -1459,7 +1481,7 @@ O que a tela faz:
 Auditoria fiscal, apuração estimada e estratégias legais para pagar menos imposto, para conferir com o contador.
 
 - **Tags:** IMPOSTOS · AUDITORIA · ECONOMIA
-- **Quem pode abrir:** Administrador, Financeiro e Contador
+- **Quem pode abrir:** Administrador e Contador
 
 O que a tela faz:
 
@@ -1493,7 +1515,7 @@ O que a tela faz:
 Impostos pagos de todas as contas, por esfera (federal, estadual, municipal e veículos): total, mês a mês e a lista das guias, com exportação para o Excel.
 
 - **Tags:** IMPOSTOS · GUIAS · FISCAL
-- **Quem pode abrir:** Administrador, Vendas, Financeiro e Contador
+- **Quem pode abrir:** Administrador, Financeiro e Contador
 
 O que a tela faz:
 
@@ -1512,7 +1534,7 @@ O que a tela faz:
 Parcelamentos de impostos (Receita Federal, PGFN, SEFAZ SC e SP, prefeitura): parcelas pagas e a vencer, quem pagou cada uma com o comprovante, avisos antes do vencimento e risco de cancelar o parcelamento.
 
 - **Tags:** PARCELAMENTOS · IMPOSTOS · VENCIMENTOS
-- **Quem pode abrir:** Administrador, Financeiro e Contador
+- **Quem pode abrir:** Administrador e Contador
 
 O que a tela faz:
 
@@ -1626,7 +1648,7 @@ O que a tela faz:
 Comissões de vendedores e representantes: % por vendedor, por categoria e por linha de produtos, calculadas item a item.
 
 - **Tags:** COMISSÃO · VENDEDORES · REPRESENTANTES
-- **Quem pode abrir:** Administrador, Vendas e Financeiro
+- **Quem pode abrir:** Administrador e Vendas
 
 O que a tela faz:
 
@@ -1654,7 +1676,7 @@ O que a tela faz:
 Metas de vendas por vendedor, estado e região, com projeção do mês e ranking.
 
 - **Tags:** METAS · RANKING · PROJEÇÃO
-- **Quem pode abrir:** Administrador, Vendas e Financeiro
+- **Quem pode abrir:** Administrador e Vendas
 
 O que a tela faz:
 
@@ -1852,7 +1874,7 @@ O que a tela faz:
 Todos os anexos (pedidos, OS, clientes, contas, produtos) num lugar só.
 
 - **Tags:** ANEXOS · ARQUIVOS · EMPRESA
-- **Quem pode abrir:** Administrador, Vendas, Financeiro, Técnico, Contador, Expedição, Marketplaces e Compras
+- **Quem pode abrir:** Administrador, Vendas, Contador, Marketplaces e Compras
 
 O que a tela faz:
 
@@ -1874,7 +1896,7 @@ O que a tela faz:
 Planilhas, XML, extratos e dados do Tiny e da My Frost, num lugar só.
 
 - **Tags:** IMPORTAÇÃO · TINY · PLANILHAS
-- **Quem pode abrir:** Administrador e Financeiro
+- **Quem pode abrir:** Só administrador
 - **Onde fica:** fora da lista do menu; abre por Engrenagem no fim do menu → Configurações (ou pela busca do menu)
 
 O que a tela faz:
@@ -1901,7 +1923,7 @@ O que a tela faz:
 Plano da troca do Tiny: etapas, prazos, responsáveis e o uso do ERP.
 
 - **Tags:** IMPLANTAÇÃO · TINY · PLANO
-- **Quem pode abrir:** Administrador e Financeiro
+- **Quem pode abrir:** Só administrador
 
 O que a tela faz:
 
@@ -1926,7 +1948,7 @@ O que a tela faz:
 Scrum de cada equipe (ERP Line, Produção, Assistência, Vendas e Financeiro): backlog na ordem de prioridade, sprints de 1 ou 2 semanas com objetivo, quadro A fazer → Fazendo → Revisão → Feito, daily com impedimentos, revisão e retrospectiva ao encerrar, e painel com burndown, velocidade e pontos por pessoa. As Ideias do Sobre o ERP Line viram itens do backlog do ERP Line. No item, o assistente preenche os campos, detalha a descrição, monta tarefas, critérios de aceite, cenários e casos de teste, mostra o que já existe parecido e resume os comentários.
 
 - **Tags:** SCRUM · SPRINT · EQUIPES
-- **Quem pode abrir:** Administrador, Vendas, Financeiro, Técnico, Expedição, Marketplaces e Compras
+- **Quem pode abrir:** Administrador, Vendas, Marketplaces e Compras
 
 O que a tela faz:
 

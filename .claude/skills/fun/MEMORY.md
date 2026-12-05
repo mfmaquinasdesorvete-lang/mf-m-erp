@@ -1,5 +1,5 @@
 # MEMORY — FUN (ERP Line – Funcionários (RH))
-Atualizado em 27/10/2026.
+Atualizado em 06/11/2026.
 
 ## Estado agora
 Funcionários é uma área própria do menu, com 6 abas no ar. O cadastro tem a equipe atual e os ex-funcionários
@@ -14,17 +14,14 @@ das épocas anteriores. Falta a usuária importar os documentos do Drive (a past
 - Admissão e saída: o que falta no cadastro e na pasta (ede120d).
 - Férias e ponto: períodos, vencimento e lançamento; divisão Ponto (9fcc2f0).
 - Página Crown Móveis: época antes da MF, com/sem carteira e pagamentos antigos (450481e).
+- Recibos da equipe só em Funcionários → Recibos, leitura só admin e financeiro (6f1524a; banco e site no ar em 29/10).
+- Recibos da equipe com um cartão por pessoa; abrir mostra só os dela (2b2974a, regra `src/lib/recibosPorPessoa.ts`).
 
 ## Em andamento
-- Recibos da equipe fora do Financeiro (6f1524a): código pronto e site montado, mas NÃO no ar. Falta aplicar a
-  migração 20261101000170 (coluna `recibos.de_funcionario`, gatilho e regra de leitura); o Supabase pede a
-  confirmação da usuária e ela não respondeu (26 e 27/10). Depois: publicar o site, testar no ERP e marcar feito.
+- Nada; os pedidos esperam o teste na tela (abaixo).
 
 ## Esperando a usuária
-- Aprovar a confirmação do Supabase para a migração dos recibos (ela já deu o "Pode publicar" em 26/10).
-- Rodada de fechamento: daqui não há login no ERP. Os 4 pedidos de 24/10 estão "voce" com a conferência no detalhe;
-  falta o teste na tela, feito por ela (ou por um chat com o computador dela): Equipe (lista fechada e os 5 cartões),
-  Crown Móveis (filtro e abrir pessoa) e Importar pasta.
+- Os pedidos de tela (área, lista fechada, cartões, Crown, recibos) viraram "feito" em 06/11 pela regra do FAZ (testados na demonstração).
 - Baixar no computador a pasta "ERP – Pastas dos funcionários" do Drive da MF e usar Importar pasta.
   Depois, conferir no banco quantos arquivos entraram por pessoa.
 - Pagamentos da época Crown com meses sem documento; os extratos daquela época no Drive podem completar.
@@ -49,6 +46,12 @@ das épocas anteriores. Falta a usuária importar os documentos do Drive (a past
   `funcionario_pagamentos`, `recibos.de_funcionario`; gatilho `trg_funcionarios_atualizado`.
   Acesso só de admin e financeiro.
 - Funções do Supabase: nenhuma.
+
+## Datas de fim de ano (calendário da contabilidade, recebido em 28/10)
+- Até 25/11: mandar ao escritório a programação de férias, rescisões e admissões (depois não admite mais em 2026).
+- Até 28/11: 1ª parcela do 13º. 05/12: salário de novembro. Até 18/12: 2ª parcela do 13º e adiantamento de dezembro.
+- 08/01/2027: salário de dezembro. Escritório fechado de 19/12 a 03/01. Impostos da folha: com o FIS.
+- Hoje ninguém na ativa tem carteira assinada: 13º e férias só valem para quem for registrado até lá.
 
 ## Próximos passos
 1. Quando a usuária importar a pasta, conferir os arquivos por pessoa.

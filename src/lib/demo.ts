@@ -23,6 +23,7 @@ import { conferirAgendamento, frequenciaDe, type FrequenciaColeta } from "./cole
 import { faltaParaCotarRte } from "../../supabase/functions/_shared/rodonaves";
 import { normalizarSugestao } from "../../supabase/functions/_shared/ia-produto";
 import { normalizarItens, type ItemIA } from "../../supabase/functions/_shared/ia-itens";
+import { normalizarCliente } from "../../supabase/functions/_shared/ia-cliente";
 import { sugestaoLocal } from "./autoFill";
 
 type Row = Record<string, any>;
@@ -785,6 +786,13 @@ function fretesDemo(db: Db) {
     valor: Number(paga.valor_pago ?? paga.valor), referente: paga.descricao, forma_pagamento: "Boleto", data_pagamento: paga.data_pagamento ?? dias(-3), cidade: "São José/SC",
     observacoes: null, cancelado_em: null, cancelado_motivo: null, created_at: quando(-3),
   }] : [];
+  // recibos da equipe (Funcionários → Recibos): pagamentos a quem está no cadastro de funcionários
+  (db.funcionarios ?? []).slice(0, 2).forEach((f, i) => [1, 2, 3].slice(0, 3 - i).forEach((k) => db.recibos.push({
+    id: `rcf${i}${k}`, numero: db.recibos.length + 1, tipo: "pagamento", unidade_id: U_SC, conta_receber_id: null, conta_pagar_id: null,
+    pagador_nome: "MF MAQUINAS LTDA", pagador_doc: "11222333000181", recebedor_nome: f.nome, recebedor_doc: null, valor: 300 * k, referente: "Adiantamento",
+    forma_pagamento: "Pix", data_pagamento: dias(-10 * k - i), cidade: "São José/SC", observacoes: null, cancelado_em: null, cancelado_motivo: null,
+    de_funcionario: true, created_at: quando(-10 * k - i),
+  })));
   db.envio_ocorrencias = [
     { id: "eo1", envio_id: "ev7", tipo: "atraso", descricao: "Carga parada no centro de distribuição de Goiânia", responsavel: null, andamento: null, status: "aberta", resolvida_em: null, created_at: quando(-4), atualizado_em: quando(-4) },
     { id: "eo2", envio_id: "ev1", tipo: "cobranca", descricao: "CT-e veio R$ 90 acima da cotação (taxa de descarga)", responsavel: "Rafael", andamento: "Pedimos o abatimento à Rodonaves", status: "aberta", resolvida_em: null, created_at: quando(-20), atualizado_em: quando(-1) },
@@ -1649,6 +1657,33 @@ function comercialDemo(db: Db) {
     { id: "v3", nome: "Paulo (representante RS)", tipo: "representante", user_id: null, percentual: 5, base: "faturamento", descontar_frete: true, cpf_cnpj: "33444555000181", pix: "paulo@rep.com.br", ativo: true, created_at: quando(-90) },
   ];
   for (const p of db.pedidos) p.vendedor_id = db.vendedores.find((v) => v.nome === p.vendedor)?.id ?? null;
+  // oportunidades do CRM (exemplo; no sistema real: public.oportunidades e o histórico em public.oportunidade_eventos)
+  db.oportunidades = [
+    { id: "op1", numero: 1, titulo: "Máquina de sorvete expresso para loja nova", cliente_id: null, contato_nome: "Juliana (Açaí da Praça)", contato_whatsapp: "48999001122", contato_email: null,
+      etapa: "novo", etapa_desde: quando(-2), valor: 18000, vendedor_id: "v1", marcadores: [], origem: "Instagram", previsao: null, motivo_perda: null, pedido_id: null, fechada_em: null, created_at: quando(-2), excluida_em: null },
+    { id: "op2", numero: 2, titulo: "Kit de peças e revisão da máquina", cliente_id: "c1", contato_nome: null, contato_whatsapp: null, contato_email: null,
+      etapa: "conversa", etapa_desde: quando(-3), valor: 2400, vendedor_id: "v2", marcadores: [], origem: "WhatsApp", previsao: null, motivo_perda: null, pedido_id: null, fechada_em: null, created_at: quando(-6), excluida_em: null },
+    { id: "op3", numero: 3, titulo: "Segunda máquina para a filial", cliente_id: "c4", contato_nome: null, contato_whatsapp: null, contato_email: null,
+      etapa: "proposta", etapa_desde: quando(-7), valor: 21500, vendedor_id: "v1", marcadores: [], origem: "Cliente antigo", previsao: quando(10).slice(0, 10), motivo_perda: null, pedido_id: null, fechada_em: null, created_at: quando(-15), excluida_em: null },
+    { id: "op4", numero: 4, titulo: "Máquina de açaí", cliente_id: "c5", contato_nome: null, contato_whatsapp: null, contato_email: null,
+      etapa: "ganho", etapa_desde: quando(-4), valor: 16900, vendedor_id: "v1", marcadores: [], origem: "Indicação", previsao: null, motivo_perda: null, pedido_id: null, fechada_em: quando(-4), created_at: quando(-20), excluida_em: null },
+    { id: "op5", numero: 5, titulo: "Máquina usada", cliente_id: null, contato_nome: "Roberto", contato_whatsapp: null, contato_email: null,
+      etapa: "perdido", etapa_desde: quando(-1), valor: 9000, vendedor_id: "v2", marcadores: [], origem: "Site", previsao: null, motivo_perda: "Preço", pedido_id: null, fechada_em: quando(-1), created_at: quando(-9), excluida_em: null },
+  ];
+  db.oportunidade_eventos = [
+    { id: "oe1", oportunidade_id: "op1", tipo: "criada", de: null, para: "novo", texto: null, por_nome: "Carla", criado_em: quando(-2) },
+    { id: "oe2", oportunidade_id: "op2", tipo: "criada", de: null, para: "novo", texto: null, por_nome: "Marcos", criado_em: quando(-6) },
+    { id: "oe3", oportunidade_id: "op2", tipo: "etapa", de: "novo", para: "conversa", texto: null, por_nome: "Marcos", criado_em: quando(-3) },
+    { id: "oe4", oportunidade_id: "op2", tipo: "nota", de: null, para: null, texto: "Pediu o preço do kit com a revisão; ligar na quinta.", por_nome: "Marcos", criado_em: quando(-2) },
+    { id: "oe5", oportunidade_id: "op3", tipo: "criada", de: null, para: "novo", texto: null, por_nome: "Carla", criado_em: quando(-15) },
+    { id: "oe6", oportunidade_id: "op3", tipo: "etapa", de: "novo", para: "conversa", texto: null, por_nome: "Carla", criado_em: quando(-13) },
+    { id: "oe7", oportunidade_id: "op3", tipo: "etapa", de: "conversa", para: "proposta", texto: null, por_nome: "Carla", criado_em: quando(-7) },
+    { id: "oe8", oportunidade_id: "op4", tipo: "criada", de: null, para: "novo", texto: null, por_nome: "Carla", criado_em: quando(-20) },
+    { id: "oe9", oportunidade_id: "op4", tipo: "etapa", de: "novo", para: "proposta", texto: null, por_nome: "Carla", criado_em: quando(-12) },
+    { id: "oe10", oportunidade_id: "op4", tipo: "etapa", de: "proposta", para: "ganho", texto: null, por_nome: "Carla", criado_em: quando(-4) },
+    { id: "oe11", oportunidade_id: "op5", tipo: "criada", de: null, para: "novo", texto: null, por_nome: "Marcos", criado_em: quando(-9) },
+    { id: "oe12", oportunidade_id: "op5", tipo: "etapa", de: "novo", para: "perdido", texto: "Preço", por_nome: "Marcos", criado_em: quando(-1) },
+  ];
   // equipe (cadastro de funcionários): técnicos aparecem na OS; uma pessoa em experiência e uma aniversariante do mês
   const mesAtual = hojeISO().slice(5, 7);
   db.funcionarios = [
@@ -3158,7 +3193,7 @@ const rpcs: Record<string, (a: any) => { data: any; error: any }> = {
     const cfg = db.configuracoes[0];
     const c = db.clientes.find((x) => x.id === a.cliente_id);
     return { data: { status, termo: a.termo, dados: status === "pendente" ? fichaClienteDemo(c ?? {}) : status === "assinado" ? a.dados : null, nome: a.nome, assinado_em: a.assinado_em,
-      hash: a.hash, expira_em: a.expira_em, empresa: { nome: cfg.nome_fantasia || cfg.razao_social, razao_social: cfg.razao_social, cnpj: cfg.cnpj, whatsapp: cfg.whatsapp, telefone: cfg.telefone, email: cfg.email } }, error: null };
+      hash: a.hash, expira_em: a.expira_em, pagina: c?.portal_link || c?.portal_token, empresa: { nome: cfg.nome_fantasia || cfg.razao_social, razao_social: cfg.razao_social, cnpj: cfg.cnpj, whatsapp: cfg.whatsapp, telefone: cfg.telefone, email: cfg.email } }, error: null };
   },
   ficha_cadastral_assinar: ({ p_token, p_nome, p_cpf, p_png, p_dados, p_user_agent }) => {
     const a = (db.clientes_assinaturas ?? []).find((x) => x.token === p_token && x.canal === "link");
@@ -3290,6 +3325,13 @@ const rpcs: Record<string, (a: any) => { data: any; error: any }> = {
       notas: db.notas_fiscais.filter((n) => n.status === "autorizada" && n.ambiente !== "homologacao" && (n.cliente_id === c.id || db.pedidos.some((pe) => pe.id === n.pedido_id && pe.cliente_id === c.id)))
         .map((n) => ({ tipo: "NF-e", numero: n.numero, serie: n.serie, data: String(n.created_at).slice(0, 10), valor: n.valor_total, chave: n.chave, danfe: n.danfe_url, devolucao: n.finalidade === "devolucao" })),
       propostas: [],
+      ficha: (() => {
+        const fs = (db.clientes_assinaturas ?? []).filter((x) => x.cliente_id === c.id);
+        const ass = fs.find((x) => x.status === "assinado");
+        if (ass) return { status: "assinado", assinado_em: ass.assinado_em, token: ass.canal === "link" ? ass.token : undefined };
+        const pend = fs.find((x) => x.canal === "link" && x.status === "pendente" && Date.parse(x.expira_em) > Date.now());
+        return pend ? { status: "pendente", token: pend.token, expira_em: pend.expira_em } : { status: "nenhuma" };
+      })(),
     }, error: null };
   },
   gerar_recorrentes: () => (podeFinanceiro() ? { data: gerarRecorrentesDemo(db), error: null } : erro("sem permissão para esta ação")),
@@ -3536,6 +3578,57 @@ const rpcs: Record<string, (a: any) => { data: any; error: any }> = {
       return { id: e.id, conta_id: e.conta_id, data: e.data, de_nome: e.de_nome, de_email: e.de_email, assunto: e.assunto, previa: e.previa, anexos: e.anexos, lido: e.lido, setor: c?.setor ?? "escritorio", contato: c?.nome ?? null };
     }).filter(Boolean).sort((a, b) => String(b!.data).localeCompare(String(a!.data)));
     return { data: linhas.slice(0, Number(p_limite) || 50), error: null };
+  },
+  dossie_empresa: ({ p_unidade, p_desde }) => {
+    const conta = new Map<string, { mes: string; tipo: string; qtd: number; completos: number }>();
+    const somar = (mes: unknown, tipo: string, ok = true) => {
+      const m = String(mes ?? "").slice(0, 7);
+      if (!/^\d{4}-\d{2}$/.test(m) || (p_desde && m < String(p_desde).slice(0, 7))) return;
+      const x = conta.get(`${m}|${tipo}`) ?? { mes: m, tipo, qtd: 0, completos: 0 };
+      x.qtd++; if (ok) x.completos++;
+      conta.set(`${m}|${tipo}`, x);
+    };
+    for (const n of db.notas_fiscais) if (n.unidade_id === p_unidade && ["autorizada", "cancelada"].includes(n.status) && (n.tipo_operacao ?? "saida") === "saida") somar(n.created_at, "nfe_emitidas");
+    for (const r of db.nfe_recebidas ?? []) if (r.unidade_id === p_unidade && !r.excluida_em) somar(r.data_emissao, "nfe_recebidas", !!r.nfe_completa);
+    for (const c of db.contas_pagar) if (c.unidade_id === p_unidade && ["impostos", "folha"].includes(c.categoria) && c.status !== "cancelado") somar(c.competencia ?? c.vencimento, c.categoria === "impostos" ? "guias" : "folha", c.status === "pago");
+    const contas = new Set((db.contas_bancarias ?? []).filter((c) => c.unidade_id === p_unidade).map((c) => c.id));
+    for (const l of db.extrato_lancamentos ?? []) if (contas.has(l.conta_bancaria_id)) somar(l.data, `extrato:${l.conta_bancaria_id}`);
+    return { data: [...conta.values()], error: null };
+  },
+  // no sistema real: public.registrar_pagamento_cliente (onde o cliente pagou: baixa a parte paga sem cobrança)
+  registrar_pagamento_cliente: ({ p_pedido, p_tipo, p_valor, p_data, p_forma, p_parcelas, p_nfe_recebida, p_fornecedor, p_conta_bancaria, p_observacao }) => {
+    if (!podeFinanceiro()) return erro("sem permissão para esta ação");
+    const valor = r2(Number(p_valor) || 0);
+    const abertas = db.contas_receber.filter((c) => c.pedido_id === p_pedido && c.status === "aberto");
+    const emAberto = r2(abertas.reduce((t, c) => t + Number(c.valor), 0));
+    if (!(valor > 0)) return erro("informe o valor pago");
+    if (valor > emAberto + 0.004) return erro(`o pedido tem só R$ ${emAberto.toFixed(2)} em aberto`);
+    let resto = valor;
+    for (const c of abertas) {
+      if (resto <= 0) break;
+      const take = Math.min(resto, Number(c.valor));
+      if (take >= Number(c.valor)) c.status = "cancelado"; else c.valor = r2(Number(c.valor) - take);
+      resto = r2(resto - take);
+    }
+    const p = db.pedidos.find((x) => x.id === p_pedido);
+    const nova = { id: uid(), descricao: `Pedido #${p?.numero} - pago`, cliente_id: p?.cliente_id, pedido_id: p_pedido, valor, vencimento: p_data, status: "pago",
+      forma_pagamento: p_forma, data_pagamento: p_data, valor_pago: valor, unidade_id: abertas[0]?.unidade_id, created_at: quando(0) };
+    db.contas_receber.push(nova);
+    (db.pedido_pagamentos ??= []).push({ id: uid(), pedido_id: p_pedido, tipo: p_tipo, valor, data: p_data, forma: p_forma, parcelas: p_parcelas ?? 1,
+      nfe_recebida_id: p_nfe_recebida ?? null, fornecedor_id: p_fornecedor ?? null, conta_bancaria_id: p_conta_bancaria ?? null, conta_receber_id: nova.id,
+      observacao: p_observacao ?? null, excluido_em: null, created_at: quando(0) });
+    return { data: null, error: null };
+  },
+  // no sistema real: public.desfazer_pagamento_cliente
+  desfazer_pagamento_cliente: ({ p_id }) => {
+    if (!podeFinanceiro()) return erro("sem permissão para esta ação");
+    const r = (db.pedido_pagamentos ?? []).find((x) => x.id === p_id && !x.excluido_em);
+    if (!r) return erro("registro não encontrado ou já desfeito");
+    const c = db.contas_receber.find((x) => x.id === r.conta_receber_id);
+    if (c) c.status = "cancelado";
+    db.contas_receber.push({ ...c, id: uid(), status: "aberto", valor: r.valor, valor_pago: null, data_pagamento: null });
+    r.excluido_em = quando(0);
+    return { data: null, error: null };
   },
   ctes_sefaz_situacao: () => ({ data: { em: quando(0), novos: 0, atualizados: 0, completos: 0, erro: null, pendentes_xml: 0,
     da_sefaz: (db.ctes ?? []).filter((c) => c.chave).length }, error: null }),
@@ -4440,6 +4533,38 @@ const rpcs: Record<string, (a: any) => { data: any; error: any }> = {
     sel.forEach((c) => (c.conta_pagar_id = conta.id));
     return { data: conta.id, error: null };
   },
+  pagar_comissoes: ({ p_ids, p_data, p_conta_bancaria, p_forma, p_ja_pago }) => {
+    const r = rpcs.gerar_pagamento_comissoes({ p_ids, p_vencimento: p_data }) as { data: string | null; error: unknown };
+    if (r.error || !r.data) return r;
+    const conta = db.contas_pagar.find((c) => c.id === r.data)!;
+    if (!p_ja_pago) return { data: { conta_id: conta.id, total: conta.valor, situacao: "agendada" }, error: null };
+    Object.assign(conta, { status: "pago", data_pagamento: p_data, valor_pago: conta.valor, conta_bancaria_id: p_conta_bancaria });
+    const minhas = db.comissoes.filter((c) => c.conta_pagar_id === conta.id);
+    minhas.forEach((c) => Object.assign(c, { status: "paga", pago_em: p_data }));
+    const v = db.vendedores.find((x) => x.id === minhas[0]?.vendedor_id);
+    const peds = [...new Set(minhas.map((c) => db.pedidos.find((p) => p.id === c.pedido_id)?.numero).filter(Boolean))].sort((a, b) => a - b);
+    const rec = { id: uid(), numero: Math.max(0, ...(db.recibos ?? []).map((x) => Number(x.numero) || 0)) + 1, tipo: "pagamento", unidade_id: U_SC,
+      conta_receber_id: null, conta_pagar_id: conta.id, pagador_nome: "MF MÁQUINAS LTDA", pagador_doc: "00000000000100", recebedor_nome: v?.nome ?? "",
+      recebedor_doc: null, valor: conta.valor, referente: `Comissões de vendas: ${peds.map((n) => `#${n}`).join(", ")}`, forma_pagamento: p_forma,
+      data_pagamento: p_data, cidade: "São José/SC", observacoes: null, cancelado_em: null, cancelado_motivo: null, created_at: quando(0), de_funcionario: false };
+    (db.recibos ??= []).push(rec);
+    return { data: { conta_id: conta.id, total: conta.valor, situacao: "paga", recibo_id: rec.id, recibo_numero: rec.numero }, error: null };
+  },
+  meus_recibos_comissao: () => {
+    const meus = new Set(db.comissoes.filter((c) => db.vendedores.find((v) => v.id === c.vendedor_id)?.user_id === sessao?.user.id).map((c) => c.conta_pagar_id));
+    return { data: (db.recibos ?? []).filter((r) => r.conta_pagar_id && meus.has(r.conta_pagar_id) && !r.cancelado_em), error: null };
+  },
+  editar_comissao: ({ p_id, p_dados, p_motivo }) => {
+    const c = db.comissoes.find((x) => x.id === p_id);
+    if (!c) return erro("comissão não encontrada");
+    if (c.status === "paga") return erro("comissão já paga: não dá para mudar");
+    if (String(p_motivo ?? "").trim().length < 5) return erro("escreva o motivo (mínimo 5 letras)");
+    const marca = { editada_em: quando(0), motivo_edicao: String(p_motivo).trim() };
+    if (p_dados.tirar) Object.assign(c, { status: "cancelada", conta_pagar_id: null }, marca);
+    else Object.assign(c, { vendedor_id: p_dados.vendedor_id ?? c.vendedor_id, base: r2(Number(p_dados.base ?? c.base)), percentual: Number(p_dados.percentual ?? c.percentual),
+      valor: r2(Number(p_dados.valor ?? c.valor)), descricao: p_dados.descricao || c.descricao }, marca);
+    return { data: null, error: null };
+  },
   marcar_senha_trocada: () => {
     const u = db.usuarios_erp.find((x) => x.user_id === sessao?.user.id);
     if (u) u.trocar_senha = false;
@@ -4750,6 +4875,7 @@ const rpcs: Record<string, (a: any) => { data: any; error: any }> = {
     const vend = p_dados.vendedor_id || null, pct = p_dados.comissao_percentual === "" || p_dados.comissao_percentual == null ? null : Number(p_dados.comissao_percentual);
     Object.assign(p, { vendedor_id: vend, vendedor: vend !== antes.vendedor_id ? db.vendedores.find((v) => v.id === vend)?.nome ?? null : p.vendedor, comissao_percentual: vend ? pct : null,
       origem: p_dados.origem || p.origem, observacoes: p_dados.observacoes || null });
+    if (p_dados.data_venda) p.aprovado_em = `${p_dados.data_venda}T15:00:00.000Z`;
     registrarDemo("pedidos", "update", antes, p, String(p_motivo).trim(), "usuario");
     if (vend !== antes.vendedor_id || p.comissao_percentual !== antes.comissao_percentual) {
       (db.comissoes ?? []).filter((c) => c.pedido_id === p.id && c.status === "a_pagar" && !c.conta_pagar_id).forEach((c) => Object.assign(c, { status: "cancelada", conta_receber_id: null }));
@@ -5472,6 +5598,20 @@ const funcoes: Record<string, (b: any) => any> = {
   // na prévia as fotos continuam pelo link (não há armazenamento)
   "produtos-fotos": () => ({ copiadas: 0, falharam: 0, restantes: 0 }),
   // na prévia não há IA: simula a resposta com as regras do ERP + o que uma foto/PDF traria (marca, voltagem)
+  // Preencher com IA do cliente: lê CPF/CNPJ, e-mail, telefone e CEP do texto colado (a IA de verdade lê bem mais)
+  "ia-cliente": (b) => {
+    const t = String(b.texto ?? "");
+    const doc = t.match(/\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}|\d{3}\.?\d{3}\.?\d{3}-?\d{2}/)?.[0] ?? "";
+    const fone = t.match(/\(?\d{2}\)?\s?9?\d{4}[-\s]?\d{4}/)?.[0] ?? "";
+    const { dados, avisos } = normalizarCliente({
+      nome: t.match(/\b(?:da|do|de)\s+([^,\n]+)/i)?.[1]?.trim() ?? "", cpf_cnpj: doc,
+      email: t.match(/[\w.+-]+@[\w-]+\.[\w.]+/)?.[0] ?? "", whatsapp: fone, cep: t.match(/cep\s*:?\s*(\d{5}-?\d{3})/i)?.[1] ?? "",
+      observacao: b.imagem ? "lido do cartão de visita (simulação)" : "",
+    });
+    const repetidos = (db.clientes ?? []).filter((c) => dados.cpf_cnpj && String(c.cpf_cnpj ?? "").replace(/\D/g, "") === dados.cpf_cnpj)
+      .slice(0, 3).map((c) => ({ id: c.id, nome: c.nome_fantasia || c.nome, codigo: c.codigo ?? null, motivo: "mesmo CPF/CNPJ" }));
+    return { dados, avisos, repetidos, modelo: "simulação da prévia" };
+  },
   "ia-produto": (b) => {
     if (b.acao === "situacao") return { configurada: true };
     // Conferir itens das notas: liga ao 1º candidato, marca uso e consumo pelo nome, senão sugere criar

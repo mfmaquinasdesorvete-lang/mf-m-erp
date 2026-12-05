@@ -2,7 +2,8 @@
 // POST { pedido_id, ajustes? } -> venda do pedido aprovado (ajustes = itens/valores mudados na tela "Conferir a NF-e")
 // POST { transferencia_id }  -> transferência de mercadoria entre as unidades
 // POST { devolucao: { tipo: "emitida" | "recebida", id }, previa: true }            -> o que dá para devolver
-// POST { devolucao: { tipo, id }, itens: [{ numero, quantidade, cfop?, produto_id? }], motivo } -> NF-e de devolução
+// POST { devolucao: { tipo, id }, itens: [{ numero, quantidade, cfop?, produto_id? }], motivo,
+//        operacao?: "devolucao" | "conserto" | "retorno_conserto", natureza?, informacoes? } -> NF-e de devolução ou de conserto
 // POST { avulsa: { unidade_id, cliente_id, operacao, itens, desconto?, frete?, ... } } -> NF-e direta, sem pedido
 // A lógica fica em _shared/nfe-emissao.ts (também usada pela NF-e automática do agendamento).
 import { corsHeaders, json } from "../_shared/cors.ts";
@@ -21,7 +22,8 @@ Deno.serve(async (req) => {
       if (!["emitida", "recebida"].includes(devolucao.tipo) || typeof devolucao.id !== "string") throw new HttpError(400, "informe a nota original");
       await requireErpUser(req, devolucao.tipo === "recebida" ? ["financeiro"] : ["vendas", "financeiro"]);
       if (corpo.previa) return json({ ok: true, ...(await previaDevolucao(db, devolucao)) });
-      return await emitirDevolucao(db, devolucao, corpo.itens, corpo.motivo);
+      return await emitirDevolucao(db, devolucao, corpo.itens, corpo.motivo,
+        { operacao: corpo.operacao, natureza: corpo.natureza, informacoes: corpo.informacoes });
     }
     if (corpo.avulsa) {
       await requireErpUser(req, ["vendas", "financeiro"]);

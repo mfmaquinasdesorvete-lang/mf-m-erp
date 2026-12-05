@@ -8,19 +8,21 @@ import { FreteVenda } from "@/components/FreteVenda";
 import { FreteRapido } from "@/components/fretes/FreteRapido";
 import { OcorrenciasPedido } from "@/components/fretes/OcorrenciasPedido";
 import { OcorrenciasVenda } from "@/components/vendas/OcorrenciasVenda";
-import { CheckCircle2, ChevronRight, Copy, Send, Sparkles, FileCheck2, FileDown, FileText, Landmark, List, MessageCircle, Pencil, Plus, Printer, Receipt, RotateCcw, SquareKanban, Tags, Trash2, Truck, Undo2, Wrench, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronRight, Copy, Send, Sparkles, FileCheck2, FileDown, FileText, Landmark, List, MessageCircle, Pencil, Plus, Printer, Receipt, RotateCcw, Save, SquareKanban, Tags, Trash2, Truck, Undo2, Wrench, XCircle } from "lucide-react";
+import { AcoesAgrupadas, type Acao } from "@/components/AcoesAgrupadas";
 import { ConciliarVendas } from "@/components/vendas/ConciliarVendas";
 import { PdfViewer } from "@/components/PdfViewer";
 import { comUnidade, fotoParaPdf, pdfOrcamento, pdfRelatorioVendas, type ItemFicha } from "@/lib/pdf";
 import { resumoVendas } from "@/lib/relatorioVendas";
 import { useConfig } from "@/lib/useConfig";
-import { Badge, Button, chip, Field, Modal, PageHeader, Table, Tabs, CLASSE_BOTAO, TOM_ACAO } from "@/components/ui";
+import { Badge, Button, chip, Field, MaisAcoes, Modal, PageHeader, Table, Tabs, CLASSE_BOTAO, TOM_ACAO } from "@/components/ui";
 import { osDoPedido } from "@/lib/osVideo";
 import { BotaoMarcadores, ChipsMarcadores, SelectMarcador, useMarcadores } from "@/components/nfe/Marcadores";
 import { ItensEditor, totalItem, totalItens } from "@/components/ItensEditor";
 import { limpar, useInvalidate, useRows } from "@/lib/data";
 import { useUnidade, EtiquetaUnidade, CampoUnidade } from "@/lib/unidade";
 import { brl, dataBR, hoje, pl, somarDias, whatsappLink } from "@/lib/format";
+import { faturamentoDoPedido } from "../../supabase/functions/_shared/nfe-ajustes";
 import { MEIOS_VENDA, useFormasPagamento } from "@/lib/formasPagamento";
 import { notify, notifyError } from "@/lib/notify";
 import { callFunction, supabase } from "@/lib/supabase";
@@ -37,6 +39,7 @@ import { ExcluirComLigados } from "@/components/ExcluirComLigados";
 import { AuditoriaPedido } from "@/components/AuditoriaPedido";
 import { ambienteNfe, confirmarSeTeste } from "@/lib/ambienteNfe";
 import { ConferirNfe } from "@/components/nfe/ConferirNfe";
+import { OndeClientePagou } from "@/components/pedidos/OndeClientePagou";
 import { EmitirLote } from "@/components/nfe/EmitirLote";
 import { ClienteBusca } from "@/components/ClienteBusca";
 import { AtalhosCliente } from "@/components/pedidos/AtalhosCliente";
@@ -53,15 +56,16 @@ import { maximoDesconto, rotuloRegra, type RegraDesconto } from "@/lib/descontos
 import { confirmar, escolherConflito } from "@/components/Dialogos";
 import { gravarSincronizado, NOME_CAMPO } from "@/lib/sincronizacao";
 import { ehLicenciado, SeloLicenciado } from "@/components/clientes/Licenciado";
-import { BarraFiltros, ChipsSituacao, RodapeLista, useSelecao } from "@/components/filtros/BarraFiltros";
+import { BarraFiltros, RodapeLista, useSelecao, type FiltroLigado, type SugestaoFiltro } from "@/components/filtros/BarraFiltros";
 import { AplicarMarcadores } from "@/components/nfe/Marcadores";
-import { noPeriodoOuPendente, rotuloPeriodo, SEM_PERIODO, semanaAtual, somar, type Periodo } from "@/lib/filtroLista";
+import { diaDaVenda, diaLocal, noPeriodo, noPeriodoOuPendente, rotuloPeriodo, SEM_PERIODO, semanaAtual, somar, type Periodo } from "@/lib/filtroLista";
 import { urlFotoProduto } from "@/lib/catalogo";
 import {
-  contasDaVenda, envioDaVenda, meioDaVenda, pagamentoDaVenda, ROTULO_PAGAMENTO, sinaisDaVenda,
+  contasDaVenda, envioDaVenda, meioDaVenda, pagamentoDaVenda, somaDoPeriodo, ROTULO_PAGAMENTO, sinaisDaVenda,
   type ContaVenda, type Envio, type EnvioVenda, type Pagamento, type SituacaoPagamento, type TransportadoraVenda,
 } from "@/lib/vendasLista";
 import { COR_PAGAMENTO, EtiquetaPagamento, IconeEnvio, IconeMeio, MiniaturaVenda, SinaisVenda } from "@/components/vendas/ColunasVenda";
+import { ResumoDoPeriodo } from "@/components/vendas/ResumoDoPeriodo";
 import { KanbanVendas } from "@/components/vendas/KanbanVendas";
 import { clonarVenda } from "@/lib/clonarVenda";
 import { pedidoRepetido, type OutraVenda } from "@/lib/pedidoRepetido";
@@ -107,7 +111,7 @@ const FORMAS = [
 // com as contas a receber (do pedido e das notas dele), os envios e a transportadora: pagamento e envio na lista
 const CONTA = "id,status,valor,valor_pago,vencimento,data_pagamento,forma_pagamento";
 const TRANSP = "nome,nome_fantasia,tipo,rastreio_url";
-const SELECT = `*, cliente:clientes(*), itens:pedido_itens(*), notas:notas_fiscais(id,status,numero,serie,chave,ambiente,contas:contas_receber(${CONTA})), `
+const SELECT = `*, cliente:clientes(*), itens:pedido_itens(*), notas:notas_fiscais(id,status,numero,serie,chave,ambiente,valor_total,danfe_url,contas:contas_receber(${CONTA})), `
   + `contas:contas_receber(${CONTA}), envios:envios(id,status,created_at,transportadora_nome,codigo_rastreio,coletado_em,entregue_em,transportadora:transportadoras(${TRANSP})), `
   + `transportadora:transportadoras(${TRANSP})`;
 
@@ -186,13 +190,15 @@ export default function Pedidos({ area = "pecas" }: { area?: "pecas" | "maquinas
   const { data: marcadores = [] } = useMarcadores();
   const [aberto, setAberto] = useState<(Partial<Pedido> & { itens: Item[] }) | null>(null);
   const [ultimasDe, setUltimasDe] = useState<Cliente | null>(null);
-  /** Menu "…" de cada venda, como no Tiny: abrir, PDF, rastreio, clonar, últimas vendas e WhatsApp do cliente. */
+  /** Menu "…" de cada venda, como no Tiny: abrir, PDF, DANFE da nota, rastreio, clonar, últimas vendas e WhatsApp do cliente. */
   const menuVenda = (p: Pedido) => {
     const abrir = (acao?: string) => setAberto({ ...p, itens: p.itens ?? [], ...(acao ? { __acao: acao } : {}) } as any);
     const zap = p.cliente?.whatsapp || p.cliente?.telefone;
     return <MenuAcoes rotulo={`Ações da venda ${p.numero}`} itens={[
       { rotulo: "Abrir", icone: ChevronRight, onClick: () => abrir() },
       { rotulo: p.status === "orcamento" ? "PDF do orçamento" : "PDF do pedido", icone: FileDown, onClick: () => abrir("pdf") },
+      ...((p as PedidoLista).notas ?? []).filter((n: any) => n.status === "autorizada" && n.danfe_url)
+        .map((n: any) => ({ rotulo: `DANFE da NF ${n.numero}`, icone: FileText, onClick: () => window.open(n.danfe_url, "_blank", "noopener") })),
       ["aprovado", "faturado", "entregue"].includes(p.status) && { rotulo: "Enviar rastreio", icone: Send, onClick: () => abrir("rastreio") },
       pode("editar_pedidos") && ["aprovado", "faturado", "entregue"].includes(p.status) && { rotulo: "Devolver produtos", icone: Undo2, onClick: () => abrir("devolver") },
       pode("editar_pedidos") && (p.itens?.length ?? 0) > 0 && { rotulo: "Clonar venda", icone: Copy, onClick: () => setAberto({ ...clonarVenda({ ...p, itens: p.itens ?? [] }), __clone: Date.now() } as any) },
@@ -270,7 +276,8 @@ export default function Pedidos({ area = "pecas" }: { area?: "pecas" | "maquinas
     (!soLicenciados || ehLicenciado(p.cliente)) &&
     (!situacaoTiny || (situacaoTiny === "-" ? !p.situacao_origem : p.situacao_origem === situacaoTiny)) &&
     (!formaEnvio || info.get(p.id)?.envio?.rotulo === formaEnvio) &&
-    (!!destaque || noPeriodoOuPendente(p.created_at, periodo, p.status === "aprovado" || p.status === "faturado")) &&
+    // orçamento pelo dia em que foi feito; venda pelo dia da venda (aprovação), não do lançamento (31/10)
+    (!!destaque || noPeriodoOuPendente(p.status === "orcamento" ? p.created_at : diaDaVenda(p), periodo, p.status === "aprovado" || p.status === "faturado")) &&
     (!busca || combinaBusca([p.numero, p.numero_externo, info.get(p.id)?.oc, info.get(p.id)?.nf, p.codigo_rastreio, p.cliente?.codigo, p.cliente?.nome, p.cliente?.nome_fantasia, p.cliente?.cpf_cnpj, p.cliente?.municipio], busca)),
   ), [pedidos, busca, destaque, marcador, soLicenciados, situacaoTiny, formaEnvio, periodo, info]); // eslint-disable-line react-hooks/exhaustive-deps
   const doPagamento = (p: Pedido) => !pagamento || info.get(p.id)?.pg?.situacao === pagamento;
@@ -287,6 +294,12 @@ export default function Pedidos({ area = "pecas" }: { area?: "pecas" | "maquinas
   const naTela = quadro ? semSituacao : lista;
   const recebidoLista = somar(naTela, (p) => info.get(p.id)?.pg?.recebido ?? 0);
   const aReceberLista = somar(naTela, (p) => { const pg = info.get(p.id)?.pg; return pg && pg.situacao !== "sem_conta" ? pg.total - pg.recebido : 0; });
+  // resumo para mostrar ao sócio (pedido de 31/10): as vendas fechadas no período (pela data da venda, sem os pendentes
+  // de antes), com os filtros da tela; e o total com a outra área (peças + máquinas) no mesmo período e unidade
+  const doPeriodo = (p: PedidoLista) => p.status !== "orcamento" && noPeriodo(diaDaVenda(p), periodo);
+  const resumo = useMemo(() => somaDoPeriodo(filtrados.filter(doPeriodo)), [filtrados, periodo]); // eslint-disable-line react-hooks/exhaustive-deps
+  const resumoOutra = useMemo(() => somaDoPeriodo(filtrar(pedidosTodos).filter((p) => ehMaquina(p) !== (area === "maquinas") && doPeriodo(p))),
+    [pedidosTodos, filtrar, area, periodo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // excluir em lote: abre a janela com o que sai junto (OS, separações, envios e contas em aberto dos pedidos)
   const [excluindo, setExcluindo] = useState(false);
@@ -322,11 +335,28 @@ export default function Pedidos({ area = "pecas" }: { area?: "pecas" | "maquinas
       <PageHeader title={area === "maquinas" ? "Venda de Máquinas" : "Venda de Peças"}
         subtitle={area === "maquinas" ? "Propostas e vendas de máquinas: proposta, pedido, OP e nota fiscal. Com o histórico do Tiny da MF."
           : "Orçamentos e vendas de peças, do WhatsApp à entrega, com frete e nota fiscal."}
+        // topo enxuto (27/10, auditoria de design): a ação principal à vista; quadro/lista ao lado; Relatório e Exportar no "Mais"
         actions={vista === "erp" ? <>
-          <Button variant="secondary" disabled={!semSituacao.length || gerandoRel} onClick={imprimirRelatorio}
-            title="Relatório para imprimir: todas as vendas do período com o gráfico por dia, o total e o lucro"><Printer size={16} /> {gerandoRel ? "Montando…" : "Relatório"}</Button>
-          <Button variant="secondary" disabled={!lista.length} onClick={() => exportarPedidos(lista, infoDe)}><FileDown size={16} /> Exportar</Button>
-          {pode("editar_pedidos") && <Button onClick={() => setAberto(novoPedido(cfgPedidos?.orcamento_observacoes))}><Plus size={16} /> {area === "maquinas" ? "Nova proposta comercial" : "Novo orçamento"}</Button>}
+          {!destaque && (
+            <div className="hidden rounded-lg border border-slate-300 bg-surface p-0.5 shadow-sm sm:inline-flex" role="group" aria-label="Ver as vendas em">
+              {([["quadro", SquareKanban, "Quadro"], ["lista", List, "Lista"]] as const).map(([m, Icone, rotulo]) => (
+                <button key={m} aria-label={rotulo} type="button" aria-pressed={visual === m} onClick={() => setVisual(m)} title={m === "quadro" ? "Quadro Kanban: uma coluna por passo da venda" : "Lista com seleção e ações em lote"}
+                  className={`inline-flex min-h-9 items-center gap-1 rounded-md px-2.5 text-sm font-semibold ${visual === m ? "bg-modulo-escuro text-white" : "text-slate-600 hover:bg-slate-100"}`}>
+                  <Icone size={15} aria-hidden /><span className="hidden lg:inline">{rotulo}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <MaisAcoes>
+            {/* celular: quadro ou lista aqui dentro, para o título caber numa linha */}
+            {!destaque && <Button variant="secondary" className="sm:hidden" onClick={() => setVisual(visual === "quadro" ? "lista" : "quadro")}>
+              {visual === "quadro" ? <><List size={16} /> Ver em lista</> : <><SquareKanban size={16} /> Ver em quadro</>}</Button>}
+            <Button variant="secondary" disabled={!semSituacao.length || gerandoRel} onClick={imprimirRelatorio}
+              title="Relatório para imprimir: todas as vendas do período com o gráfico por dia, o total e o lucro"><Printer size={16} /> {gerandoRel ? "Montando…" : "Relatório"}</Button>
+            <Button variant="secondary" disabled={!lista.length} onClick={() => exportarPedidos(lista, infoDe)}><FileDown size={16} /> Exportar</Button>
+          </MaisAcoes>
+          {pode("editar_pedidos") && <Button onClick={() => setAberto(novoPedido(cfgPedidos?.orcamento_observacoes))}><Plus size={16} />
+            <span className="sm:hidden">Novo</span><span className="hidden sm:inline">{area === "maquinas" ? "Nova proposta comercial" : "Novo orçamento"}</span></Button>}
         </> : undefined} />
       {relatorio && <PdfViewer blob={relatorio} nome={`relatorio-vendas-${periodo.de || "tudo"}.pdf`} titulo="Relatório de vendas" onClose={() => setRelatorio(null)} />}
 
@@ -343,16 +373,26 @@ export default function Pedidos({ area = "pecas" }: { area?: "pecas" | "maquinas
         onLimpar={() => { setDestaque(null); navigate(location.pathname, { replace: true, state: null }); }} />}
       <BarraFiltros busca={busca} onBusca={setBusca} placeholder="Buscar nº, cliente, CPF ou CNPJ…"
         periodo={periodo} onPeriodo={setPeriodo} rotuloData="Data" nFiltros={nFiltros} onLimpar={limparFiltros}
-        direita={!destaque && (
-          <div className="inline-flex rounded-lg border border-slate-300 bg-surface p-0.5 shadow-sm" role="group" aria-label="Ver as vendas em">
-            {([["quadro", SquareKanban, "Quadro"], ["lista", List, "Lista"]] as const).map(([m, Icone, rotulo]) => (
-              <button key={m} aria-label={rotulo} type="button" aria-pressed={visual === m} onClick={() => setVisual(m)} title={m === "quadro" ? "Quadro Kanban: uma coluna por passo da venda" : "Lista com seleção e ações em lote"}
-                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-2 text-sm font-semibold sm:py-1.5 ${visual === m ? "bg-modulo-escuro text-white" : "text-slate-600 hover:bg-slate-100"}`}>
-                <Icone size={15} aria-hidden /><span className="hidden sm:inline">{rotulo}</span>
-              </button>
-            ))}
-          </div>
-        )}
+        // barra nova (31/10): situação vira "Visão" na lista (no quadro as colunas já são as situações), filtros em pílulas
+        visoes={quadro ? undefined : {
+          lista: STATUS.map((st) => ({ id: st, nome: st === "todos" ? "Todas as vendas" : area === "maquinas" && st === "orcamento" ? "Propostas" : ROTULO_STATUS[st],
+            n: st === "todos" ? semSituacao.length : semSituacao.filter((x) => x.status === st).length, cor: COR_VISAO_STATUS[st] })),
+          ativa: filtro, escolher: (v) => setFiltro(v as (typeof STATUS)[number]),
+          pagina: `vendas-${area ?? "pecas"}`,
+          estado: { filtro, marcador, formaEnvio, situacaoTiny, soLicenciados },
+          aplicar: (e) => { setFiltro((e.filtro as (typeof STATUS)[number]) ?? "todos"); setMarcador(String(e.marcador ?? "")); setFormaEnvio(String(e.formaEnvio ?? "")); setSituacaoTiny(String(e.situacaoTiny ?? "")); setSoLicenciados(!!e.soLicenciados); },
+        }}
+        ligados={[
+          ...(marcador ? [{ rotulo: "Marcador", valor: marcadores.find((m) => m.id === marcador)?.nome ?? "marcador", tirar: () => setMarcador("") }] : []),
+          ...(formaEnvio ? [{ rotulo: "Envio", valor: formaEnvio, tirar: () => setFormaEnvio("") }] : []),
+          ...(situacaoTiny ? [{ rotulo: "Tiny", valor: situacaoTiny === "-" ? "feitos no ERP" : situacaoTiny, tirar: () => setSituacaoTiny("") }] : []),
+          ...(soLicenciados ? [{ rotulo: "Clientes", valor: "Licenciados My Frost", tirar: () => setSoLicenciados(false) }] : []),
+        ] satisfies FiltroLigado[]}
+        sugestoes={[
+          ...(quadro ? [] : STATUS.filter((st) => st !== "todos").map((st) => ({ tipo: "Situação", rotulo: ROTULO_STATUS[st], aplicar: () => setFiltro(st) }))),
+          ...marcadores.map((m) => ({ tipo: "Marcador", rotulo: m.nome, aplicar: () => setMarcador(m.id) })),
+          ...formasEnvio.map(([r]) => ({ tipo: "Envio", rotulo: r, aplicar: () => setFormaEnvio(r) })),
+        ] satisfies SugestaoFiltro[]}
         filtros={<>
           <SelectMarcador valor={marcador} onChange={setMarcador} todos={marcadores} />
           {formasEnvio.length > 0 && (
@@ -376,9 +416,8 @@ export default function Pedidos({ area = "pecas" }: { area?: "pecas" | "maquinas
             </button>
           )}
         </>} />
-      {!quadro && <ChipsSituacao valor={filtro} onChange={setFiltro} cores={CORES_STATUS}
-        opcoes={STATUS.map((st) => ({ value: st, label: area === "maquinas" && st === "orcamento" ? "Propostas" : ROTULO_STATUS[st], n: st === "todos" ? semSituacao.length : semSituacao.filter((x) => x.status === st).length }))} />}
       {vePagamento && <ChipsPagamento valor={pagamento} onChange={setPagamento} lista={quadro ? filtrados : semPagamento} info={info} />}
+      {vePagamento && !destaque && <ResumoDoPeriodo r={resumo} outra={resumoOutra} area={area} periodo={rotuloPeriodo(periodo, dia)} />}
 
       {quadro && (
         <KanbanVendas vendas={semSituacao} onAbrir={(p) => setAberto({ ...p, itens: p.itens ?? [] })} rotulos={area === "maquinas" ? { orcamento: "Propostas comerciais" } : undefined}
@@ -393,7 +432,8 @@ export default function Pedidos({ area = "pecas" }: { area?: "pecas" | "maquinas
       {!quadro && <>
       {/* Celular: cartões */}
       <div className="space-y-2 md:hidden">
-        {lista.length > 0 && (
+        {/* "Marcar todos" só depois de marcar o primeiro (no celular era uma linha a mais antes da lista) */}
+        {lista.length > 0 && selecionados.length > 0 && (
           <label className="flex items-center gap-2 px-1 text-sm text-slate-600">
             <input type="checkbox" className="h-5 w-5" checked={lista.every((p) => selecao.tem(p.id))} onChange={() => selecao.alternarTodos(lista.map((p) => p.id))} />
             Marcar todos da lista
@@ -404,7 +444,7 @@ export default function Pedidos({ area = "pecas" }: { area?: "pecas" | "maquinas
           <input type="checkbox" className="absolute right-3 top-3 z-acima h-5 w-5" checked={selecao.tem(p.id)} onChange={() => selecao.alternar(p.id)} aria-label={`Marcar o pedido ${p.numero}`} />
           {/* celular: nº e etiquetas numa linha, o cliente na linha de baixo (até 2 linhas), a situação em fila e o valor à direita da data */}
           <button type="button" onClick={() => setAberto({ ...p, itens: p.itens ?? [] })}
-            className="linha-clicavel flex gap-3 p-3 pb-1.5 active:bg-slate-50">
+            className="linha-clicavel flex w-full gap-3 p-3 pb-2 text-left active:bg-slate-50">
             <MiniaturaVenda url={info.get(p.id)?.foto ?? null} nItens={(p.itens ?? []).length} />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 pr-8 text-sm">
@@ -423,18 +463,18 @@ export default function Pedidos({ area = "pecas" }: { area?: "pecas" | "maquinas
               <div className="mt-1 text-xs leading-snug text-slate-500">
                 {dataBR(p.created_at).replace(/\/(\d{2})(\d{2})$/, "/$2")} · {(p.itens ?? []).length} {(p.itens ?? []).length === 1 ? "item" : "itens"}{opsDe(p.id).map((o) => ` · OP #${o.numero}`).join("")}{info.get(p.id)?.nf && ` · NF ${info.get(p.id)!.nf}`}
               </div>
-              {/* pagamento e envio em ícone, como no Tiny */}
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                {vePagamento && <span className="flex items-center gap-1.5"><IconeMeio meio={info.get(p.id)?.meio ?? null} /><EtiquetaPagamento pg={info.get(p.id)?.pg ?? null} compacta /></span>}
-                {info.get(p.id) && <IconeEnvio envio={info.get(p.id)!.envio} compacto />}
-              </div>
               {!!p.marcadores?.length && <div className="mt-1.5"><ChipsMarcadores ids={p.marcadores} todos={marcadores} pequeno /></div>}
             </div>
           </button>
-          <div className="flex items-center justify-between gap-2 px-2 pb-1.5">
+          {/* pagamento e envio (como no Tiny) na mesma linha das ações: marcadores e o menu "…"; o cartão inteiro abre a venda
+              (sem o "Abrir" repetido, que ocupava uma linha a mais em cada venda) */}
+          <div className="flex items-center gap-1 pb-2 pl-16 pr-2">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1.5">
+              {vePagamento && <span className="flex items-center gap-1.5"><IconeMeio meio={info.get(p.id)?.meio ?? null} /><EtiquetaPagamento pg={info.get(p.id)?.pg ?? null} compacta /></span>}
+              {info.get(p.id) && <IconeEnvio envio={info.get(p.id)!.envio} compacto />}
+            </div>
             <BotaoMarcadores tabela="pedidos" registro={p} nome={["venda", "vendas"]} />
-            <span className="flex items-center gap-1">{menuVenda(p)}
-            <button type="button" onClick={() => setAberto({ ...p, itens: p.itens ?? [] })} className="link-acao flex items-center gap-0.5 px-2 py-1 text-sm">Abrir <ChevronRight size={16} /></button></span>
+            {menuVenda(p)}
           </div>
           </div>
         ))}
@@ -525,7 +565,7 @@ function ChipsPagamento({ valor, onChange, lista, info }: {
 }) {
   const n = (s: SituacaoPagamento) => lista.filter((p) => info.get(p.id)?.pg?.situacao === s).length;
   return (
-    <div className="-mt-1 mb-3 flex flex-wrap items-center gap-1.5" role="group" aria-label="Pagamento">
+    <div className="faixa-chips -mt-1 mb-3 items-center" role="group" aria-label="Pagamento">
       <span className="mr-0.5 text-xs font-semibold text-slate-500">Pagamento:</span>
       {ORDEM_PAGAMENTO.map((s) => {
         const qtd = n(s);
@@ -545,13 +585,9 @@ function ChipsPagamento({ valor, onChange, lista, info }: {
 }
 
 /** Cor de cada situação nos filtros (a mesma dos selos da lista); fundo sólido não muda com o tema. */
-const CORES_STATUS: Partial<Record<(typeof STATUS)[number], { ponto: string; ativo: string }>> = {
-  todos: { ponto: "bg-slate-400", ativo: "bg-solido-cinza" },
-  orcamento: { ponto: "bg-purple-500", ativo: "bg-fixo-violet-600" },
-  aprovado: { ponto: "bg-sky-500", ativo: "bg-solido-azul" },
-  faturado: { ponto: "bg-indigo-500", ativo: "bg-fixo-indigo-700" },
-  entregue: { ponto: "bg-emerald-500", ativo: "bg-solido-verde" },
-  cancelado: { ponto: "bg-red-500", ativo: "bg-solido-vermelho" },
+/** Bolinha de cada situação na lista de visões (a mesma cor das colunas do quadro). */
+const COR_VISAO_STATUS: Partial<Record<(typeof STATUS)[number], string>> = {
+  orcamento: "bg-purple-500", aprovado: "bg-sky-500", faturado: "bg-indigo-500", entregue: "bg-emerald-500", cancelado: "bg-red-500",
 };
 
 /** Cor da situação que veio do Tiny, pelo nome (entregue, faturado, cancelado…). */
@@ -687,7 +723,7 @@ function PedidoModal({ pedido: inicial, onClose, onClonar }: { pedido: Partial<P
   // devolução de produtos: NF de devolução (com NF-e) ou volta ao estoque pelo pedido (sem NF)
   const [devolver, setDevolver] = useState(false);
   const invalidate = useInvalidate();
-  const { pode, tem, user_id, email: meuEmail } = usePerfil();
+  const { pode, tem, papel, user_id, email: meuEmail } = usePerfil();
   const podeEditar = pode("editar_pedidos");
   // link de pagamento (InfinitePay): vendas e financeiro veem; ao aprovar por Pix ou cartão, já sai pronto
   const verPagamento = tem("vendas", "financeiro");
@@ -701,7 +737,11 @@ function PedidoModal({ pedido: inicial, onClose, onClonar }: { pedido: Partial<P
   const ajustavel = podeEditar && !!p.id && ["aprovado", "faturado", "entregue"].includes(p.status ?? "");
   const livre = editavel || ajustavel;
   const [salvo, setSalvo] = useState(() => ({ vendedor_id: inicial.vendedor_id ?? null, comissao_percentual: inicial.comissao_percentual ?? null, origem: inicial.origem, observacoes: inicial.observacoes ?? null }));
-  const alterado = ajustavel && (["vendedor_id", "comissao_percentual", "origem", "observacoes"] as const).some((k) => ((p as any)[k] ?? null) !== ((salvo as any)[k] ?? null));
+  // dia da venda (aprovação): pedido lançado depois fica no dia em que a venda fechou (só o administrador muda)
+  const [diaVendaSalvo, setDiaVendaSalvo] = useState(() => diaLocal(inicial.aprovado_em));
+  const [diaVenda, setDiaVenda] = useState(diaVendaSalvo);
+  const alterado = ajustavel && ((["vendedor_id", "comissao_percentual", "origem", "observacoes"] as const).some((k) => ((p as any)[k] ?? null) !== ((salvo as any)[k] ?? null))
+    || (!!diaVenda && diaVenda !== diaVendaSalvo));
   // orçamento novo já vem com quem está vendendo (se a pessoa tem cadastro de vendedor)
   const vendedorPadrao = useRef(false);
   useEffect(() => {
@@ -819,7 +859,8 @@ function PedidoModal({ pedido: inicial, onClose, onClonar }: { pedido: Partial<P
     // o que veio junto da lista (contas, envios, transportadora) não é campo do pedido
     const { itens, cliente: _c, notas: _n, contas: _cr, envios: _en, transportadora: _tr, numero: _num, valor_produtos: _vp, valor_total: _vt, created_at: _ca,
       proposta_token: _pt, proposta_status: _ps, proposta_enviada_em: _pe, proposta_visualizada_em: _pv, proposta_respondida_em: _pr,
-      proposta_validade: _pval, proposta_resposta_nome: _pn, desconto_aprovado_pct: _dap, desconto_aprovado_por: _dapp, desconto_aprovado_em: _dae, ...cab } = p as any;
+      proposta_validade: _pval, proposta_resposta_nome: _pn, desconto_aprovado_pct: _dap, desconto_aprovado_por: _dapp, desconto_aprovado_em: _dae,
+      __clone: _clone, __acao: _acao, ...cab } = p as any; // __clone e __acao são marcas da tela (clonar, ação do menu), não colunas
     const dados = limpar({
       ...cab,
       parcelas: Number(cab.parcelas), intervalo_dias: Number(cab.intervalo_dias),
@@ -936,10 +977,12 @@ function PedidoModal({ pedido: inicial, onClose, onClonar }: { pedido: Partial<P
   };
 
   async function editarAprovado(motivo: string) {
-    const dados = { vendedor_id: p.vendedor_id ?? "", comissao_percentual: p.comissao_percentual ?? "", origem: p.origem, observacoes: p.observacoes ?? "" };
+    const dados = { vendedor_id: p.vendedor_id ?? "", comissao_percentual: p.comissao_percentual ?? "", origem: p.origem, observacoes: p.observacoes ?? "",
+      ...(diaVenda && diaVenda !== diaVendaSalvo ? { data_venda: diaVenda } : {}) };
     const { error } = await supabase.rpc("editar_pedido_aprovado", { p_pedido: p.id, p_dados: dados, p_motivo: motivo });
     if (error) throw error;
     setSalvo({ vendedor_id: p.vendedor_id ?? null, comissao_percentual: p.comissao_percentual ?? null, origem: p.origem, observacoes: p.observacoes ?? null });
+    setDiaVendaSalvo(diaVenda);
     notify("Pedido alterado (comissões refeitas, se mudou o vendedor ou o %)");
     invalidate("pedidos", "comissoes", "auditoria");
   }
@@ -1048,6 +1091,9 @@ function PedidoModal({ pedido: inicial, onClose, onClonar }: { pedido: Partial<P
   }
 
   const temNotaValida = p.notas?.some((n) => n.ambiente !== "homologacao" && (n.status === "autorizada" || n.status === "processando"));
+  // entrega parcial: já tem NF-e, mas de menos que o pedido; o restante sai em outra NF-e
+  const fat = faturamentoDoPedido(Number(p.valor_total ?? 0), (p.notas ?? []) as { status: string; ambiente?: string | null; valor_total?: number | null }[]);
+  const faltaFaturar = temNotaValida && !fat.emAndamento && fat.jaEmitido > 0 && fat.restante > 0.009;
   // NF-e cancelada com a venda ainda aprovada: o pedido não se perdeu, só falta faturar de novo
   const notaCancelada = !temNotaValida && (p.status === "aprovado" || p.status === "entregue")
     ? p.notas?.filter((n) => n.ambiente !== "homologacao" && n.status === "cancelada").slice(-1)[0] : undefined;
@@ -1078,6 +1124,13 @@ function PedidoModal({ pedido: inicial, onClose, onClonar }: { pedido: Partial<P
             {temNotaValida
               ? " Itens, valores e pagamento já estão na NF-e autorizada: para mudar, cancele a nota ou use Devolver produtos (NF de devolução)."
               : <> Para mudar itens, valores ou pagamento, use <b>Reabrir pedido</b>: o estoque volta, as parcelas em aberto são canceladas e o pedido vira orçamento de novo.</>}
+            {papel === "admin" && (
+              <label className="mt-2 flex flex-wrap items-center gap-2">
+                <span className="font-semibold">Data da venda</span>
+                <input type="date" className="input w-auto" value={diaVenda} max={hoje()} onChange={(e) => setDiaVenda(e.target.value)} />
+                <span className="text-xs">Venda antiga lançada agora: ponha o dia em que ela fechou (o Início e os relatórios contam por esse dia).</span>
+              </label>
+            )}
           </div>
         )}
 
@@ -1207,6 +1260,9 @@ function PedidoModal({ pedido: inicial, onClose, onClonar }: { pedido: Partial<P
         {p.id && verPagamento && ["aprovado", "faturado", "entregue"].includes(p.status ?? "") && (
           <PagamentoPedido pedido={p as any} cliente={cliente} gerarAgora={linkAgora} />
         )}
+        {p.id && tem("financeiro") && ["aprovado", "faturado", "entregue"].includes(p.status ?? "") && (
+          <OndeClientePagou pedido={{ id: p.id, numero: p.numero!, valor_total: p.valor_total ?? total, notas: (p as any).notas }} />
+        )}
         {p.itens.length > 0 && (p.status === "orcamento" || !p.id || p.proposta_status) && (
           <PropostaPainel pedido={p} cliente={cliente} podeEditar={podeEditar} gravar={gravar} pdfBase64={pdfBase64} onAlterado={recarregar} />
         )}
@@ -1216,60 +1272,51 @@ function PedidoModal({ pedido: inicial, onClose, onClonar }: { pedido: Partial<P
 
         </>)}
 
-        <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
-          {p.itens.length > 0 && (
-            <Button type="button" tom="documento" onClick={gerarPdf}><FileDown size={16} /> PDF {p.status && p.status !== "orcamento" ? "do pedido" : "do orçamento"}</Button>
-          )}
-          {cliente?.whatsapp && p.itens.length > 0 && (
-            <a href={whatsappLink(cliente.whatsapp, mensagemWhats())} target="_blank" rel="noreferrer"
-              className={`${CLASSE_BOTAO} ${TOM_ACAO.enviar}`}>
-              <MessageCircle size={16} /> Enviar no WhatsApp
-            </a>
-          )}
-          {podeEditar && p.id && p.status !== "cancelado" && !temNotaValida && (
-            <Button type="button" tom="perigo" onClick={cancelar} disabled={ocupado}><XCircle size={16} /> Cancelar pedido</Button>
-          )}
-          {podeEditar && p.id && ["aprovado", "faturado", "entregue"].includes(p.status ?? "") && !temNotaValida && !p.nf_outra_numero && (
-            <Button type="button" tom="fiscal" onClick={() => setNfOutra(true)} disabled={ocupado}
-              title="A venda saiu com a nota de outra empresa (ex.: a empresa ligada emitiu): registrar a nota sem o ERP emitir NF-e">
-              <FileCheck2 size={16} /> NF de outra empresa
-            </Button>
-          )}
-          {pode("emitir_nfe") && (p.status === "aprovado" || p.status === "entregue") && !temNotaValida && !p.nf_outra_numero && (
-            <Button type="button" tom="fiscal" onClick={() => emitirNfe()} disabled={ocupado}><FileText size={16} /> Emitir NF-e</Button>
-          )}
-          {p.id && ["aprovado", "faturado", "entregue"].includes(p.status ?? "") && (
-            <Button type="button" tom="logistica" title="Conferir, editar e imprimir as etiquetas de transporte e de volume"
-              onClick={() => etiquetas.abrir({ tipo: "pedido", pedido_id: p.id! })}><Printer size={16} /> Etiquetas</Button>
-          )}
-          {podeEditar && (p.status === "aprovado" || p.status === "faturado") && (
-            <Button type="button" tom="logistica" onClick={entregar} disabled={ocupado}><Truck size={16} /> Marcar entregue</Button>
-          )}
-          {pode("editar_os") && p.id && ["aprovado", "faturado", "entregue"].includes(p.status ?? "") && (
-            <Button type="button" tom="servico" title="Abrir uma ordem de serviço (instalação, entrega técnica, garantia) ligada a este pedido" onClick={abrirOS}><Wrench size={16} /> Abrir OS</Button>
-          )}
-          {p.id && ["aprovado", "faturado", "entregue"].includes(p.status ?? "") && tem("vendas", "financeiro") && (
-            <Button type="button" tom="logistica" title="Mandar o código de rastreio ao cliente pelo WhatsApp ou e-mail" onClick={() => setRastreio(true)}><Send size={16} /> Rastreio</Button>
-          )}
-          {onClonar && p.id && (p.itens?.length ?? 0) > 0 && (
-            <Button type="button" variant="secondary" title="Abrir um orçamento novo com o mesmo cliente, itens, pagamento e frete"
-              onClick={() => { onClonar(p as Partial<Pedido> & { itens: Item[] }); notify(`Cópia da venda #${p.numero}: confira e salve o orçamento novo`); }}><Copy size={16} /> Clonar venda</Button>
-          )}
-          {ajustavel && (
-            <Button type="button" tom="desfazer" title="Cliente devolveu tudo ou parte: com NF-e emite a NF de devolução; sem NF o estoque volta pelo pedido"
-              onClick={() => setDevolver(true)} disabled={ocupado}><Undo2 size={16} /> Devolver produtos</Button>
-          )}
-          {ajustavel && !temNotaValida && (
-            <Button type="button" tom="desfazer" onClick={() => setAcaoMotivo("reabrir")} disabled={ocupado}><RotateCcw size={16} /> Reabrir pedido</Button>
-          )}
-          {ajustavel && alterado && (
-            <Button type="button" onClick={() => setAcaoMotivo("editar")} disabled={ocupado}><Pencil size={16} /> Salvar alterações</Button>
-          )}
-          {editavel && <Button disabled={ocupado} variant="secondary">Salvar orçamento</Button>}
-          {editavel && (
-            <Button type="button" onClick={aprovar} disabled={ocupado}><CheckCircle2 size={16} /> Aprovar venda</Button>
-          )}
-        </div>
+        {(() => {
+          // ações no pé do pedido agrupadas por assunto (AcoesAgrupadas): uma principal, o resto em grupos, cancelar no fim
+          const vivo = ["aprovado", "faturado", "entregue"].includes(p.status ?? "");
+          const nfe: Acao | false = pode("emitir_nfe") && p.origem !== "marketplace" && (p.status === "aprovado" || p.status === "entregue") && !temNotaValida && !p.nf_outra_numero
+            && { chave: "nfe", rotulo: "Emitir NF-e", icone: FileText, tom: "fiscal", onClick: () => emitirNfe(), desabilitado: ocupado };
+          const restante: Acao | false = !!pode("emitir_nfe") && p.origem !== "marketplace" && !!faltaFaturar && vivo && !p.nf_outra_numero
+            && { chave: "restante", rotulo: `Emitir NF-e do restante (${brl(fat.restante)})`, icone: FileText, tom: "fiscal", titulo: `Já tem NF-e de ${brl(fat.jaEmitido)}; falta ${brl(fat.restante)}`, onClick: () => setConferirNfe(true), desabilitado: ocupado };
+          const principal: Acao | false = editavel ? { chave: "aprovar", rotulo: "Aprovar venda", icone: CheckCircle2, onClick: aprovar, desabilitado: ocupado }
+            : ajustavel && alterado ? { chave: "salvar", rotulo: "Salvar alterações", icone: Pencil, onClick: () => setAcaoMotivo("editar"), desabilitado: ocupado }
+            : nfe || restante;
+          const fora = (a: Acao | false) => a && principal && a.chave === principal.chave ? false : a;
+          return (
+            <AcoesAgrupadas
+              principal={principal}
+              grupos={[
+                { titulo: "Enviar ao cliente", acoes: [
+                  p.itens.length > 0 && { chave: "pdf", rotulo: "PDF", titulo: `PDF ${p.status && p.status !== "orcamento" ? "do pedido" : "do orçamento"}`, icone: FileDown, tom: "documento", onClick: gerarPdf },
+                  !!cliente?.whatsapp && p.itens.length > 0 && { chave: "zap", rotulo: "WhatsApp", icone: MessageCircle, tom: "enviar", href: whatsappLink(cliente!.whatsapp, mensagemWhats()), titulo: "Enviar o pedido no WhatsApp do cliente" },
+                  !!p.id && vivo && tem("vendas", "financeiro") && { chave: "rastreio", rotulo: "Rastreio", icone: Send, tom: "logistica", titulo: "Mandar o código de rastreio ao cliente pelo WhatsApp ou e-mail", onClick: () => setRastreio(true) },
+                ] },
+                { titulo: "Nota fiscal", acoes: [
+                  fora(nfe), fora(restante),
+                  podeEditar && !!p.id && vivo && !temNotaValida && !p.nf_outra_numero && { chave: "nf-outra", rotulo: "NF de outra empresa", icone: FileCheck2, tom: "fiscal", desabilitado: ocupado,
+                    titulo: "A venda saiu com a nota de outra empresa (ex.: a empresa ligada emitiu): registrar a nota sem o ERP emitir NF-e", onClick: () => setNfOutra(true) },
+                ] },
+                { titulo: "Entrega e serviço", acoes: [
+                  !!p.id && vivo && { chave: "etiquetas", rotulo: "Etiquetas", icone: Printer, tom: "logistica", titulo: "Conferir, editar e imprimir as etiquetas de transporte e de volume", onClick: () => etiquetas.abrir({ tipo: "pedido", pedido_id: p.id! }) },
+                  podeEditar && (p.status === "aprovado" || p.status === "faturado") && { chave: "entregue", rotulo: "Marcar entregue", icone: Truck, tom: "logistica", onClick: entregar, desabilitado: ocupado },
+                  pode("editar_os") && !!p.id && vivo && { chave: "os", rotulo: "Abrir OS", icone: Wrench, tom: "servico", titulo: "Abrir uma ordem de serviço (instalação, entrega técnica, garantia) ligada a este pedido", onClick: abrirOS },
+                ] },
+                { titulo: "Mais", acoes: [
+                  editavel && { chave: "salvar-orc", rotulo: "Salvar", titulo: "Salvar o orçamento sem aprovar", icone: Save, tom: "documento", submit: true, desabilitado: ocupado },
+                  !!onClonar && !!p.id && (p.itens?.length ?? 0) > 0 && { chave: "clonar", rotulo: "Clonar venda", icone: Copy, tom: "documento", titulo: "Abrir um orçamento novo com o mesmo cliente, itens, pagamento e frete",
+                    onClick: () => { onClonar!(p as Partial<Pedido> & { itens: Item[] }); notify(`Cópia da venda #${p.numero}: confira e salve o orçamento novo`); } },
+                  ajustavel && { chave: "devolver", rotulo: "Devolver", icone: Undo2, tom: "desfazer", desabilitado: ocupado,
+                    titulo: "Cliente devolveu tudo ou parte: com NF-e emite a NF de devolução; sem NF o estoque volta pelo pedido", onClick: () => setDevolver(true) },
+                ] },
+              ]}
+              perigo={[
+                ajustavel && !temNotaValida && { chave: "reabrir", rotulo: "Reabrir pedido", icone: RotateCcw, tom: "desfazer", onClick: () => setAcaoMotivo("reabrir"), desabilitado: ocupado },
+                podeEditar && !!p.id && p.status !== "cancelado" && !temNotaValida && { chave: "cancelar", rotulo: "Cancelar pedido", icone: XCircle, tom: "perigo", onClick: cancelar, desabilitado: ocupado },
+              ]}
+            />
+          );
+        })()}
       </form>
       {devolver && p.id && <DevolverProdutos pedido={{ id: p.id, numero: p.numero!, itens: p.itens, notas: p.notas as any }} onClose={() => setDevolver(false)} />}
       {nfOutra && p.id && <NfOutraModal p={p as any} onClose={() => setNfOutra(false)} onFeito={recarregarNfOutra} />}
@@ -1302,6 +1349,7 @@ function PedidoModal({ pedido: inicial, onClose, onClonar }: { pedido: Partial<P
           <p>O pedido já foi aprovado. A alteração fica na auditoria do pedido com o seu nome e o motivo.</p>
           {(p.vendedor_id ?? null) !== (salvo.vendedor_id ?? null) || (p.comissao_percentual ?? null) !== (salvo.comissao_percentual ?? null)
             ? <p>As comissões deste pedido que ainda não foram pagas são refeitas com o vendedor e o percentual novos.</p> : null}
+          {diaVenda && diaVenda !== diaVendaSalvo ? <p>A venda passa a contar no dia {dataBR(diaVenda)} (Início, relatórios e metas).</p> : null}
         </MotivoAcao>
       )}
       {acaoMotivo === "reabrir" && (

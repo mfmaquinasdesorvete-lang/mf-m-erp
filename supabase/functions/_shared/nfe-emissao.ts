@@ -6,12 +6,14 @@
 import { json } from "./cors.ts";
 import { preencherTextoNfe, type CamposNfe } from "./textoNfe.ts";
 import { HttpError, onlyDigits } from "./supabase.ts";
+import { transportadorNfe } from "./nfe-transportador.ts";
+import { semDifalNosItens } from "./nfe-contribuinte.ts";
 import { type AliquotasUf, type ConfigIbsCbs, type ItemBase, itemDoCadastro, itensTransferencia, itensVenda, type RegraTributaria } from "./nfe-impostos.ts";
 import { aplicarRetornoDoEnvio, enviarNfe } from "./nfe-envio.ts";
 import { codigoUnidade, focusProducao } from "./focusnfe.ts";
 import { pendenciaCbenef } from "./nfe-conferencia.ts";
 import { pendenciasTransferencia } from "./nfe-transferencia.ts";
-import { type AjustesNfe, aplicarAjustes, conferirMotivo, problemaIeDestinatario } from "./nfe-ajustes.ts";
+import { type AjustesNfe, aplicarAjustes, aplicarCfops, conferirMotivo, faturamentoDoPedido, problemaIeDestinatario, textoEntrega, volumesNfe } from "./nfe-ajustes.ts";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -78,10 +80,13 @@ export const camposDoPedido = (p: any): CamposNfe => ({
 
 /** NF-e de venda de um pedido aprovado (com os ajustes da conferência, se houver). */
 export async function emitirPedido(db: any, pedidoId: string, ajustes?: AjustesNfe | null) {
+  // venda do Mercado Livre com o emissor do próprio Mercado Livre (ml_contas.emitir_nfe = false): a nota é dele
+  const { data: peloML } = await db.rpc("ml_nota_pelo_ml", { p_pedido: pedidoId });
+  if (peloML === true) throw new Error("venda do Mercado Livre: a nota é emitida pelo próprio Mercado Livre, não pelo ERP");
   const [{ data: cfg }, { data: pedido }, { data: ufsLista }] = await Promise.all([
     db.from("configuracoes").select("*").eq("id", 1).single(),
     db.from("pedidos")
-      .select("*, unidade:unidades(*), cliente:clientes(*), itens:pedido_itens(*, produto:produtos(*))")
+      .select("*, unidade:unidades(*), cliente:clientes(*), itens:pedido_itens(*, produto:produtos(*)), transportadora:transportadoras(nome, cnpj, inscricao_estadual, logradouro, numero, bairro, municipio, uf)")
       .eq("id", pedidoId)
       .single(),
     db.from("icms_uf").select("*"),
@@ -90,16 +95,41 @@ export async function emitirPedido(db: any, pedidoId: string, ajustes?: AjustesN
   try { pedido.itens = aplicarAjustes(pedido.itens, ajustes); } catch (e) { throw new HttpError(400, (e as Error).message); }
   if (ajustes?.desconto != null) { if (!(Number(ajustes.desconto) >= 0)) throw new HttpError(400, "desconto inválido"); pedido.desconto = Number(ajustes.desconto); }
   if (ajustes?.frete != null) { if (!(Number(ajustes.frete) >= 0)) throw new HttpError(400, "frete inválido"); pedido.frete = Number(ajustes.frete); }
-  if (!["aprovado", "entregue"].includes(pedido.status)) {
+  if (ajustes?.modalidade_frete != null) {
+    if (![0, 1, 2, 3, 4, 9].includes(Number(ajustes.modalidade_frete))) throw new HttpError(400, "modalidade do frete inválida");
+    pedido.modalidade_frete = Number(ajustes.modalidade_frete);
+  }
+  if (ajustes && "transportadora_id" in ajustes) {
+    pedido.transportadora = null;
+    if (ajustes.transportadora_id) {
+      const { data: t } = await db.from("transportadoras").select("nome, cnpj, inscricao_estadual, logradouro, numero, bairro, municipio, uf").eq("id", ajustes.transportadora_id).maybeSingle();
+      if (!t) throw new HttpError(400, "transportadora não encontrada");
+      pedido.transportadora = t;
+    }
+  }
+  // outro cliente do cadastro como destinatário (escolhido na tela Conferir a NF-e); o pedido não muda
+  if (ajustes?.cliente_id && ajustes.cliente_id !== pedido.cliente_id) {
+    const { data: outro } = await db.from("clientes").select("*").eq("id", ajustes.cliente_id).maybeSingle();
+    if (!outro) throw new HttpError(400, "cliente escolhido para a nota não encontrado");
+    pedido.cliente = outro;
+  }
+  let volumes: Record<string, unknown> = {};
+  try { volumes = volumesNfe(ajustes?.volumes); } catch (e) { throw new HttpError(400, (e as Error).message); }
+  const naturezaAjustada = String(ajustes?.natureza_operacao ?? "").trim().slice(0, 60);
+  const entrega = textoEntrega(ajustes?.entrega);
+  const { data: existentes } = await db.from("notas_fiscais").select("status, ambiente, valor_total").eq("pedido_id", pedidoId);
+  const fat = faturamentoDoPedido(Number(pedido.valor_total), existentes ?? []);
+  if (fat.emAndamento) throw new HttpError(400, "pedido já possui NF-e em processamento: aguarde a resposta da SEFAZ");
+  // já tem NF-e: só a do restante (entrega parcial), escolhendo os itens na tela "Conferir a NF-e"
+  if (fat.jaEmitido > 0) {
+    if (fat.restante <= 0.009) throw new HttpError(400, "pedido já possui NF-e do valor todo");
+    if (!ajustes) throw new HttpError(400, `o pedido já tem NF-e de R$ ${fat.jaEmitido.toFixed(2).replace(".", ",")}: emita o restante pela tela Conferir a NF-e`);
+  }
+  if (!["aprovado", "entregue"].includes(pedido.status) && !(fat.jaEmitido > 0 && pedido.status === "faturado")) {
     throw new HttpError(400, "só é possível emitir NF-e de pedidos aprovados");
   }
   const u = pedido.unidade;
   exigirEmitente(u);
-
-  const { data: existentes } = await db.from("notas_fiscais").select("status, ambiente").eq("pedido_id", pedidoId);
-  if (existentes?.some((n: any) => n.ambiente !== "homologacao" && ["autorizada", "processando", "contingencia"].includes(n.status))) {
-    throw new HttpError(400, "pedido já possui NF-e autorizada ou em processamento");
-  }
 
   const c = pedido.cliente;
   const doc = onlyDigits(c.cpf_cnpj);
@@ -128,10 +158,16 @@ export async function emitirPedido(db: any, pedidoId: string, ajustes?: AjustesN
   const items = itensVenda(u, { uf: c.uf.toUpperCase(), contribuinte }, pedido.itens.map((i: any, idx: number) =>
     itemBase(i.produto, i.numero_serie ? `${i.descricao} - Nº série ${i.numero_serie}` : i.descricao, i.quantidade, i.valor_unitario,
       { desconto: descontos[idx], frete: fretes[idx] })), ufs, { regras: await regrasDa(db, u.id), unidade_id: u.id, usadas, ibsCbs: configIbsCbs(cfg) });
-  exigirCbenef(u.uf, items, "Ponha o código na regra de tributação que dá esse CST (Notas fiscais → Regras de tributação), conforme o contador.");
+  // CFOP escolhido na conferência, item a item (na ordem dos itens do pedido)
+  const cfops = pedido.itens.map((i: any) => ajustes?.itens?.find((a) => a.id === i.id)?.cfop);
+  let itemsNota: Record<string, unknown>[] = items;
+  try { itemsNota = aplicarCfops(items, cfops, interestadual); } catch (e) { throw new HttpError(400, (e as Error).message); }
+  exigirCbenef(u.uf, itemsNota, "Ponha o código na regra de tributação que dá esse CST (Notas fiscais → Regras de tributação), conforme o contador.");
 
+  // DIFAL na nota só para não contribuinte (indicador 9): isento (2) com o grupo é recusado (rejeição 695)
+  if ((c.tipo_pessoa === "PJ" ? Number(c.contribuinte_icms) : 9) !== 9) semDifalNosItens(itemsNota as any[]);
   const payload = {
-    natureza_operacao: u.natureza_operacao,
+    natureza_operacao: naturezaAjustada || u.natureza_operacao,
     data_emissao: new Date().toISOString(),
     tipo_documento: 1,
     finalidade_emissao: 1,
@@ -155,15 +191,22 @@ export async function emitirPedido(db: any, pedidoId: string, ajustes?: AjustesN
     telefone_destinatario: onlyDigits(c.telefone || c.whatsapp) || undefined,
     email_destinatario: c.email || undefined,
     modalidade_frete: pedido.modalidade_frete,
+    ...transportadorNfe(pedido.modalidade_frete, pedido.transportadora),
+    ...volumes,
     informacoes_adicionais_contribuinte: (ajustes?.informacoes != null
-      ? [ajustes.informacoes.trim(), observacoes(usadas)]
+      ? [ajustes.informacoes.trim(), entrega, observacoes(usadas)]
       : [`Pedido #${pedido.numero}`, pedido.observacoes, observacoes(usadas), preencherTextoNfe(u.informacoes_complementares, camposDoPedido(pedido))]).filter(Boolean).join(" - "),
-    items,
+    items: itemsNota,
   };
   const valorNota = r2(pedido.itens.reduce((t: number, i: any) => t + Number(i.valor_total), 0) - Number(pedido.desconto || 0) + Number(pedido.frete || 0));
   let motivo: string | null = null;
-  if (ajustes) { try { motivo = conferirMotivo(valorNota, Number(pedido.valor_total), ajustes.motivo); } catch (e) { throw new HttpError(400, (e as Error).message); } }
-  if (motivo) await db.from("pedido_ocorrencias").insert({ pedido_id: pedidoId, autor_nome: "Emissão de NF-e", texto: `NF-e de R$ ${valorNota.toFixed(2).replace(".", ",")} para pedido de R$ ${Number(pedido.valor_total).toFixed(2).replace(".", ",")}. Motivo: ${motivo}` });
+  // a conta é contra o que falta faturar (o pedido todo, se ainda não tem NF-e)
+  const base = fat.jaEmitido > 0 ? fat.restante : Number(pedido.valor_total);
+  if (fat.jaEmitido > 0 && valorNota > base + 0.009) {
+    throw new HttpError(400, `a NF-e (R$ ${valorNota.toFixed(2).replace(".", ",")}) passa do que falta faturar no pedido (R$ ${base.toFixed(2).replace(".", ",")})`);
+  }
+  if (ajustes) { try { motivo = conferirMotivo(valorNota, base, ajustes.motivo); } catch (e) { throw new HttpError(400, (e as Error).message); } }
+  if (motivo) await db.from("pedido_ocorrencias").insert({ pedido_id: pedidoId, autor_nome: "Emissão de NF-e", texto: `NF-e de R$ ${valorNota.toFixed(2).replace(".", ",")} para ${fat.jaEmitido > 0 ? "o restante" : "pedido"} de R$ ${base.toFixed(2).replace(".", ",")}. Motivo: ${motivo}` });
 
   // Cada tentativa usa uma referência nova, para poder reenviar após erro de validação.
   const referencia = `pedido-${pedido.numero}-${(existentes?.length ?? 0) + 1}`;
@@ -231,7 +274,8 @@ export async function emitirTransferencia(db: any, transferenciaId: string) {
 }
 
 /**
- * NF-e automática: pedidos aprovados sem nota (de qualquer canal) têm a nota emitida.
+ * NF-e automática: pedidos aprovados sem nota (de qualquer canal) têm a nota emitida, menos as vendas do Mercado Livre
+ * cuja nota é emitida por ele (ml_nota_pelo_ml).
  * Só tenta uma vez por pedido: se der erro, fica para alguém corrigir o cadastro e emitir pelo botão.
  */
 export async function emitirAutomaticas(db: any) {
@@ -242,6 +286,8 @@ export async function emitirAutomaticas(db: any) {
   let n = 0;
   for (const p of pedidos ?? []) {
     if (p.notas?.length) continue;
+    const { data: peloML } = await db.rpc("ml_nota_pelo_ml", { p_pedido: p.id });
+    if (peloML === true) continue;
     try { await emitirPedido(db, p.id); n++; } catch (e) {
       await db.from("notas_fiscais").insert({ pedido_id: p.id, referencia: `pedido-auto-${p.id}`, status: "erro", mensagem: `NF-e automática: ${(e as Error).message}` });
     }
