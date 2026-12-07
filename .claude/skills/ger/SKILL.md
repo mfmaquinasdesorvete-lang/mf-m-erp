@@ -54,6 +54,7 @@ Cuido de todo o resto do ERP: vendas, máquinas, cadastros, financeiro, produç�
 - `supabase/migrations/` (a mais nova que mexeu na tabela vale) e `src/lib/__tests__/`.
 
 ## Cuidados conhecidos
+- Condições gerais e rodapé da proposta (Configurações) são da proposta de máquina: só saem quando é máquina e ainda é orçamento (PDF e link do cliente). Não voltar a pôr no pedido de venda nem no orçamento de peças (decisão de 07/12).
 - Venda conta pelo dia da venda: `diaDaVenda(p)` (aprovado_em, senão created_at), nunca `p.created_at` sozinho; a consulta
   de pedidos de um período filtra `created_at.gte` OU `aprovado_em.gte`. Tirar o vendedor do pedido zera o % da comissão
   do pedido (volta ao padrão do vendedor ao escolher outro): avisar a usuária.

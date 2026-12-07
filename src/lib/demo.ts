@@ -4437,6 +4437,7 @@ const rpcs: Record<string, (a: any) => { data: any; error: any }> = {
       } : null,
       empresa: { nome: cfg.nome_fantasia, razao_social: cfg.razao_social, cnpj: cfg.cnpj, whatsapp: cfg.whatsapp, telefone: cfg.telefone, email: cfg.email, endereco: cfg.endereco, municipio: cfg.municipio, uf: cfg.uf, termo_garantia: cfg.termo_garantia },
       layout: { titulo: cfg.proposta_titulo, apresentacao: cfg.proposta_apresentacao, condicoes: cfg.proposta_condicoes, rodape: cfg.proposta_rodape, cor: cfg.proposta_cor },
+      comercial: db.pedido_itens.some((i) => i.pedido_id === p.id && db.produtos.find((x) => x.id === i.produto_id)?.tipo === "maquina"),
     } };
   },
   proposta_responder: ({ p_token, p_aprovar, p_nome, p_motivo, p_texto }) => {

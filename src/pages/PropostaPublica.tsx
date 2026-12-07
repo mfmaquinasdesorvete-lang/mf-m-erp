@@ -126,7 +126,8 @@ export default function PropostaPublica() {
           </div>
 
           {p.observacoes && <Bloco titulo="Observações">{p.observacoes}</Bloco>}
-          {p.layout.condicoes && <Bloco titulo="Condições">{p.layout.condicoes}</Bloco>}
+          {/* condições gerais e rodapé: só na proposta de máquina (decisão da usuária, 07/12) */}
+          {p.comercial && p.layout.condicoes && <Bloco titulo="Condições">{p.layout.condicoes}</Bloco>}
           {p.itens.some((i) => i.garantia_meses) && p.empresa.termo_garantia && <Bloco titulo="Garantia">{p.empresa.termo_garantia}</Bloco>}
           {p.itens.some((i) => i.usada) && <Bloco titulo="Máquina usada">{p.empresa.termo_usada || TEXTOS_PADRAO.usada_termo}</Bloco>}
           {p.comercial && p.vendedor && (
@@ -149,7 +150,7 @@ export default function PropostaPublica() {
           </div>
         </div>
         <footer className="border-t border-slate-200 px-6 py-4 text-xs text-slate-500">
-          {p.layout.rodape && <p className="mb-1 whitespace-pre-line">{p.layout.rodape}</p>}
+          {p.comercial && p.layout.rodape && <p className="mb-1 whitespace-pre-line">{p.layout.rodape}</p>}
           {[p.empresa.endereco, p.empresa.municipio && `${p.empresa.municipio}/${p.empresa.uf ?? ""}`, p.empresa.telefone, p.empresa.email].filter(Boolean).join(" · ")}
         </footer>
       </div>

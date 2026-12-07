@@ -99,8 +99,8 @@ export function ConfigOrcamentos() {
             </label>
             <div className="self-end pb-1"><Opcao ligado={!!cfg.proposta_fotos} onChange={(v) => mudar({ proposta_fotos: v })}>Mostrar fotos dos produtos</Opcao></div>
             {texto("proposta_apresentacao", "Apresentação (aparece no começo)")}
-            {texto("proposta_condicoes", "Condições gerais (instalação, entrega, treinamento…)")}
-            {texto("proposta_rodape", "Rodapé (opcional)", 2)}
+            {texto("proposta_condicoes", "Condições gerais (instalação, entrega, treinamento…): só na proposta de máquina")}
+            {texto("proposta_rodape", "Rodapé (opcional): só na proposta de máquina", 2)}
           </div>
         </Bloco>
 
