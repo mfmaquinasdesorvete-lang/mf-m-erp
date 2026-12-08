@@ -1,0 +1,62 @@
+# Projeto do Xcode do app Ditado para iPhone (gerado pelo XcodeGen: rode ./gerar-projeto.sh num Mac).
+# O app grava e entende a fala (a Apple não deixa teclado usar o microfone); o teclado só mostra e escreve o texto.
+name: Ditado
+options:
+  bundleIdPrefix: ai.myfrost
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ${DITADO_TIME_APPLE}
+    CODE_SIGN_STYLE: Automatic
+targets:
+  Ditado:
+    type: application
+    platform: iOS
+    sources: [Ditado, Comum]
+    dependencies:
+      - target: Teclado
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ai.myfrost.ditado
+        CODE_SIGN_ENTITLEMENTS: Ditado/Ditado.entitlements
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: Ditado/Info.plist
+      properties:
+        CFBundleDisplayName: Ditado
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [audio]
+        NSMicrophoneUsageDescription: O Ditado usa o microfone para ouvir o que você fala e escrever no teclado.
+        NSSpeechRecognitionUsageDescription: O Ditado transforma a sua fala em texto com o reconhecimento de fala do iPhone.
+        CFBundleURLTypes:
+          - CFBundleURLName: ai.myfrost.ditado
+            CFBundleURLSchemes: [ditado]
+        ERPURL: ${VITE_SUPABASE_URL}
+        ERPChave: ${VITE_SUPABASE_ANON_KEY}
+  Teclado:
+    type: app-extension
+    platform: iOS
+    sources: [Teclado, Comum]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ai.myfrost.ditado.teclado
+        CODE_SIGN_ENTITLEMENTS: Teclado/Teclado.entitlements
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: Teclado/Info.plist
+      properties:
+        CFBundleDisplayName: Ditado
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).TecladoViewController
+          NSExtensionAttributes:
+            IsASCIICapable: false
+            PrefersRightToLeft: false
+            PrimaryLanguage: pt-BR
+            RequestsOpenAccess: true

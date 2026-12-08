@@ -1,0 +1,44 @@
+# Confere se o app Ditado do iPhone (app + teclado) compila, num Mac do GitHub, sem assinatura.
+# Não gera arquivo para instalar: instalar no iPhone pede um Mac com o Xcode e a conta de desenvolvedor da Apple
+# (passo a passo em apps/ditado-ios/gerar-projeto.sh).
+name: App Ditado (iPhone)
+
+on:
+  push:
+    paths:
+      - "apps/ditado-ios/**"
+      - ".github/workflows/ditado-ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ditado-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compilar:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar o XcodeGen
+        run: brew install xcodegen
+
+      - name: Gerar o projeto do Xcode
+        working-directory: apps/ditado-ios
+        run: ./gerar-projeto.sh
+
+      - name: Compilar para o simulador (sem assinatura)
+        working-directory: apps/ditado-ios
+        shell: bash
+        run: |
+          set +e
+          xcodebuild -project Ditado.xcodeproj -target Ditado -sdk iphonesimulator -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO build > build.log 2>&1
+          status=$?
+          grep -E "(error|warning): " build.log | grep -v "/DerivedData/" | sort -u | head -150
+          tail -n 25 build.log
+          exit $status
