@@ -3,18 +3,20 @@ Atualizado em 08/12/2026.
 
 ## Estado agora
 Teclado de ditado no celular, no estilo Typeless: a pessoa fala e o texto entra limpo e pontuado em qualquer app.
-O Android está montado (APK) e o iPhone compila; falta publicar a função ia-ditado e o teste no aparelho da usuária.
+O Android está montado (APK) e a função ia-ditado está no ar; o iPhone compila. Falta o teste no aparelho da usuária.
 
 ## No ar
-- Nada no ar ainda. O APK do Android sai do GitHub Actions ("App Ditado (Android)"); o iPhone passa no teste de
-  montagem ("App Ditado (iPhone)", sem assinatura).
+- Função `ia-ditado` publicada em 08/12 (commit 4c46668): sem login responde 401, só com a chave pública "sessão
+  inválida". Usa a chave geral de IA de Configurações (não tem chave própria).
+- APK do Android 1.0.1 entregue no chat, com a página de instalação. Sai do GitHub Actions ("App Ditado (Android)").
+- iPhone: passa no teste de montagem ("App Ditado (iPhone)", sem assinatura). Não instalado.
+- O nome "Teclado de ditado" na lista de uso das IAs entra no site na próxima publicação do site (até lá aparece
+  "ia-ditado").
 
 ## Em andamento
-- Função `ia-ditado`: pronta no código (testes e deno check ok), esperando o "Pode publicar".
-- PR da branch do chat para a paineis-no-ar.
+- Nada: o código está na paineis-no-ar.
 
 ## Esperando a usuária
-- Autorizar a publicação da função ia-ditado (sem ela o texto entra como foi falado, sem a limpeza).
 - Testar o Android no celular dela: instalar o APK, os 3 passos do app, ditar no WhatsApp e no e-mail.
 - Chave de assinatura do Android (FAZ): segredos DITADO_KEYSTORE_B64 e DITADO_KEYSTORE_SENHA no GitHub. Sem eles
   cada APK sai com chave de teste e a versão nova pede desinstalar a antiga.
@@ -34,7 +36,6 @@ O Android está montado (APK) e o iPhone compila; falta publicar a função ia-d
 - Registro de uso: só "N palavras ditadas" e o tipo de app. O texto ditado nunca vai para log nem para o banco.
 
 ## Próximos passos
-1. Publicar a função ia-ditado (com a trava de publicação) e conferir que responde 401 sem login.
-2. Teste real no Android da usuária; marcar "feito" em Sobre → Pedidos só depois dele.
-3. Com a chave de assinatura no GitHub, montar o APK de novo (versões seguintes instalam por cima).
-4. iPhone: quando houver Mac e conta Apple, gerar o projeto, instalar pelo cabo e testar.
+1. Teste real no Android da usuária; marcar "feito" em Sobre → Pedidos só depois dele (hoje está "precisa de você").
+2. Com a chave de assinatura no GitHub, montar o APK de novo (versões seguintes instalam por cima).
+3. iPhone: quando houver Mac e conta Apple, gerar o projeto, instalar pelo cabo e testar (página própria).
