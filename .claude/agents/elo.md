@@ -39,6 +39,7 @@ só. Seu trabalho é fazer com que nenhum deles esqueça quem é, o que faz e as
 | FAZ | Acompanhamento e o que só você faz | Confere os pedidos e cobra os chats; lista e cobra o que só a usuária faz nos painéis |
 | REV | Revisão (velocidade, links e repetidos) | Audita velocidade, links, itens mortos e repetidos; documentos .md da pasta docs/ |
 | SFT | Soft Premium (novo ERP) | ERP enxuto de outra empresa (matriz SC, filial SP): o que entra, receitas que baixam o estoque, banco e site próprios |
+| VOZ | Teclado de ditado | Teclado de ditado no celular (Android e iPhone): fala e o texto entra limpo em qualquer app; função ia-ditado |
 
 Chat novo: escolha 3 letras que lembrem o assunto, sem repetir as de cima, e acrescente na tabela, no `CLAUDE.md`, na
 `chats_claude` e crie a skill. Título da sessão no formato "NN ícone SIGLA · Nome — o que faz", com o próximo

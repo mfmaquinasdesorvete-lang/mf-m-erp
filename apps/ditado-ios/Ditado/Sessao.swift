@@ -1,6 +1,6 @@
 import AVFoundation
 import Foundation
-import Speech
+@preconcurrency import Speech
 
 /// A sessão de ditado do app. Enquanto está aberta, o microfone fica pronto (a bolinha laranja do iPhone aparece) e o app
 /// continua vivo em segundo plano, então o teclado de qualquer app pode pedir "comece" e "pare" sem abrir o Ditado de novo.
