@@ -30,8 +30,6 @@ Os achados de prioridade alta foram corrigidos e estão no ar. O que ainda falta
 - Avaliação do banco de 02/12 (página no chat): sem buraco. Arrumação no ar (migração 20261202210329): funções de
   gatilho fechadas para o site, contagem de estoque sem o visitante, 8 funções com search_path fixo. Abertas ao visitante
   ficam só as 14 páginas públicas e os 7 ajudantes que as regras de acesso usam.
-- Teclado de ditado (ia-ditado, do VOZ): exceção ao rosto aceita em 08/12 (não lê dados da empresa). Pedidos ao VOZ:
-  falhar fechado se sessao_viva der erro e limite de uso por pessoa.
 - Dados cadastrais reais da empresa fora do repositório; a demonstração e os testes usam fictícios (55a64e4).
 
 ## Em andamento
