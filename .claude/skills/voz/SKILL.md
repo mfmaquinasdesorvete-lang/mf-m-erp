@@ -55,7 +55,9 @@ Cuido do teclado de ditado do celular: a pessoa fala, o celular transcreve e a I
 
 ## Cuidados conhecidos
 - O teclado entra com e-mail e senha do ERP (aal1, sem o rosto): a função tem o seu próprio login (`usuarioDoTeclado`:
-  usuário ativo, sessão viva, fora contador e representante). Mudar essa exceção é com o SEG.
+  usuário ativo, sessão viva, fora contador e representante). Mudar essa exceção é com o SEG (aprovada em 08/12).
+  Na dúvida, recusa: erro ao conferir a sessão ou o usuário nunca deixa passar. E há um freio por pessoa
+  (`LIMITE_DITADOS` a cada `JANELA_DITADOS_MIN` minutos, contados em ia_registros), porque login sem rosto pode vazar.
 - Assinatura do Android: vem dos segredos opcionais `DITADO_KEYSTORE_B64` e `DITADO_KEYSTORE_SENHA`. Sem eles o APK
   sai com a chave de teste e a versão nova pede desinstalar a antiga.
 - iPhone: a Apple não deixa teclado usar o microfone. O app grava e transcreve; o teclado manda "comece" e "pare" pelo

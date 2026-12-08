@@ -14,7 +14,8 @@ import { conferirIaLigada, registrarIa } from "../_shared/ia-controle.ts";
 import { erroDaIa, MODELO_LEVE, MODELO_PADRAO, opcoesModelo } from "../_shared/ia-anthropic.ts";
 import { usoDaIa } from "../_shared/ia-custo.ts";
 import {
-  contarPalavras, ESQUEMA_DITADO, INSTRUCOES_DITADO, LIMITE_ANTES, limparEntrada, montarPedidoDitado, normalizarDitado, tipoDeApp,
+  contarPalavras, ESQUEMA_DITADO, INSTRUCOES_DITADO, JANELA_DITADOS_MIN, LIMITE_ANTES, LIMITE_DITADOS, limparEntrada,
+  montarPedidoDitado, normalizarDitado, tipoDeApp,
 } from "../_shared/ia-ditado.ts";
 
 /** Login do teclado: usuário do ERP ativo (fora contador e representante) e sessão que não foi derrubada. */
@@ -30,9 +31,20 @@ async function usuarioDoTeclado(req: Request, db: ReturnType<typeof adminClient>
     userClient.rpc("sessao_viva"),
     db.from("usuarios_erp").select("ativo, papel").eq("user_id", user.id).maybeSingle(),
   ]);
-  if (viva.data === false) throw new HttpError(401, "sessão encerrada");
+  // na dúvida, recusa: erro ao conferir a sessão ou o usuário nunca deixa passar
+  if (viva.error || viva.data !== true) throw new HttpError(401, "sessão encerrada");
+  if (u.error) throw new HttpError(500, "não deu para conferir o seu usuário: tente de novo");
   if (!u.data?.ativo || ["contador", "representante"].includes(u.data.papel)) throw new HttpError(403, "usuário sem acesso ao ERP");
   return user.id;
+}
+
+/** Freio para login roubado: no máximo LIMITE_DITADOS ditados por pessoa a cada JANELA_DITADOS_MIN minutos. */
+async function conferirLimite(db: ReturnType<typeof adminClient>, userId: string) {
+  const desde = new Date(Date.now() - JANELA_DITADOS_MIN * 60_000).toISOString();
+  const { count, error } = await db.from("ia_registros").select("id", { count: "exact", head: true })
+    .eq("funcao", "ia-ditado").eq("user_id", userId).gte("criado_em", desde);
+  if (error) throw new HttpError(500, "não deu para conferir o uso da IA: tente de novo");
+  if ((count ?? 0) >= LIMITE_DITADOS) throw new HttpError(429, "Muitos ditados seguidos: espere um pouco.");
 }
 
 Deno.serve(async (req) => {
@@ -54,6 +66,7 @@ Deno.serve(async (req) => {
     const antes = typeof body.antes === "string" ? body.antes.slice(-LIMITE_ANTES) : "";
     const tipo = tipoDeApp(typeof body.app === "string" ? body.app : null);
     const { modeloLeve } = await conferirIaLigada(db);
+    await conferirLimite(db, userId);
     uso = { acao: tipo, resumo: `${contarPalavras(texto)} palavras ditadas` };
 
     const client = new Anthropic({ apiKey: chave });

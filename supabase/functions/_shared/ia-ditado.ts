@@ -5,6 +5,9 @@
 
 export const LIMITE_DITADO = 8000; // letras faladas por vez (uns 10 minutos de fala)
 export const LIMITE_ANTES = 200; // letras que já estão no campo antes do cursor (só para continuar a frase)
+/** Freio de uso por pessoa (pedido do SEG em 08/12): ditados registrados na janela. */
+export const LIMITE_DITADOS = 60;
+export const JANELA_DITADOS_MIN = 5;
 
 export type TipoApp = "conversa" | "email" | "documento" | "outro";
 
