@@ -41,6 +41,10 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 2.120.0
+      # provisório (08/12): apaga a ia-ditado, que saiu do ERP; sai no próximo commit
+      - name: Apagar a ia-ditado
+        if: inputs.funcoes == 'apagar-ia-ditado'
+        run: supabase functions delete ia-ditado --project-ref "$PROJECT_REF"
       - name: Edge Functions
         env:
           SO: ${{ inputs.funcoes }}
