@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tela do app: os 3 passos para o teclado funcionar, as opções e um campo para testar. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/fundo"
+    android:fillViewport="true"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityHeading="true"
+            android:text="Ditado"
+            android:textColor="@color/texto"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <TextView
+            style="@style/Texto"
+            android:layout_marginBottom="16dp"
+            android:text="Você fala e o texto entra limpo e pontuado em qualquer app: WhatsApp, e-mail, ERP." />
+
+        <!-- 1. Microfone -->
+        <LinearLayout style="@style/Cartao">
+            <TextView style="@style/Titulo" android:accessibilityHeading="true" android:text="1. Microfone" />
+            <TextView android:id="@+id/statusMic" style="@style/Texto" />
+            <TextView android:id="@+id/botaoMic" style="@style/Botao" android:text="Permitir o microfone" />
+        </LinearLayout>
+
+        <!-- 2. Teclado -->
+        <LinearLayout style="@style/Cartao">
+            <TextView style="@style/Titulo" android:accessibilityHeading="true" android:text="2. Ligar o teclado" />
+            <TextView android:id="@+id/statusTeclado" style="@style/Texto" />
+            <TextView android:id="@+id/botaoAtivar" style="@style/Botao" android:text="Abrir os teclados do Android" />
+            <TextView android:id="@+id/botaoEscolher" style="@style/Botao" android:text="Trocar para o Ditado" />
+        </LinearLayout>
+
+        <!-- 3. Login do ERP -->
+        <LinearLayout style="@style/Cartao">
+            <TextView style="@style/Titulo" android:accessibilityHeading="true" android:text="3. Login do ERP" />
+            <TextView android:id="@+id/statusLogin" style="@style/Texto" />
+
+            <LinearLayout
+                android:id="@+id/formLogin"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <EditText
+                    android:id="@+id/email"
+                    style="@style/Campo"
+                    android:autofillHints="emailAddress"
+                    android:hint="E-mail do ERP"
+                    android:importantForAutofill="yes"
+                    android:inputType="textEmailAddress" />
+
+                <EditText
+                    android:id="@+id/senha"
+                    style="@style/Campo"
+                    android:autofillHints="password"
+                    android:hint="Senha"
+                    android:importantForAutofill="yes"
+                    android:imeOptions="actionDone"
+                    android:inputType="textPassword" />
+
+                <TextView
+                    android:id="@+id/erroLogin"
+                    style="@style/Texto"
+                    android:accessibilityLiveRegion="assertive"
+                    android:textColor="@color/erro"
+                    android:visibility="gone" />
+
+                <TextView android:id="@+id/botaoEntrar" style="@style/Botao" android:text="Entrar" />
+            </LinearLayout>
+
+            <TextView android:id="@+id/botaoSair" style="@style/Botao" android:text="Sair desta conta" android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- Opções -->
+        <LinearLayout style="@style/Cartao">
+            <TextView style="@style/Titulo" android:accessibilityHeading="true" android:text="Opções" />
+
+            <Switch
+                android:id="@+id/opcaoIA"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:minHeight="48dp"
+                android:text="Deixar o texto limpo com a IA"
+                android:textColor="@color/texto"
+                android:textSize="16sp" />
+
+            <TextView
+                style="@style/Texto"
+                android:text="Tira os “é…”, as repetições e o que você corrigiu falando, e põe a pontuação. Desligado, o texto entra como foi falado." />
+
+            <Switch
+                android:id="@+id/opcaoBipe"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:minHeight="48dp"
+                android:text="Silenciar o bipe entre as pausas"
+                android:textColor="@color/texto"
+                android:textSize="16sp" />
+
+            <TextView
+                style="@style/Texto"
+                android:text="Alguns celulares apitam toda vez que você para de falar um pouco. Com isto ligado, o som de mídia fica mudo enquanto o Ditado ouve." />
+        </LinearLayout>
+
+        <!-- Testar -->
+        <LinearLayout style="@style/Cartao">
+            <TextView style="@style/Titulo" android:accessibilityHeading="true" android:text="Testar" />
+
+            <EditText
+                android:id="@+id/teste"
+                style="@style/Campo"
+                android:gravity="top"
+                android:hint="Toque aqui, troque para o Ditado e fale"
+                android:importantForAutofill="no"
+                android:inputType="textMultiLine|textCapSentences"
+                android:minLines="4" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/versao"
+            style="@style/Texto"
+            android:gravity="center"
+            android:textSize="13sp" />
+    </LinearLayout>
+</ScrollView>

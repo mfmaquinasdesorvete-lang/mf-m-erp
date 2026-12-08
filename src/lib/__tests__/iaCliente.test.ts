@@ -41,6 +41,7 @@ describe("esquemas das IAs", () => {
       import("../../../supabase/functions/_shared/ia-orcamento"), import("../../../supabase/functions/_shared/ia-texto"),
       import("../../../supabase/functions/_shared/ia-titulos"), import("../../../supabase/functions/_shared/ia-resumo"),
       import("../../../supabase/functions/_shared/ia-busca-docs"), import("../../../supabase/functions/_shared/ia-acao"),
+      import("../../../supabase/functions/_shared/ia-ditado"),
     ]);
     const ruins: string[] = [];
     const olhar = (n: unknown, onde: string) => {
