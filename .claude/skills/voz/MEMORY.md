@@ -6,8 +6,9 @@ Teclado de ditado no celular, no estilo Typeless: a pessoa fala e o texto entra 
 O Android está montado (APK) e a função ia-ditado está no ar; o iPhone compila. Falta o teste no aparelho da usuária.
 
 ## No ar
-- Função `ia-ditado` publicada em 08/12 (commit 4c46668): sem login responde 401, só com a chave pública "sessão
-  inválida". Usa a chave geral de IA de Configurações (não tem chave própria).
+- Função `ia-ditado` publicada em 08/12 (commit 4c46668) e republicada com as proteções do SEG (a9a4bfa): recusa se
+  não conseguir conferir o login e freia em 60 ditados a cada 5 minutos por pessoa. Sem login responde 401.
+  Usa a chave geral de IA de Configurações (não tem chave própria).
 - APK do Android 1.0.1 entregue no chat, com a página de instalação. Sai do GitHub Actions ("App Ditado (Android)").
 - iPhone: passa no teste de montagem ("App Ditado (iPhone)", sem assinatura). Não instalado.
 - O nome "Teclado de ditado" na lista de uso das IAs entra no site na próxima publicação do site (até lá aparece
@@ -22,10 +23,10 @@ O Android está montado (APK) e a função ia-ditado está no ar; o iPhone compi
   cada APK sai com chave de teste e a versão nova pede desinstalar a antiga.
 - iPhone: precisa de um Mac com Xcode, XcodeGen e a conta de desenvolvedor da Apple (paga, por ano). Passo a passo
   em `apps/ditado-ios/gerar-projeto.sh`.
-- SEG: conferir a exceção do login com rosto na função (o teclado entra com e-mail e senha, sem o rosto).
 
 ## Decisões da usuária
 - 07/12: fazer os dois celulares, primeiro o Android (pronto para usar) e depois o iPhone.
+- 08/12 (SEG, não é da usuária): a exceção ao login com rosto na ia-ditado está aceita (a função não lê dados da empresa).
 
 ## Onde está
 - Função do Supabase: `supabase/functions/ia-ditado` e `_shared/ia-ditado.ts` (instruções da limpeza, tipo de app).
