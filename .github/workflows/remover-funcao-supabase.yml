@@ -1,0 +1,34 @@
+# Provisório: apaga do Supabase a função ia-ditado (teclado de ditado, que saiu do ERP em 08/12). Sai depois do uso.
+name: Remover função do Supabase
+
+on:
+  workflow_dispatch:
+    inputs:
+      funcao:
+        description: "Nome da função para apagar do Supabase"
+        required: true
+
+concurrency:
+  group: publicar-supabase
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  remover:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: antfofmwrmkadiavjycg  # ELO ERP (São Paulo)
+    steps:
+      - name: Só pela paineis-no-ar e só a ia-ditado
+        if: github.ref_name != 'paineis-no-ar' || inputs.funcao != 'ia-ditado'
+        run: |
+          echo "::error::Só apaga a ia-ditado, pela paineis-no-ar. Nada foi apagado."
+          exit 1
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.120.0
+      - name: Apagar a função
+        run: supabase functions delete ia-ditado --project-ref "$PROJECT_REF"

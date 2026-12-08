@@ -21,10 +21,9 @@ const NOME_IA: Record<string, string> = {
   "ia-voz": "Anotar por voz", "ia-busca": "Perguntar à IA", "ia-manutencao": "Dúvida de manutenção", "ia-acao": "Pedir uma ação",
   "ia-cliente": "Preencher cliente", "ia-produto": "Preencher produto e notas", "ia-orcamento": "Montar orçamento", "ia-texto": "Escrever no WhatsApp",
   "ia-titulos": "Analisar contas a pagar", "ia-resumo": "Resumir documento", "ia-busca-docs": "Achar pelo assunto",
-  "ia-ditado": "Teclado de ditado",
 };
 /** IAs que só leem e preenchem: usam o modelo econômico quando o interruptor está ligado. */
-const IAS_LEVES = ["ia-cliente", "ia-produto", "ia-orcamento", "ia-resumo", "ia-busca-docs", "ia-ditado"];
+const IAS_LEVES = ["ia-cliente", "ia-produto", "ia-orcamento", "ia-resumo", "ia-busca-docs"];
 const usd = (v: number | null | undefined) => `US$ ${Number(v ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: Math.abs(Number(v ?? 0)) < 0.1 ? 4 : 2 })}`;
 
 export function ConfigIa() {

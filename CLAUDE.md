@@ -113,9 +113,6 @@
   - SFT "ERP Line – Soft Premium (novo ERP)": o ERP da Soft Premium, outra empresa (matriz em SC, filial em SP,
     produção em SP): a cópia enxuta do ERP Line, com banco e site próprios, receitas (ficha técnica) que baixam o estoque,
     equipe e acessos dela. Nada da MF entra lá; o ERP da MF continua com os chats acima.
-  - VOZ "ERP Line – Teclado de ditado": o teclado de ditado no celular, no estilo Typeless (Android e iPhone): a pessoa
-    fala e o texto entra limpo e pontuado em qualquer app; a função ia-ditado que limpa o texto. O "Anotar por voz" do
-    ERP e o controle das IAs continuam no "IA do dia a dia".
   - ELO "ERP Line – chat principal": o CEO dos chats; organiza os outros e escreve as skills deles (agente em
     `.claude/agents/elo.md`).
   - Cada chat tem um nome de 3 letras (a sigla, na frente de cada linha acima) e a sua skill em
@@ -127,5 +124,5 @@
   - Ao abrir um chat novo, acrescentar a linha dele na tabela chats_claude (nome, sigla, o que faz, exemplos, sessao =
     "session_…", cor, ordem), que aparece em Sobre → Chats, e pedir ao ELO a skill dele; chat encerrado fica com ativo = false.
     Título da sessão: "NN ícone SIGLA · Nome — o que faz", com o próximo número (mesmo número na ordem).
-    Desde 31/10 são 18 chats (CNF entrou no FAZ, AUD no ENT, TIN no GER, DOC no REV); em 02/12 entrou o SFT (19); em 07/12, o VOZ (20).
+    Desde 31/10 são 18 chats (CNF entrou no FAZ, AUD no ENT, TIN no GER, DOC no REV); em 02/12 entrou o SFT (19).
     A usuária quer no máximo 20.
