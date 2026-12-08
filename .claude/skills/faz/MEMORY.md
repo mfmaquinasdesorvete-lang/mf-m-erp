@@ -219,3 +219,4 @@ Todos os 22 chats têm MEMORY.md (conferido em 27/10).
 - 06/12 08:41 Conferência silenciosa (domingo): nada mudou (IA sem chamada nova desde as falhas de 04/12; nfe_inutilizacoes = 0). IAD atualizou a página da chave (v2, 05/12 08:41: chave NOVA no console, nome exato ANTHROPIC_API_KEY). A pergunta de botões de 05/12 ficou sem resposta (sessão reiniciou). Segunda 07/12 08:40: lembrete semanal com aviso + celular + botões.
 - 07/12 08:42 Segunda: lembrete semanal (aviso + celular + botões). Nada mudou (IA sem chamada nova desde as falhas de 04/12; nfe_inutilizacoes = 0). Próximo 08/12 08:40 agendado antes dos botões.
 - 07/12 Botões do lembrete semanal: chave da IA "Depois"; Filial SP "Depois". Ficam em silêncio até algo mudar; próximo lembrete com aviso na segunda 14/12.
+- 08/12 08:41 Conferência silenciosa: nada mudou (IA sem chamada nova desde 04/12; nfe_inutilizacoes = 0). Sem aviso. Próximo 09/12 08:40.
