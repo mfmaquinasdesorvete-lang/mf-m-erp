@@ -11,6 +11,9 @@
 // POST { acao: "importar_xml", xmls: string[] }                -> NF-e emitidas em outro sistema (ex.: Tiny) e seus cancelamentos
 // POST { nota_id, acao: "reenviar_corrigida", alteracoes }      -> nota rejeitada: corrige natureza, informações, destinatário
 //                                                                 e NCM/CFOP/descrição dos itens e manda de novo (valores não mudam)
+// POST { nota_id, acao: "previa", alteracoes? }             -> DANFE de prévia (PDF, sem SEFAZ e sem número) de uma nota já
+//                                                                 montada e ainda não autorizada (rejeitada, na fila, processando);
+//                                                                 na rejeitada, com as correções da tela
 // POST { nota_id, acao: "xml" }                               -> o XML da nota na Focus (para o Validador; o navegador não baixa direto)
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { adminClient, HttpError, onlyDigits, requireErpUser } from "../_shared/supabase.ts";
@@ -20,6 +23,7 @@ import { aplicarRetornoDoEnvio, enviarNfe } from "../_shared/nfe-envio.ts";
 import { importarXmlEmitida } from "../_shared/nfe-importar.ts";
 import { corrigirPayload } from "../_shared/nfe-correcao.ts";
 import { diagnosticoNfe } from "../_shared/nfe-diagnostico.ts";
+import { previaDanfe } from "../_shared/nfe-emissao.ts";
 import { eventosNaResposta } from "../_shared/nfe-eventos.ts";
 
 const msgFocus = (b: any, padrao: string) =>
@@ -129,6 +133,14 @@ Deno.serve(async (req) => {
     if (!nota) throw new HttpError(404, "nota não encontrada");
     const ref = encodeURIComponent(nota.referencia);
     const codigo = await codigoUnidade(db, nota.unidade_id);
+
+    if (acao === "previa") {
+      if (nota.excluida_em) throw new HttpError(404, "nota excluída");
+      if (["autorizada", "cancelada", "denegada"].includes(nota.status)) throw new HttpError(400, "esta nota já passou pela SEFAZ: use o DANFE dela");
+      if (nota.origem === "importada" || !nota.payload?.items?.length) throw new HttpError(400, "esta nota não chegou a ser montada; não há prévia");
+      const payload = nota.status === "erro" && corpo.alteracoes ? corrigirPayload(nota.payload, corpo.alteracoes) : nota.payload;
+      return await previaDanfe(db, nota.unidade_id, payload);
+    }
 
     if (acao === "cancelar") {
       const { justificativa } = corpo;

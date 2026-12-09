@@ -2,11 +2,11 @@
 // (atualizar, reenviar, corrigir e reenviar a rejeitada, carta de correção, cancelar, devolução, excluir).
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Copy, Download, ExternalLink, FilePen, FlaskConical, Printer, RefreshCw, Search, Send, ShieldCheck, Tags, Trash2, Undo2, Wrench, XCircle } from "lucide-react";
+import { Copy, Download, ExternalLink, Eye, FilePen, FlaskConical, Printer, RefreshCw, Search, Send, ShieldCheck, Tags, Trash2, Undo2, Wrench, XCircle } from "lucide-react";
 import { AcoesAgrupadas, type Acao } from "@/components/AcoesAgrupadas";
 import { Button, Field, Modal } from "@/components/ui";
 import { supabase, callFunction } from "@/lib/supabase";
-import { nomeArquivoXml, salvarArquivo, xmlDaEmitida, type NotaParaXml } from "@/lib/xmlNotas";
+import { nomeArquivoXml, salvarArquivo, verPreviaDanfe, xmlDaEmitida, type NotaParaXml } from "@/lib/xmlNotas";
 import { brl, dataBR, docFormat, pl } from "@/lib/format";
 import { notify, notifyError } from "@/lib/notify";
 import { useInvalidate, ler } from "@/lib/data";
@@ -53,6 +53,17 @@ export async function baixarXmlEmitida(n: NotaParaXml) {
   try { await salvarArquivo(nomeArquivoXml(n), await xmlDaEmitida(n)); } catch (e) { notifyError(e); }
 }
 
+/** Nota já feita que ainda não passou pela SEFAZ e tem os dados montados: dá para ver a prévia do DANFE. */
+const temPrevia = (n: NotaEmitida) =>
+  !n.danfe_url && n.origem !== "importada" && !!n.payload?.items?.length && !["autorizada", "cancelada", "denegada"].includes(n.status);
+
+async function previaDaNota(n: NotaEmitida, alteracoes?: Record<string, unknown>) {
+  try {
+    await verPreviaDanfe({ nota_id: n.id, ...(alteracoes ? { alteracoes } : {}) }, `PREVIA-NF-${n.numero ?? "nota"}.pdf`, "nfe-consultar");
+    notify("Prévia do DANFE pronta (sem valor fiscal). A nota ainda não foi autorizada.");
+  } catch (e) { notifyError(e); }
+}
+
 export function NotaDetalhe({ nota: n, leitura, onClose }: { nota: NotaEmitida; leitura?: boolean; onClose: () => void }) {
   const { pode } = usePerfil();
   const { data: marcadores = [] } = useMarcadores();
@@ -60,6 +71,7 @@ export function NotaDetalhe({ nota: n, leitura, onClose }: { nota: NotaEmitida; 
   const [ocupado, setOcupado] = useState(false);
   const [janela, setJanela] = useState<"marcadores" | "carta" | "cancelar" | "excluir" | "devolucao" | "corrigir" | "validar" | null>(null);
   const [baixandoXml, setBaixandoXml] = useState(false);
+  const [gerandoPrevia, setGerandoPrevia] = useState(false);
   const [obs, setObs] = useState(n.observacao_interna ?? "");
   const sit = situacaoEmitida(n);
   const p = n.payload ?? {};
@@ -214,6 +226,9 @@ export function NotaDetalhe({ nota: n, leitura, onClose }: { nota: NotaEmitida; 
               grupos={[
                 { titulo: "Arquivos", acoes: [
                   !!n.danfe_url && { chave: "danfe", rotulo: "DANFE", icone: ExternalLink, tom: "documento", href: n.danfe_url! },
+                  // nota já feita e ainda não autorizada (rejeitada, na fila, processando): DANFE de prévia para mandar ao cliente/fornecedor
+                  !leitura && temPrevia(n) && { chave: "previa", rotulo: gerandoPrevia ? "Gerando…" : "Ver prévia", titulo: "DANFE de prévia, sem valor fiscal, para mandar ao cliente ou ao fornecedor", icone: Eye, tom: "documento", desabilitado: gerandoPrevia,
+                    onClick: async () => { setGerandoPrevia(true); try { await previaDaNota(n); } finally { setGerandoPrevia(false); } } },
                   (importada || !!n.xml_url) && { chave: "xml", rotulo: baixandoXml ? "Baixando…" : "XML", titulo: "Salvar o arquivo XML no computador", icone: Download, tom: "documento", desabilitado: baixandoXml,
                     onClick: async () => { setBaixandoXml(true); await baixarXmlEmitida(n); setBaixandoXml(false); } },
                   !!n.chave && (importada || !!n.xml_url) && { chave: "validar", rotulo: "Validar", titulo: "Conferir o XML com as regras oficiais da SEFAZ", icone: ShieldCheck, tom: "fiscal", onClick: () => setJanela("validar") },
@@ -355,8 +370,7 @@ function CorrigirNota({ nota, onClose }: { nota: NotaEmitida; onClose: (ok: bool
     } finally { setOcupado(false); }
   }
 
-  async function enviar(e: FormEvent) {
-    e.preventDefault();
+  function montarAlteracoes() {
     const alteracoes: Record<string, any> = {};
     if (natureza !== (p.natureza_operacao ?? "")) alteracoes.natureza_operacao = natureza;
     if (info !== (p.informacoes_adicionais_contribuinte ?? "")) alteracoes.informacoes_adicionais_contribuinte = info;
@@ -369,6 +383,18 @@ function CorrigirNota({ nota, onClose }: { nota: NotaEmitida; onClose: (ok: bool
       return mud;
     }).filter((x) => Object.keys(x).length > 1);
     if (its.length) alteracoes.itens = its;
+    return alteracoes;
+  }
+
+  const [gerandoPrevia, setGerandoPrevia] = useState(false);
+  async function verPrevia() {
+    setGerandoPrevia(true);
+    try { await previaDaNota(nota, montarAlteracoes()); } finally { setGerandoPrevia(false); }
+  }
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault();
+    const alteracoes = montarAlteracoes();
     setOcupado(true);
     try {
       const r = await callFunction("nfe-consultar", { nota_id: nota.id, acao: "reenviar_corrigida", alteracoes });
@@ -450,6 +476,8 @@ function CorrigirNota({ nota, onClose }: { nota: NotaEmitida; onClose: (ok: bool
           )}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => onClose(false)}>Voltar</Button>
+            <Button type="button" variant="secondary" carregando={gerandoPrevia} disabled={ocupado || gerandoPrevia || troca.reemitir}
+              title="DANFE de prévia com as correções desta tela, sem valor fiscal" onClick={verPrevia}><Eye size={16} /> Ver prévia</Button>
             {faltaIe && <span className="self-center text-sm text-red-700">Contribuinte (1) precisa da inscrição estadual: use Buscar IE.</span>}
             <Button disabled={ocupado || !!buscando || troca.reemitir || faltaIe} title={buscando ? "Espere a busca terminar" : troca.reemitir ? "Emita de novo pelo pedido" : undefined}><Send size={16} /> {ocupado ? "Enviando…" : "Salvar e reenviar"}</Button>
           </div>
