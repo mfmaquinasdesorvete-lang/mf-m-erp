@@ -5,6 +5,7 @@
 // POST { devolucao: { tipo, id }, itens: [{ numero, quantidade, cfop?, produto_id? }], motivo,
 //        operacao?: "devolucao" | "conserto" | "retorno_conserto", natureza?, informacoes? } -> NF-e de devolução ou de conserto
 // POST { avulsa: { unidade_id, cliente_id, operacao, itens, desconto?, frete?, ... } } -> NF-e direta, sem pedido
+// previa_danfe: true (pedido, avulsa ou devolução) -> só o PDF da prévia do DANFE, sem SEFAZ e sem número (pdf_base64)
 // A lógica fica em _shared/nfe-emissao.ts (também usada pela NF-e automática do agendamento).
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { adminClient, HttpError, requireErpUser } from "../_shared/supabase.ts";
@@ -23,11 +24,11 @@ Deno.serve(async (req) => {
       await requireErpUser(req, devolucao.tipo === "recebida" ? ["financeiro"] : ["vendas", "financeiro"]);
       if (corpo.previa) return json({ ok: true, ...(await previaDevolucao(db, devolucao)) });
       return await emitirDevolucao(db, devolucao, corpo.itens, corpo.motivo,
-        { operacao: corpo.operacao, natureza: corpo.natureza, informacoes: corpo.informacoes });
+        { operacao: corpo.operacao, natureza: corpo.natureza, informacoes: corpo.informacoes, previa: corpo.previa_danfe === true });
     }
     if (corpo.avulsa) {
       await requireErpUser(req, ["vendas", "financeiro"]);
-      return await emitirAvulsa(db, corpo.avulsa);
+      return await emitirAvulsa(db, corpo.avulsa, { previa: corpo.previa_danfe === true });
     }
     if (transferencia_id) {
       await requireErpUser(req, ["financeiro", "tecnico"]);
@@ -35,7 +36,7 @@ Deno.serve(async (req) => {
     }
     await requireErpUser(req, ["vendas", "financeiro"]);
     if (!pedido_id) throw new HttpError(400, "pedido_id obrigatório");
-    return await emitirPedido(db, pedido_id, corpo.ajustes ?? null);
+    return await emitirPedido(db, pedido_id, corpo.ajustes ?? null, { previa: corpo.previa_danfe === true });
   } catch (e) {
     const status = e instanceof HttpError ? e.status : 500;
     return json({ error: (e as Error).message }, status);

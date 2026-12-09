@@ -4,7 +4,7 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.86.0";
 import { HttpError, onlyDigits } from "./supabase.ts";
 import { focusProducao } from "./focusnfe.ts";
-import { configIbsCbs, emitir, exigirCbenef, exigirEmitente, itemBase, observacoes, regrasDa } from "./nfe-emissao.ts";
+import { configIbsCbs, emitir, exigirCbenef, exigirEmitente, itemBase, observacoes, previaDanfe, regrasDa } from "./nfe-emissao.ts";
 import { type AliquotasUf, itensVenda, type RegraTributaria } from "./nfe-impostos.ts";
 import { semDifalNosItens } from "./nfe-contribuinte.ts";
 import { baixarXml, vincularItens } from "./nfe-recebidas.ts";
@@ -158,7 +158,7 @@ export async function previaDevolucao(db: SupabaseClient, origem: Origem) {
   };
 }
 
-export type OpcoesEmissao = { operacao?: OperacaoDevolucao; natureza?: string | null; informacoes?: string | null };
+export type OpcoesEmissao = { operacao?: OperacaoDevolucao; natureza?: string | null; informacoes?: string | null; previa?: boolean };
 
 export async function emitirDevolucao(db: SupabaseClient, origem: Origem, escolhas: Escolha[], motivo: string, opc: OpcoesEmissao = {}) {
   const operacao: OperacaoDevolucao = opc.operacao ?? "devolucao";
@@ -198,7 +198,7 @@ export async function emitirDevolucao(db: SupabaseClient, origem: Origem, escolh
     if (problema) throw new HttpError(400, problema);
     e.cfop = cf;
   }
-  if (operacao !== "devolucao") return await emitirConserto(db, c, operacao, sel, texto, natureza, extra, inter);
+  if (operacao !== "devolucao") return await emitirConserto(db, c, operacao, sel, texto, natureza, extra, inter, !!opc.previa);
 
   const { data: cfg } = await db.from("configuracoes").select("*").eq("id", 1).single();
   const tiposProduto = Object.fromEntries([...c.produtos].map(([k, v]) => [k, v.tipo]));
@@ -239,6 +239,7 @@ export async function emitirDevolucao(db: SupabaseClient, origem: Origem, escolh
   const valor = r2(items.reduce((s: number, i: any) => s + Number(i.valor_bruto) - Number(i.valor_desconto ?? 0) + Number(i.valor_frete ?? 0)
     + Number(i.valor_seguro ?? 0) + Number(i.valor_outras_despesas ?? 0) + Number(i.valor_ipi_devolvido ?? 0) + Number(i.icms_valor_st ?? 0), 0));
   const { data: marc } = await db.from("marcadores").select("id").ilike("nome", "devolução").maybeSingle();
+  if (opc.previa) return await previaDanfe(db, c.unidade.id, payload);
   const res = await emitir(db, referencia, payload, {
     unidade_id: c.unidade.id, valor_total: valor, finalidade: "devolucao", tipo_operacao: c.tipo === "venda" ? "entrada" : "saida",
     ...c.ref, chave_referenciada: c.original.chave, cliente_id: c.cliente_id, fornecedor_id: c.fornecedor_id,
@@ -269,6 +270,7 @@ export async function emitirDevolucao(db: SupabaseClient, origem: Origem, escolh
  */
 async function emitirConserto(
   db: SupabaseClient, c: Carregada, operacao: Exclude<OperacaoDevolucao, "devolucao">, sel: Escolha[], texto: string, natureza: string, extra: string, inter: boolean,
+  previa = false,
 ) {
   const u = c.unidade;
   const [{ data: cfg }, { data: ufsLista }, regras] = await Promise.all([
@@ -317,6 +319,7 @@ async function emitirConserto(
   const valor = r2(items.reduce((s, i) => s + Number(i.valor_bruto ?? 0) - Number(i.valor_desconto ?? 0) + Number(i.ipi_valor ?? 0)
     - (Number(i.icms_deducao_desoneracao) === 1 ? Number(i.icms_valor_desonerado ?? 0) : 0), 0));
   const referencia = `${operacao === "conserto" ? "conserto" : "retorno-conserto"}-${c.original.numero || c.original.chave.slice(25, 34)}-${crypto.randomUUID().slice(0, 6)}`;
+  if (previa) return await previaDanfe(db, u.id, payload);
   return await emitir(db, referencia, payload, {
     unidade_id: u.id, valor_total: valor, finalidade: "normal", tipo_operacao: "saida", operacao: OPERACAO_NOTA[operacao],
     ...c.ref, chave_referenciada: c.original.chave, cliente_id: c.cliente_id, fornecedor_id: c.fornecedor_id,

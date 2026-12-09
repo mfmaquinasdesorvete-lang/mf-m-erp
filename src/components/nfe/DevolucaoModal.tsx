@@ -3,7 +3,7 @@
 // O CFOP vem certo pela operação e pelo estado do destinatário e pode ser trocado em cada item (o servidor confere).
 // O fornecedor que manda um modelo em planilha: a tela lê CFOP, natureza, texto e itens e preenche como prévia.
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, FileSpreadsheet, Undo2 } from "lucide-react";
+import { AlertTriangle, Eye, FileSpreadsheet, Undo2 } from "lucide-react";
 import { Button, Field, Modal } from "@/components/ui";
 import { callFunction } from "@/lib/supabase";
 import { confirmarSeTeste } from "@/lib/ambienteNfe";
@@ -11,6 +11,7 @@ import { brl, docFormat, pl } from "@/lib/format";
 import { notify, notifyError } from "@/lib/notify";
 import { useInvalidate } from "@/lib/data";
 import { linhasDaPlanilha, lerModeloDevolucao, type ModeloLido } from "@/lib/modeloDevolucao";
+import { verPreviaDanfe } from "@/lib/xmlNotas";
 import { problemaCfop, type OperacaoDevolucao } from "../../../supabase/functions/_shared/nfe-devolucao-operacoes";
 
 type ItemPrevia = {
@@ -107,17 +108,27 @@ export function DevolucaoModal({ origem, onClose }: { origem: { tipo: "emitida" 
     notify("Modelo aplicado: confira os itens, o CFOP e o texto antes de emitir");
   }
 
+  const [gerandoPrevia, setGerandoPrevia] = useState(false);
+  /** O que vai ao servidor (a emissão e a prévia do DANFE usam o mesmo). */
+  const corpoNota = () => ({
+    devolucao: origem, motivo, operacao,
+    ...(natureza.trim() && natureza.trim() !== naturezaPadrao ? { natureza: natureza.trim() } : {}),
+    ...(informacoes.trim() ? { informacoes: informacoes.trim() } : {}),
+    itens: escolhidos.map((i) => ({ numero: i.numero, quantidade: num(qtd[i.numero]), cfop: cfop[i.numero] ?? cfopPadrao(i) })),
+  });
+  async function verPrevia() {
+    if (!previa) return;
+    setGerandoPrevia(true);
+    try { await verPreviaDanfe(corpoNota(), `PREVIA-NF-${nomeDaNota}-${previa.original.numero || "nota"}.pdf`); notify("Prévia do DANFE pronta (sem valor fiscal). A nota ainda não foi emitida."); }
+    catch (e) { notifyError(e); } finally { setGerandoPrevia(false); }
+  }
+
   async function emitir() {
     if (!previa || ocupado) return;
     setOcupado(true); // trava antes da pergunta de teste: dois cliques não emitem duas notas
     if (!(await confirmarSeTeste())) return setOcupado(false);
     try {
-      const r = await callFunction("nfe-emitir", {
-        devolucao: origem, motivo, operacao,
-        ...(natureza.trim() && natureza.trim() !== naturezaPadrao ? { natureza: natureza.trim() } : {}),
-        ...(informacoes.trim() ? { informacoes: informacoes.trim() } : {}),
-        itens: escolhidos.map((i) => ({ numero: i.numero, quantidade: num(qtd[i.numero]), cfop: cfop[i.numero] ?? cfopPadrao(i) })),
-      });
+      const r = await callFunction("nfe-emitir", corpoNota());
       notify(r.nota?.status === "autorizada" ? `NF ${r.nota.numero} autorizada` : "NF enviada para a SEFAZ");
       invalidate("notas_fiscais", "nfe_recebidas", "produtos");
       onClose();
@@ -264,6 +275,8 @@ export function DevolucaoModal({ origem, onClose }: { origem: { tipo: "emitida" 
           <div className="flex flex-wrap items-center justify-end gap-3 border-t pt-3">
             <span className="text-sm text-slate-600">{escolhidos.length} {pl(escolhidos.length, "item", "itens")} · produtos {brl(total)}</span>
             <Button type="button" variant="secondary" onClick={onClose}>Voltar</Button>
+            <Button type="button" variant="secondary" onClick={verPrevia} disabled={gerandoPrevia || ocupado || !escolhidos.length || passou || !!cfopRuim || motivo.trim().length < 15 || previa.faltas.length > 0}
+              title="PDF do DANFE sem valor fiscal, para mandar ao fornecedor conferir"><Eye size={16} /> {gerandoPrevia ? "Gerando…" : "Ver prévia"}</Button>
             <Button type="button" onClick={emitir} disabled={ocupado || !escolhidos.length || passou || !!cfopRuim || motivo.trim().length < 15 || previa.faltas.length > 0}>
               <Undo2 size={16} /> {ocupado ? "Enviando…" : `Emitir NF de ${nomeDaNota}`}
             </Button>

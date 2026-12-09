@@ -6,7 +6,7 @@
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { FileSpreadsheet, FileText, Plus, Send, Trash2 } from "lucide-react";
+import { Eye, FileSpreadsheet, FileText, Plus, Send, Trash2 } from "lucide-react";
 import { Button, Field, Modal, Table, Tabs } from "./ui";
 import { ItensEditor, totalItens } from "./ItensEditor";
 import { useInvalidate, useRows } from "@/lib/data";
@@ -25,6 +25,7 @@ import { ClienteBusca } from "@/components/ClienteBusca";
 import { ImpostosDosItens, type LinhaImposto } from "@/components/nfe/ImpostosDosItens";
 import { type AjusteItem, aplicarAjuste } from "../../supabase/functions/_shared/nfe-ajustes-item";
 import { linhasDaPlanilha, lerModeloNota } from "@/lib/modeloDevolucao";
+import { verPreviaDanfe } from "@/lib/xmlNotas";
 import { supabase } from "@/lib/supabase";
 
 /** Item sem cadastro na nota direta (ex.: a peça com o código do fornecedor): código, descrição e NCM vêm do ajuste. */
@@ -180,6 +181,27 @@ function NotaDireta({ onClose, trocar, inicial }: { onClose: () => void; trocar:
   const notasDoCliente = cliente ? notasCliente.filter((x) => x.chave && x.status === "autorizada" && (x.cliente_id === cliente.id || (!!docCliente && (x.destinatario_doc ?? "").replace(/\D/g, "") === docCliente))).slice(0, 30) : [];
   const ieCliente = cliente?.tipo_pessoa === "PJ" && Number(cliente.contribuinte_icms) === 1;
 
+  /** O que vai ao servidor (a emissão e a prévia do DANFE usam o mesmo). */
+  function corpoNota() {
+    return { avulsa: {
+      unidade_id: unidade!.id, cliente_id: cliente!.id, operacao, natureza: natureza.trim() || null,
+      itens: [
+        ...itens.map((i) => ({ produto_id: i.produto_id, descricao: i.descricao, quantidade: Number(i.quantidade), valor_unitario: Number(i.valor_unitario), ajustes: i.ajustes ?? null })),
+        ...avulsos.map((a) => ({ produto_id: null, descricao: a.descricao.trim(), quantidade: numero(a.quantidade), valor_unitario: numero(a.valor_unitario), ajustes: { ...a.ajustes, descricao: a.ajustes.descricao || a.descricao.trim() } })),
+      ],
+      desconto: numero(desconto), frete: numero(frete), modalidade_frete: modalidade, transportadora_id: modalidade !== 9 ? transportadora || null : null, observacoes: obs.trim() || null,
+      chave_referenciada: chaveDigitos || null,
+    } };
+  }
+  const [gerandoPrevia, setGerandoPrevia] = useState(false);
+  async function previa() {
+    if (!unidade || !cliente) return notify("Escolha a empresa e o destinatário", "erro");
+    if (!itens.length && !avulsos.length) return notify("Adicione ao menos um item", "erro");
+    setGerandoPrevia(true);
+    try { await verPreviaDanfe(corpoNota(), `PREVIA-NF-${(cliente.nome ?? "nota").slice(0, 30)}.pdf`); notify("Prévia do DANFE pronta (sem valor fiscal). A nota ainda não foi emitida."); }
+    catch (e) { notifyError(e); } finally { setGerandoPrevia(false); }
+  }
+
   async function emitir(conferido = false) {
     if (!unidade) return notify("Escolha a empresa", "erro");
     if (!cliente) return notify("Escolha o cliente", "erro");
@@ -208,15 +230,7 @@ function NotaDireta({ onClose, trocar, inicial }: { onClose: () => void; trocar:
     setOcupado(true);
     if (!(await confirmarSeTeste())) return setOcupado(false);
     try {
-      const r = await callFunction<{ nota?: { status: string; numero?: string | null } }>("nfe-emitir", { avulsa: {
-        unidade_id: unidade.id, cliente_id: cliente.id, operacao, natureza: natureza.trim() || null,
-        itens: [
-          ...itens.map((i) => ({ produto_id: i.produto_id, descricao: i.descricao, quantidade: Number(i.quantidade), valor_unitario: Number(i.valor_unitario), ajustes: i.ajustes ?? null })),
-          ...avulsos.map((a) => ({ produto_id: null, descricao: a.descricao.trim(), quantidade: numero(a.quantidade), valor_unitario: numero(a.valor_unitario), ajustes: { ...a.ajustes, descricao: a.ajustes.descricao || a.descricao.trim() } })),
-        ],
-        desconto: Number(desconto.replace(",", ".") || 0), frete: Number(frete.replace(",", ".") || 0), modalidade_frete: modalidade, transportadora_id: modalidade !== 9 ? transportadora || null : null, observacoes: obs.trim() || null,
-        chave_referenciada: chaveDigitos || null,
-      } });
+      const r = await callFunction<{ nota?: { status: string; numero?: string | null } }>("nfe-emitir", corpoNota());
       notify(r.nota?.status === "autorizada"
         ? `NF-e ${r.nota.numero ?? ""} autorizada. ${entrada ? (op.estoque ? "Na nota: dar entrada no estoque." : "Imprima o DANFE para ir junto com a máquina.") : "Na nota: lançar conta a receber e baixar estoque."}`
         : "NF-e enviada para a SEFAZ. Acompanhe na lista.");
@@ -375,6 +389,7 @@ function NotaDireta({ onClose, trocar, inicial }: { onClose: () => void; trocar:
       <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
         <span className="mr-auto text-sm text-slate-600">Total dos produtos <b className="num">{brl(subtotal)}</b> · Total da nota <b className="num text-fg">{brl(total)}</b> <span className="text-xs">(+ IPI, se houver)</span></span>
         <Button type="button" variant="secondary" onClick={onClose}>Cancelar</Button>
+        <Button type="button" variant="secondary" disabled={gerandoPrevia || ocupado} onClick={previa} title="PDF do DANFE sem valor fiscal, para mandar ao cliente ou ao fornecedor conferir"><Eye size={15} /> {gerandoPrevia ? "Gerando…" : "Ver prévia"}</Button>
         <Button type="button" disabled={ocupado} onClick={() => emitir()}><Send size={15} /> {ocupado ? "Enviando…" : "Emitir NF-e"}</Button>
       </div>
       <p className="mt-2 text-xs text-slate-500"><FileText size={12} className="mr-1 inline" />

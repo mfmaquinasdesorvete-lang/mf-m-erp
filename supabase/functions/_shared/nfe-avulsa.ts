@@ -4,7 +4,7 @@
 // A nota guarda os itens (produto, quantidade, valor) para depois lançar a conta a receber e baixar o estoque.
 import { HttpError, onlyDigits } from "./supabase.ts";
 import { type AliquotasUf, itensVenda, type RegraTributaria } from "./nfe-impostos.ts";
-import { configIbsCbs, emitir, exigirCbenef, exigirEmitente, itemBase, observacoes, ratear, regrasDa } from "./nfe-emissao.ts";
+import { configIbsCbs, emitir, exigirCbenef, exigirEmitente, itemBase, type ModoEmissao, observacoes, previaDanfe, ratear, regrasDa } from "./nfe-emissao.ts";
 import { chaveValida, operacaoNota } from "./nfe-operacoes.ts";
 import { problemaIeDestinatario } from "./nfe-ajustes.ts";
 import { itensEntrada, pendenciasEntrada } from "./nfe-entrada.ts";
@@ -49,7 +49,7 @@ export function validarAvulsa(n: Partial<NotaAvulsa>) {
   }
 }
 
-export async function emitirAvulsa(db: any, n: NotaAvulsa) {
+export async function emitirAvulsa(db: any, n: NotaAvulsa, modo: ModoEmissao = {}) {
   validarAvulsa(n);
   const op = operacaoNota(n.operacao)!;
   const ids = [...new Set(n.itens.map((i) => i.produto_id).filter(Boolean))] as string[];
@@ -185,6 +185,7 @@ export async function emitirAvulsa(db: any, n: NotaAvulsa) {
   };
 
   const referencia = `${op.entrada ? "entrada" : "direta"}-${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 4)}`;
+  if (modo.previa) return await previaDanfe(db, u.id, payload);
   return await emitir(db, referencia, payload, {
     unidade_id: u.id, cliente_id: c.id, destinatario_nome: c.nome, destinatario_doc: doc, valor_total: valorTotal,
     tipo_operacao: op.entrada ? "entrada" : "saida", finalidade: "normal", operacao: op.id, ...(chaveRef ? { chave_referenciada: chaveRef } : {}),

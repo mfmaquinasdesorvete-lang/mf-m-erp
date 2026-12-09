@@ -10,7 +10,7 @@ import { transportadorNfe } from "./nfe-transportador.ts";
 import { semDifalNosItens } from "./nfe-contribuinte.ts";
 import { type AliquotasUf, type ConfigIbsCbs, type ItemBase, itemDoCadastro, itensTransferencia, itensVenda, type RegraTributaria } from "./nfe-impostos.ts";
 import { aplicarRetornoDoEnvio, enviarNfe } from "./nfe-envio.ts";
-import { codigoUnidade, focusProducao } from "./focusnfe.ts";
+import { codigoUnidade, focus, focusProducao } from "./focusnfe.ts";
 import { pendenciaCbenef } from "./nfe-conferencia.ts";
 import { pendenciasTransferencia } from "./nfe-transferencia.ts";
 import { type AjustesNfe, aplicarAjustes, aplicarCfops, conferirMotivo, faturamentoDoPedido, problemaIeDestinatario, textoEntrega, volumesNfe } from "./nfe-ajustes.ts";
@@ -50,6 +50,26 @@ export function exigirCbenef(uf: string, items: Record<string, unknown>[], comoR
   if (p) throw new HttpError(400, p.texto);
 }
 
+/** Opções de quem chama a emissão: prévia = só o DANFE de pré-visualização (sem SEFAZ, sem número, sem gravar nada). */
+export type ModoEmissao = { previa?: boolean };
+
+/**
+ * Prévia do DANFE (Focus: POST /v2/nfe/danfe): o mesmo JSON da emissão vira um PDF "sem valor fiscal", sem ir à SEFAZ
+ * e sem gastar número. Serve para mandar ao cliente ou ao fornecedor conferir antes de autorizar.
+ */
+export async function previaDanfe(db: any, unidadeId: string, payload: Record<string, unknown>) {
+  const r = await focus("/v2/nfe/danfe", { method: "POST", body: JSON.stringify(payload), signal: AbortSignal.timeout(40_000) }, await codigoUnidade(db, unidadeId));
+  if (!r.ok) {
+    const texto = (await r.text().catch(() => "")).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 300);
+    throw new HttpError(502, `A Focus não gerou a prévia do DANFE (HTTP ${r.status})${texto ? `: ${texto}` : ""}`);
+  }
+  const bytes = new Uint8Array(await r.arrayBuffer());
+  if (bytes.length < 5 || String.fromCharCode(...bytes.slice(0, 4)) !== "%PDF") throw new HttpError(502, "A Focus não devolveu um PDF na prévia do DANFE");
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return json({ ok: true, previa: true, pdf_base64: btoa(bin) });
+}
+
 export async function emitir(db: any, referencia: string, payload: Record<string, unknown>, nota: Record<string, unknown>) {
   const r = await enviarNfe(referencia, payload, await codigoUnidade(db, nota.unidade_id as string));
   const { data: gravada } = await db.from("notas_fiscais").insert({
@@ -79,7 +99,7 @@ export const camposDoPedido = (p: any): CamposNfe => ({
 });
 
 /** NF-e de venda de um pedido aprovado (com os ajustes da conferência, se houver). */
-export async function emitirPedido(db: any, pedidoId: string, ajustes?: AjustesNfe | null) {
+export async function emitirPedido(db: any, pedidoId: string, ajustes?: AjustesNfe | null, modo: ModoEmissao = {}) {
   // venda do Mercado Livre com o emissor do próprio Mercado Livre (ml_contas.emitir_nfe = false): a nota é dele
   const { data: peloML } = await db.rpc("ml_nota_pelo_ml", { p_pedido: pedidoId });
   if (peloML === true) throw new Error("venda do Mercado Livre: a nota é emitida pelo próprio Mercado Livre, não pelo ERP");
@@ -206,10 +226,11 @@ export async function emitirPedido(db: any, pedidoId: string, ajustes?: AjustesN
     throw new HttpError(400, `a NF-e (R$ ${valorNota.toFixed(2).replace(".", ",")}) passa do que falta faturar no pedido (R$ ${base.toFixed(2).replace(".", ",")})`);
   }
   if (ajustes) { try { motivo = conferirMotivo(valorNota, base, ajustes.motivo); } catch (e) { throw new HttpError(400, (e as Error).message); } }
-  if (motivo) await db.from("pedido_ocorrencias").insert({ pedido_id: pedidoId, autor_nome: "Emissão de NF-e", texto: `NF-e de R$ ${valorNota.toFixed(2).replace(".", ",")} para ${fat.jaEmitido > 0 ? "o restante" : "pedido"} de R$ ${base.toFixed(2).replace(".", ",")}. Motivo: ${motivo}` });
+  if (motivo && !modo.previa) await db.from("pedido_ocorrencias").insert({ pedido_id: pedidoId, autor_nome: "Emissão de NF-e", texto: `NF-e de R$ ${valorNota.toFixed(2).replace(".", ",")} para ${fat.jaEmitido > 0 ? "o restante" : "pedido"} de R$ ${base.toFixed(2).replace(".", ",")}. Motivo: ${motivo}` });
 
   // Cada tentativa usa uma referência nova, para poder reenviar após erro de validação.
   const referencia = `pedido-${pedido.numero}-${(existentes?.length ?? 0) + 1}`;
+  if (modo.previa) return await previaDanfe(db, u.id, payload);
   return await emitir(db, referencia, payload, { pedido_id: pedidoId, unidade_id: u.id, valor_total: ajustes ? valorNota : pedido.valor_total });
 }
 

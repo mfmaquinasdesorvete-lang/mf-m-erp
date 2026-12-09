@@ -4,7 +4,8 @@
 // enviada. Os ajustes valem só para a nota (o pedido e o financeiro não mudam: se o total ficar diferente, avisa).
 import { preencherTextoNfe } from "../../../supabase/functions/_shared/textoNfe";
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, FileText } from "lucide-react";
+import { AlertTriangle, Eye, FileText } from "lucide-react";
+import { verPreviaDanfe } from "@/lib/xmlNotas";
 import { Button, Field, Modal, Section } from "@/components/ui";
 import { brl } from "@/lib/format";
 import { notify, notifyError } from "@/lib/notify";
@@ -102,6 +103,27 @@ export function ConferirNfe({ pedidoId, onClose, onEmitida }: { pedidoId: string
   const set = (k: number, campo: "descricao" | "quantidade" | "valor" | "cfop", v: string) => setItens((l) => l.map((x, j) => (j === k ? { ...x, [campo]: v } : x)));
   const opcional = (v: string) => (v.trim() ? num(v) : null);
 
+  const [gerandoPrevia, setGerandoPrevia] = useState(false);
+  /** Ajustes da tela (a emissão e a prévia usam o mesmo). */
+  function ajustesDaTela() {
+    return {
+      itens: itens.map((i) => ({ id: i.id, descricao: i.descricao.trim(), quantidade: num(i.quantidade), valor_unitario: num(i.valor), cfop: i.cfop.replace(/\D/g, "") || undefined })),
+      desconto: num(desconto), frete: num(frete), informacoes: info, motivo: menor ? motivo : undefined,
+      transportadora_id: transportadora || null, modalidade_frete: modalidade,
+      natureza_operacao: natureza.trim() || undefined,
+      volumes: { quantidade: opcional(volumes.quantidade), especie: volumes.especie, peso_bruto: opcional(volumes.bruto), peso_liquido: opcional(volumes.liquido) },
+      cliente_id: outroCliente?.id ?? null,
+      entrega: entregaOutra ? entrega : null,
+    };
+  }
+  async function previa() {
+    if (!p) return;
+    if (menor && !motivo) return notify("A NF-e ficou menor que o pedido: escolha o motivo", "erro");
+    setGerandoPrevia(true);
+    try { await verPreviaDanfe({ pedido_id: p.id, ajustes: ajustesDaTela() }, `PREVIA-NF-pedido-${p.numero}.pdf`); notify("Prévia do DANFE pronta (sem valor fiscal). A nota ainda não foi emitida."); }
+    catch (e) { notifyError(e); } finally { setGerandoPrevia(false); }
+  }
+
   async function emitir() {
     if (!p) return;
     if (itens.some((i) => !(num(i.quantidade) > 0) || num(i.valor) < 0 || !i.descricao.trim())) return notify("Confira os itens: descrição, quantidade maior que zero e valor", "erro");
@@ -112,16 +134,7 @@ export function ConferirNfe({ pedidoId, onClose, onEmitida }: { pedidoId: string
     setEnviando(true);
     try {
       if (!(await confirmarSeTeste())) return;
-      const ajustes = {
-        itens: itens.map((i) => ({ id: i.id, descricao: i.descricao.trim(), quantidade: num(i.quantidade), valor_unitario: num(i.valor), cfop: i.cfop.replace(/\D/g, "") || undefined })),
-        desconto: num(desconto), frete: num(frete), informacoes: info, motivo: menor ? motivo : undefined,
-        transportadora_id: transportadora || null, modalidade_frete: modalidade,
-        natureza_operacao: natureza.trim() || undefined,
-        volumes: { quantidade: opcional(volumes.quantidade), especie: volumes.especie, peso_bruto: opcional(volumes.bruto), peso_liquido: opcional(volumes.liquido) },
-        cliente_id: outroCliente?.id ?? null,
-        entrega: entregaOutra ? entrega : null,
-      };
-      await callFunction("nfe-emitir", { pedido_id: p.id, ajustes });
+      await callFunction("nfe-emitir", { pedido_id: p.id, ajustes: ajustesDaTela() });
       notify("NF-e enviada para a SEFAZ. Acompanhe em Notas fiscais.");
       onEmitida?.();
       onClose();
@@ -260,6 +273,7 @@ export function ConferirNfe({ pedidoId, onClose, onEmitida }: { pedidoId: string
           )}
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="secondary" onClick={onClose}>Cancelar</Button>
+            <Button variant="secondary" onClick={previa} disabled={gerandoPrevia || enviando || passou} title="PDF do DANFE sem valor fiscal, para mandar ao cliente conferir"><Eye size={16} /> {gerandoPrevia ? "Gerando…" : "Ver prévia"}</Button>
             <Button onClick={emitir} disabled={enviando || (menor && !motivo) || passou || !!problemaIe}><FileText size={16} /> {enviando ? "Enviando…" : "Emitir NF-e"}</Button>
           </div>
         </div>

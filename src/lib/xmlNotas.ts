@@ -117,3 +117,16 @@ export async function salvarZipXml(nomeZip: string, arquivos: Record<string, str
   }
   await salvarArquivo(nomeZip, zipSync(conteudo, { level: 6 }), "application/zip");
 }
+
+/**
+ * Prévia do DANFE (antes de autorizar): pede ao servidor o PDF "sem valor fiscal" com o mesmo conteúdo da emissão e
+ * salva (no tablet, abre o compartilhar para mandar ao cliente ou ao fornecedor). Não vai à SEFAZ nem gasta número.
+ */
+export async function verPreviaDanfe(corpo: Record<string, unknown>, nome: string) {
+  const r = (await callFunction("nfe-emitir", { ...corpo, previa_danfe: true })) as { pdf_base64?: string };
+  if (!r?.pdf_base64) throw new Error("O servidor não devolveu a prévia do DANFE");
+  const bin = atob(r.pdf_base64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  await salvarArquivo(nome.replace(/[^\w.-]+/g, "-"), bytes, "application/pdf");
+}
