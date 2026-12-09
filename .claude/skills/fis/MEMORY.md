@@ -21,6 +21,8 @@ guias e os parcelamentos que chegam na caixa do contador.
 - Prévia do DANFE antes de autorizar (09/12): botão "Ver prévia" na nota direta, Conferir a NF-e e Devolução/conserto;
   previa_danfe → previaDanfe (_shared/nfe-emissao.ts, Focus /v2/nfe/danfe, sem SEFAZ nem número) e verPreviaDanfe
   (src/lib/xmlNotas.ts). No ar em 09/12 (bf2bdf2); falta a usuária testar.
+  Também nas notas já feitas e não autorizadas (nfe-consultar acao "previa", com alteracoes no Corrigir e reenviar;
+  NotaDetalhe temPrevia, escondido para leitura). No ar em 09/12 (e07dab2).
 - NF no tablet (02/12): salvarArquivo (src/lib/xmlNotas.ts) usa o compartilhar do aparelho no tablet/celular/app instalado
   (iPad ignora <a download> com blob). No ar em 02/12; falta a funcionária testar no tablet.
 - Nota direta editável como no Tiny (pedido de 02/12): editar cada item (_shared/nfe-ajustes-item.ts: aplicarAjuste e
