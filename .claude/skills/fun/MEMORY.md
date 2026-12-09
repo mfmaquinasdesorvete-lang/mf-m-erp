@@ -1,5 +1,5 @@
 # MEMORY — FUN (ERP Line – Funcionários (RH))
-Atualizado em 06/11/2026.
+Atualizado em 09/12/2026.
 
 ## Estado agora
 Funcionários é uma área própria do menu, com 6 abas no ar. O cadastro tem a equipe atual e os ex-funcionários
@@ -24,6 +24,7 @@ das épocas anteriores. Falta a usuária importar os documentos do Drive (a past
 - Os pedidos de tela (área, lista fechada, cartões, Crown, recibos) viraram "feito" em 06/11 pela regra do FAZ (testados na demonstração).
 - Baixar no computador a pasta "ERP – Pastas dos funcionários" do Drive da MF e usar Importar pasta.
   Depois, conferir no banco quantos arquivos entraram por pessoa.
+  Lembrete de 08/12 entregue; em 09/12 ainda não tinha entrado nenhum arquivo e ela disse "vou fazer depois".
 - Pagamentos da época Crown com meses sem documento; os extratos daquela época no Drive podem completar.
 
 ## Decisões da usuária
