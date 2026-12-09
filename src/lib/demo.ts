@@ -4576,13 +4576,13 @@ const rpcs: Record<string, (a: any) => { data: any; error: any }> = {
     if (u) u.unidade_id = p_unidade;
     return { data: null, error: null };
   },
-  enviar_transferencia: ({ p_transf }) => {
+  enviar_transferencia: ({ p_transf, p_sem_estoque }) => {
     const t = db.transferencias.find((x) => x.id === p_transf);
     if (!t || t.status !== "rascunho") return erro("só rascunhos podem ser enviados");
     const itens = db.transferencia_itens.filter((i) => i.transferencia_id === t.id);
     if (!itens.length) return erro("transferência sem itens");
     const faltas = itens.filter((i) => saldoUn(i.produto_id, t.origem_id) < i.quantidade).map((i) => `${i.descricao} (tem ${saldoUn(i.produto_id, t.origem_id)})`);
-    if (faltas.length) return erro(`estoque insuficiente na origem: ${faltas.join(", ")}`);
+    if (faltas.length && !p_sem_estoque) return erro(`estoque insuficiente na origem: ${faltas.join(", ")}`);
     for (const i of itens) movimentar(i.produto_id, "saida", i.quantidade, `Transferência #${t.numero} (envio)`, { unidade_id: t.origem_id, numero_serie: i.numero_serie });
     Object.assign(t, { status: "enviada", enviada_em: quando(0) });
     return { data: null, error: null };

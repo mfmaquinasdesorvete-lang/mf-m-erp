@@ -88,6 +88,11 @@ export function useUnidade() {
   return c;
 }
 
+/** Unidades da MF sem exigir o provedor (campos usados fora do ERP, como o portal, recebem lista vazia). */
+export function useUnidadesOpcional(): Unidade[] {
+  return useContext(UnidadeCtx)?.unidades ?? [];
+}
+
 /** Etiqueta curta da unidade (SC / SP), para listas. */
 export function EtiquetaUnidade({ id }: { id: string | null | undefined }) {
   const { codigo, unidades } = useUnidade();

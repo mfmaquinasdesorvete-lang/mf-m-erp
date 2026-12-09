@@ -4,7 +4,8 @@
 // Com a NF-e autorizada, o destino dá a entrada ligada à nota: estoque + livro de entradas (CFOP de entrada e crédito do ICMS).
 import { BarraFiltros } from "@/components/filtros/BarraFiltros";
 import { noPeriodoOuPendente, SEM_PERIODO, semanaAtual, type Periodo } from "@/lib/filtroLista";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { AlertTriangle, ArrowLeftRight, ArrowRight, BookCheck, ExternalLink, FilePen, FileText, PackageCheck, Plus, Send, Trash2, Truck, X } from "lucide-react";
 import { Badge, Button, CelulaAbrir, Field, Modal, PageHeader, Section, Table } from "@/components/ui";
 import { Colunas, Ranking } from "@/components/Charts";
@@ -57,6 +58,15 @@ export default function Transferencias() {
     const origem = atual ?? unidades.find((u) => u.matriz)?.id ?? unidades[0]?.id;
     setAberta({ origem_id: origem, destino_id: unidades.find((u) => u.id !== origem)?.id, status: "rascunho", itens: [] });
   };
+  // vindo da nota direta ("Transferência entre filiais"): abre a nova transferência direto
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    if (params.get("nova") !== "1" || !unidades.length) return;
+    setParams({}, { replace: true });
+    if (!podeEditar) { notify("Seu acesso não permite fazer transferência: peça ao administrador ou ao financeiro", "erro"); return; }
+    if (unidades.length < 2) { notify("Só há uma empresa cadastrada: cadastre a outra em Configurações → Empresas", "erro"); return; }
+    nova();
+  }, [params, unidades.length, podeEditar]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div>
@@ -306,7 +316,7 @@ function TransfModal({ inicial, todasNotas, onClose, podeEditar }: { inicial: Pa
               <li key={i.produto_id} className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-[1fr_90px_120px_140px_auto] sm:items-center">
                 <div className="col-span-2 sm:col-span-1">
                   <div className="font-semibold text-fg">{i.descricao}</div>
-                  <div className={`text-xs ${falta ? "font-semibold text-red-600" : "text-slate-500"}`}>tem {tem} em {nome(t.origem_id)}{falta ? " · não dá para enviar" : ""}</div>
+                  <div className={`text-xs ${falta ? "font-semibold text-amber-700" : "text-slate-500"}`}>tem {tem} em {nome(t.origem_id)} no ERP{falta ? " · ao enviar, o ERP pergunta antes" : ""}</div>
                   {n && <div className="text-xs text-slate-500">CFOP {n.cfop} · ICMS CST {n.icms_situacao_tributaria}{Number(n.icms_valor) > 0 ? ` ${brl(n.icms_valor)}` : ""}{n.codigo_beneficio_fiscal ? ` · cBenef ${n.codigo_beneficio_fiscal}` : ""}{Number(n.ipi_valor) > 0 ? ` · IPI ${brl(n.ipi_valor)}` : ""}</div>}
                 </div>
                 <Field label="Qtd"><input className="input" type="number" min={1} step="any" value={i.quantidade} disabled={!editavel}
@@ -357,9 +367,17 @@ function TransfModal({ inicial, todasNotas, onClose, podeEditar }: { inicial: Pa
           {editavel && <Button type="button" variant="secondary" disabled={ocupado} onClick={() => acao(async () => { if (await salvar()) notify("Rascunho salvo"); })}>Salvar rascunho</Button>}
           {editavel && (
             <Button type="button" disabled={ocupado} onClick={() => acao(async () => {
+              // sem custo a NF-e não sai, e depois de enviada o custo não muda: confere antes de tirar do estoque
+              const semCusto = itens.filter((i) => !(Number(i.custo_unitario) > 0) && !(Number(produto(i.produto_id)?.preco_custo) > 0));
+              if (semCusto.length) { notify(`Preencha o custo (NF-e) de: ${semCusto.map((i) => i.descricao).join(", ")}. Sem custo a nota não sai.`, "erro"); return; }
               const id = await salvar();
               if (!id) return;
-              const { error } = await supabase.rpc("enviar_transferencia", { p_transf: id });
+              let { error } = await supabase.rpc("enviar_transferencia", { p_transf: id });
+              // estoque por empresa ainda não lançado no ERP: pergunta e envia assim mesmo (a origem fica negativa até a contagem)
+              if (error && /estoque insuficiente/i.test(error.message)) {
+                if (!(await confirmar(`O ERP não mostra estoque suficiente em ${nome(t.origem_id)} (${error.message.replace(/^.*origem:\s*/i, "")}). Se a mercadoria existe, envie assim mesmo: o estoque de ${nome(t.origem_id)} fica negativo até a contagem. Enviar e seguir para a NF-e?`))) return;
+                ({ error } = await supabase.rpc("enviar_transferencia", { p_transf: id, p_sem_estoque: true }));
+              }
               if (error) throw error;
               setT((x) => ({ ...x, id, status: "enviada" }));
               invalidar("transferencias", "produtos", "estoque_unidade");

@@ -158,7 +158,7 @@ const ROTAS: { path: string; tela: Tela; element: ReactNode }[] = [
   { path: "producao", tela: "producao", element: <Producao key="producao" area="producao" /> },
   { path: "compras", tela: "producao", element: <Producao key="compras" area="compras" /> },
   { path: "acompanhamento-compras", tela: "producao", element: <AcompanhamentoCompras /> },
-  { path: "transferencias", tela: "estoque", element: <Transferencias /> },
+  { path: "transferencias", tela: "notas", element: <Transferencias /> },
   { path: "email", tela: "email", element: <Email /> },
   { path: "comissoes", tela: "comissoes", element: <Comissoes /> },
   { path: "metas", tela: "metas", element: <Metas /> },

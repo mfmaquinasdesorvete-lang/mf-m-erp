@@ -86,7 +86,7 @@ export const grupos: Grupo[] = [
       { to: "/producao", tela: "producao", label: "Produção", curto: "Produção", icon: Factory, busca: "ordem de produção op quadro montagem fábrica ficha técnica atrasada peça faltando" },
       { to: "/compras", tela: "producao", label: "Compras e cotações", curto: "Compras", icon: ShoppingBag, busca: "pedido de compra ordem de compra oc cotação fornecedor reposição de estoque necessidades de compra estoque virtual mínimo máximo whatsapp sc sp" },
       { to: "/acompanhamento-compras", tela: "producao", label: "Acompanhamento de compras", curto: "Chegando", icon: Truck, busca: "pedido de peças peça pedida ordem de compra oc nota do fornecedor transporte transportadora ct-e rastreio a caminho chegou atrasada" },
-      { to: "/transferencias", tela: "estoque", label: "Transferências SC ↔ SP", curto: "Transf.", icon: ArrowLeftRight, busca: "matriz filial" },
+      { to: "/transferencias", tela: "notas", label: "Transferências SC ↔ SP", curto: "Transf.", icon: ArrowLeftRight, busca: "matriz filial" },
     ],
   },
   {

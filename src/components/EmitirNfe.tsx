@@ -6,7 +6,7 @@
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Eye, FileSpreadsheet, FileText, Plus, Send, Trash2 } from "lucide-react";
+import { ArrowLeftRight, Eye, FileSpreadsheet, FileText, Plus, Send, Trash2 } from "lucide-react";
 import { Button, Field, Modal, Table, Tabs } from "./ui";
 import { ItensEditor, totalItens } from "./ItensEditor";
 import { useInvalidate, useRows } from "@/lib/data";
@@ -101,6 +101,8 @@ function NotaDireta({ onClose, trocar, inicial }: { onClose: () => void; trocar:
   const [unidadeId, setUnidadeId] = useState<string | null>(inicial?.unidade_id ?? padrao);
   const [clienteId, setClienteId] = useState(inicial?.cliente_id ?? "");
   const [operacao, setOperacao] = useState(inicial?.operacao ?? "venda");
+  const [irTransferencia, setIrTransferencia] = useState(false);
+  const navigate = useNavigate();
   const [natureza, setNatureza] = useState("");
   const [itens, setItens] = useState<ItemNota[]>(inicial?.itens ?? []);
   const [desconto, setDesconto] = useState("");
@@ -298,6 +300,25 @@ function NotaDireta({ onClose, trocar, inicial }: { onClose: () => void; trocar:
     }
   }
 
+  // a transferência entre a matriz e a filial tem tela própria: escolhe a outra empresa (não é cliente), põe o CFOP
+  // 6151 (fabricado) ou 6152 (comprado; 5151/5152 no mesmo estado), baixa o estoque e dá a entrada no destino
+  if (irTransferencia) return (
+    <Modal open onClose={onClose} title="Transferência entre filiais">
+      <div className="space-y-3 text-sm">
+        <p>A nota de transferência entre a <b>Matriz SC</b> e a <b>Filial SP</b> é feita na tela <b>Transferências SC ↔ SP</b>.</p>
+        <ul className="list-disc space-y-1 pl-5 text-slate-600">
+          <li>A filial não precisa estar cadastrada como cliente: você escolhe a empresa de origem e a de destino.</li>
+          <li>O CFOP sai sozinho: 6151 no que a MF fabrica e 6152 no que ela compra (5151 e 5152 dentro do mesmo estado).</li>
+          <li>Depois de autorizada, a mesma tela dá a entrada na outra empresa.</li>
+        </ul>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button type="button" variant="secondary" onClick={() => setIrTransferencia(false)}>Voltar</Button>
+          <Button type="button" onClick={() => { onClose(); navigate("/transferencias?nova=1"); }}><ArrowLeftRight size={16} /> Abrir Transferências SC ↔ SP</Button>
+        </div>
+      </div>
+    </Modal>
+  );
+
   if (conferindo) return <Conferencia titulo="nota direta" pendencias={conferindo} onVoltar={() => setConferindo(null)} onEmitir={() => emitir(true)} />;
   return (
     <Modal open onClose={onClose} title="Emitir NF-e" wide>
@@ -306,9 +327,10 @@ function NotaDireta({ onClose, trocar, inicial }: { onClose: () => void; trocar:
       <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
         <div><CampoUnidade value={unidadeId} onChange={setUnidadeId} label="Empresa que emite" /></div>
         <Field label="Tipo de operação">
-          <select className="input" value={operacao} onChange={(e) => { setOperacao(e.target.value); setNatureza(""); }}>
+          <select className="input" value={operacao} onChange={(e) => { if (e.target.value === "transferencia") { setIrTransferencia(true); return; } setOperacao(e.target.value); setNatureza(""); }}>
             <optgroup label="Saída (a MF envia)">
               {OPERACOES_NOTA.filter((o) => !o.entrada).map((o) => <option key={o.id} value={o.id}>{o.rotulo}{o.cfop ? ` (CFOP ${o.cfop})` : ""}</option>)}
+              <option value="transferencia">Transferência entre filiais SC ↔ SP (CFOP 6151 / 6152)</option>
             </optgroup>
             <optgroup label="Entrada (a MF recebe de quem não emite nota)">
               {OPERACOES_NOTA.filter((o) => o.entrada).map((o) => <option key={o.id} value={o.id}>{o.rotulo} (CFOP {o.cfop})</option>)}
