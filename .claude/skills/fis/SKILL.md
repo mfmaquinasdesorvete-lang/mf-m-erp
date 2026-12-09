@@ -58,6 +58,8 @@ Cuido de impostos, apuração, notas fiscais (NF-e, NFS-e, configuração do CT-
 - `supabase/migrations/20261021000000_contador.sql` (fechamento do mês e mês travado).
 
 ## Cuidados conhecidos
+- Transferência SC ↔ SP: o estoque por empresa (estoque_unidade) ainda não foi lançado; o Enviar pergunta e segue
+  com p_sem_estoque. A nota de transferência não usa cliente: a filial não é cliente (ClienteBusca avisa o CNPJ da MF).
 - Baixar arquivo no tablet/iPad (ERP instalado como app): <a download> com blob é ignorado sem erro; usar salvarArquivo
   (src/lib/xmlNotas.ts), que abre navigator.share com o arquivo.
 - SC820028 é o cBenef da redução de base das máquinas (CST 20); não usar em CST 50/41. Antes de pôr cBenef numa regra,
