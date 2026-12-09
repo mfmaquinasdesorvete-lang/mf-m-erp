@@ -18,6 +18,9 @@ guias e os parcelamentos que chegam na caixa do contador.
   emitida como venda e nas notas de pedidos do Tiny com valor menor que a venda.
 
 ## Em andamento
+- Regras 5949/6949 (garantia e outras saídas) criadas em 09/12 por decisão dela, igual ao Tiny: ICMS 00 destacado,
+  IPI 99 sem destaque, PIS/COFINS 49. Pergunta ao contador: a garantia no Tiny saiu a 12% e a do ERP (09/12) a 17%
+  para o mesmo NCM de compressor; qual é a alíquota interna certa.
 - Prévia do DANFE antes de autorizar (09/12): botão "Ver prévia" na nota direta, Conferir a NF-e e Devolução/conserto;
   previa_danfe → previaDanfe (_shared/nfe-emissao.ts, Focus /v2/nfe/danfe, sem SEFAZ nem número) e verPreviaDanfe
   (src/lib/xmlNotas.ts). No ar em 09/12 (bf2bdf2); falta a usuária testar.
