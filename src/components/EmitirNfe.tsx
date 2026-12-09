@@ -26,6 +26,7 @@ import { ImpostosDosItens, type LinhaImposto } from "@/components/nfe/ImpostosDo
 import { type AjusteItem, aplicarAjuste } from "../../supabase/functions/_shared/nfe-ajustes-item";
 import { linhasDaPlanilha, lerModeloNota } from "@/lib/modeloDevolucao";
 import { verPreviaDanfe } from "@/lib/xmlNotas";
+import { CamposVolumes, problemaVolumes, VOLUMES_VAZIOS, volumesParaNfe } from "@/components/nfe/CamposVolumes";
 import { supabase } from "@/lib/supabase";
 
 /** Item sem cadastro na nota direta (ex.: a peça com o código do fornecedor): código, descrição e NCM vêm do ajuste. */
@@ -108,6 +109,7 @@ function NotaDireta({ onClose, trocar, inicial }: { onClose: () => void; trocar:
   const [desconto, setDesconto] = useState("");
   const [frete, setFrete] = useState("");
   const [modalidade, setModalidade] = useState(9);
+  const [volumes, setVolumes] = useState(VOLUMES_VAZIOS);
   // transportadora da nota (29/10: não dava para pôr a transportadora na NF direta)
   const [transportadora, setTransportadora] = useState("");
   const { data: transportadoras = [] } = useRows<{ id: string; nome: string; nome_fantasia: string | null }>("transportadoras", {
@@ -193,6 +195,7 @@ function NotaDireta({ onClose, trocar, inicial }: { onClose: () => void; trocar:
       ],
       desconto: numero(desconto), frete: numero(frete), modalidade_frete: modalidade, transportadora_id: modalidade !== 9 ? transportadora || null : null, observacoes: obs.trim() || null,
       chave_referenciada: chaveDigitos || null,
+      volumes: volumesParaNfe(volumes),
     } };
   }
   const [gerandoPrevia, setGerandoPrevia] = useState(false);
@@ -211,6 +214,8 @@ function NotaDireta({ onClose, trocar, inicial }: { onClose: () => void; trocar:
     const avulsoRuim = avulsos.find((a) => !a.descricao.trim() || !String(a.ajustes.codigo ?? "").trim() || String(a.ajustes.ncm ?? "").replace(/\D/g, "").length !== 8 || !(numero(a.quantidade) > 0) || !(numero(a.valor_unitario) > 0));
     if (avulsoRuim) return notify(`Item sem cadastro "${avulsoRuim.descricao || "sem nome"}": preencha descrição, quantidade, valor unitário e, em editar, o código e o NCM (8 números)`, "erro");
     if (!chaveOk) return notify("Chave da NF referenciada inválida: confira os 44 números ou deixe em branco", "erro");
+    const volErro = problemaVolumes(volumes);
+    if (volErro) return notify(volErro, "erro");
     if (!conferido) {
       // na entrada não há DIFAL (os avisos de venda para consumidor final não valem)
       const lista = conferirPedido({ cliente, unidade, produtos, itens, aliquotasUf: ufsIcms.map((u) => u.uf) }).filter((x) => !(entrada && x.texto.includes("DIFAL")));
@@ -406,6 +411,10 @@ function NotaDireta({ onClose, trocar, inicial }: { onClose: () => void; trocar:
             {transportadoras.map((t) => <option key={t.id} value={t.id}>{t.nome_fantasia || t.nome}</option>)}
           </select>
         </Field>
+        <div className="col-span-2 sm:col-span-4">
+          <p className="mb-1 text-xs font-semibold text-slate-600">Volumes e peso (saem na nota)</p>
+          <CamposVolumes value={volumes} onChange={setVolumes} />
+        </div>
         <Field label="Informações complementares (saem na nota)" className="col-span-2 sm:col-span-4"><textarea className="input" rows={2} value={obs} onChange={(e) => setObs(e.target.value)} /></Field>
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-end gap-3">

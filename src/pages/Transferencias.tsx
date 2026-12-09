@@ -14,6 +14,7 @@ import { useInvalidate, useRows } from "@/lib/data";
 import { sincronizarItens } from "@/lib/itens";
 import { brl, dataBR, hoje, pl } from "@/lib/format";
 import { notify, notifyError } from "@/lib/notify";
+import { CamposVolumes, problemaVolumes, VOLUMES_VAZIOS, volumesParaNfe } from "@/components/nfe/CamposVolumes";
 import { callFunction, supabase } from "@/lib/supabase";
 import { confirmarSeTeste } from "@/lib/ambienteNfe";
 import { usePerfil } from "@/lib/auth";
@@ -164,6 +165,7 @@ function TransfModal({ inicial, todasNotas, onClose, podeEditar }: { inicial: Pa
   const [ocupado, setOcupado] = useState(false);
   const [conferindo, setConferindo] = useState<Pendencia[] | null>(null);
   const [falha, setFalha] = useState<string | null>(null);
+  const [volumes, setVolumes] = useState(VOLUMES_VAZIOS);
   const rascunho = !t.id || t.status === "rascunho";
   const editavel = rascunho && podeEditar;
   const saldo = (produto: string, unidade?: string) => Number(saldos.find((s) => s.produto_id === produto && s.unidade_id === unidade)?.quantidade ?? 0);
@@ -248,6 +250,8 @@ function TransfModal({ inicial, todasNotas, onClose, podeEditar }: { inicial: Pa
   }
 
   const emitirNota = (conferido = false) => acao(async () => {
+    const volErro = problemaVolumes(volumes);
+    if (volErro) { notify(volErro, "erro"); return; }
     if (!conferido) {
       const lista = conferir();
       if (lista.length) { setConferindo(lista); return; }
@@ -256,7 +260,7 @@ function TransfModal({ inicial, todasNotas, onClose, podeEditar }: { inicial: Pa
     if (!(await confirmarSeTeste())) throw new Error("Emissão cancelada: ambiente de teste");
     setFalha(null);
     try {
-      const r = await callFunction("nfe-emitir", { transferencia_id: t.id });
+      const r = await callFunction("nfe-emitir", { transferencia_id: t.id, volumes: volumesParaNfe(volumes) });
       notify(r?.ok === false ? "A nota voltou com erro: veja o que fazer na transferência" : "NF-e de transferência enviada para a SEFAZ");
     } catch (e) {
       setFalha((e as Error).message);
@@ -342,6 +346,14 @@ function TransfModal({ inicial, todasNotas, onClose, podeEditar }: { inicial: Pa
         <Field label="Observações (saem na nota)">
           <textarea className="input" rows={2} value={t.observacoes ?? ""} disabled={!editavel} onChange={(e) => setT({ ...t, observacoes: e.target.value })} />
         </Field>
+
+        {/* volumes e peso da NF-e: junto do botão de emitir (não ficam gravados na transferência; vão na nota) */}
+        {podeEditar && !notaValida && ["enviada", "recebida"].includes(t.status ?? "") && (!ultimaNota || ["erro", "cancelada"].includes(ultimaNota.status)) && (
+          <div>
+            <p className="mb-1 text-xs font-semibold text-slate-600">Volumes e peso (saem na NF-e)</p>
+            <CamposVolumes value={volumes} onChange={setVolumes} />
+          </div>
+        )}
 
         {falha ? <MotivoRecusa mensagem={falha} /> : ultimaNota?.mensagem && ultimaNota.status === "erro" && <MotivoRecusa mensagem={`NF-e não autorizada: ${ultimaNota.mensagem}`} />}
 

@@ -236,7 +236,9 @@ export async function emitirPedido(db: any, pedidoId: string, ajustes?: AjustesN
 
 
 /** NF-e de transferência: destinatário é a outra unidade da MF (mesma raiz de CNPJ). */
-export async function emitirTransferencia(db: any, transferenciaId: string) {
+export async function emitirTransferencia(db: any, transferenciaId: string, volumesTela?: AjustesNfe["volumes"] | null) {
+  let volumes: Record<string, unknown> = {};
+  try { volumes = volumesNfe(volumesTela); } catch (e) { throw new HttpError(400, (e as Error).message); }
   const { data: t } = await db.from("transferencias")
     .select("*, origem:unidades!transferencias_origem_id_fkey(*), destino:unidades!transferencias_destino_id_fkey(*), itens:transferencia_itens(*, produto:produtos(*))")
     .eq("id", transferenciaId).single();
@@ -286,6 +288,7 @@ export async function emitirTransferencia(db: any, transferenciaId: string) {
     uf_destinatario: d.uf.toUpperCase(),
     cep_destinatario: onlyDigits(d.cep),
     modalidade_frete: 0,
+    ...volumes,
     informacoes_adicionais_contribuinte: [`Transferência #${t.numero} entre estabelecimentos da mesma empresa`, t.observacoes, observacoes(usadas)].filter(Boolean).join(" - "),
     items,
   };

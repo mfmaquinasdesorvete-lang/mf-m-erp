@@ -6,7 +6,7 @@ import { HttpError, onlyDigits } from "./supabase.ts";
 import { type AliquotasUf, itensVenda, type RegraTributaria } from "./nfe-impostos.ts";
 import { configIbsCbs, emitir, exigirCbenef, exigirEmitente, itemBase, type ModoEmissao, observacoes, previaDanfe, ratear, regrasDa } from "./nfe-emissao.ts";
 import { chaveValida, operacaoNota } from "./nfe-operacoes.ts";
-import { problemaIeDestinatario } from "./nfe-ajustes.ts";
+import { problemaIeDestinatario, volumesNfe, type VolumesNfe } from "./nfe-ajustes.ts";
 import { itensEntrada, pendenciasEntrada } from "./nfe-entrada.ts";
 import { transportadorNfe } from "./nfe-transportador.ts";
 import { semDifalNosItens } from "./nfe-contribuinte.ts";
@@ -21,9 +21,15 @@ export type NotaAvulsa = {
   transportadora_id?: string | null;
   /** Chave (44 dígitos) da NF-e referenciada, opcional: ex. a nota de venda da máquina que volta para conserto. */
   chave_referenciada?: string | null;
+  /** Volumes e peso (quantidade, espécie, peso bruto e líquido); vazio = sem o bloco de volumes. */
+  volumes?: VolumesNfe | null;
 };
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
+
+function volumesDaNota(v?: VolumesNfe | null) {
+  try { return volumesNfe(v); } catch (e) { throw new HttpError(400, (e as Error).message); }
+}
 
 /** Confere o que veio da tela antes de ir ao banco (erros em português, para o usuário). */
 export function validarAvulsa(n: Partial<NotaAvulsa>) {
@@ -180,6 +186,7 @@ export async function emitirAvulsa(db: any, n: NotaAvulsa, modo: ModoEmissao = {
     email_destinatario: c.email || undefined,
     modalidade_frete: Number(n.modalidade_frete ?? 9),
     ...transportadorNfe(n.modalidade_frete, transp),
+    ...volumesDaNota(n.volumes),
     informacoes_adicionais_contribuinte: [n.observacoes, chaveRef ? `NF-e referenciada: ${chaveRef}` : "", observacoes(usadas), u.informacoes_complementares].filter(Boolean).join(" - "),
     items,
   };
