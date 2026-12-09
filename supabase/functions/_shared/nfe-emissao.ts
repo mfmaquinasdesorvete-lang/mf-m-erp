@@ -236,7 +236,7 @@ export async function emitirPedido(db: any, pedidoId: string, ajustes?: AjustesN
 
 
 /** NF-e de transferência: destinatário é a outra unidade da MF (mesma raiz de CNPJ). */
-export async function emitirTransferencia(db: any, transferenciaId: string, volumesTela?: AjustesNfe["volumes"] | null) {
+export async function emitirTransferencia(db: any, transferenciaId: string, volumesTela?: AjustesNfe["volumes"] | null, modo: ModoEmissao = {}) {
   let volumes: Record<string, unknown> = {};
   try { volumes = volumesNfe(volumesTela); } catch (e) { throw new HttpError(400, (e as Error).message); }
   const { data: t } = await db.from("transferencias")
@@ -292,6 +292,8 @@ export async function emitirTransferencia(db: any, transferenciaId: string, volu
     informacoes_adicionais_contribuinte: [`Transferência #${t.numero} entre estabelecimentos da mesma empresa`, t.observacoes, observacoes(usadas)].filter(Boolean).join(" - "),
     items,
   };
+  // prévia do DANFE (sem SEFAZ e sem número): para conferir os itens antes de autorizar
+  if (modo.previa) return await previaDanfe(db, t.origem_id, payload);
   const valor = items.reduce((s: number, i: any) => s + Number(i.valor_bruto), 0);
   return await emitir(db, `transf-${t.numero}-${(existentes?.length ?? 0) + 1}`, payload,
     { transferencia_id: transferenciaId, unidade_id: t.origem_id, valor_total: r2(valor) });

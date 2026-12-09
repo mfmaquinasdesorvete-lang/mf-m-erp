@@ -6,7 +6,7 @@ import { BarraFiltros } from "@/components/filtros/BarraFiltros";
 import { noPeriodoOuPendente, SEM_PERIODO, semanaAtual, type Periodo } from "@/lib/filtroLista";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { AlertTriangle, ArrowLeftRight, ArrowRight, BookCheck, ExternalLink, FilePen, FileText, PackageCheck, Plus, Send, Trash2, Truck, X } from "lucide-react";
+import { AlertTriangle, ArrowLeftRight, ArrowRight, BookCheck, ExternalLink, Eye, FilePen, FileText, PackageCheck, Pencil, Plus, Send, Trash2, Truck, X } from "lucide-react";
 import { Badge, Button, CelulaAbrir, Field, Modal, PageHeader, Section, Table } from "@/components/ui";
 import { Colunas, Ranking } from "@/components/Charts";
 import { CartaoPainel, type Cartao } from "@/components/painel/Painel";
@@ -14,6 +14,7 @@ import { useInvalidate, useRows } from "@/lib/data";
 import { sincronizarItens } from "@/lib/itens";
 import { brl, dataBR, hoje, pl } from "@/lib/format";
 import { notify, notifyError } from "@/lib/notify";
+import { verPreviaDanfe } from "@/lib/xmlNotas";
 import { CamposVolumes, problemaVolumes, VOLUMES_VAZIOS, volumesParaNfe } from "@/components/nfe/CamposVolumes";
 import { callFunction, supabase } from "@/lib/supabase";
 import { confirmarSeTeste } from "@/lib/ambienteNfe";
@@ -257,6 +258,8 @@ function TransfModal({ inicial, todasNotas, onClose, podeEditar }: { inicial: Pa
       if (lista.length) { setConferindo(lista); return; }
     }
     setConferindo(null);
+    // pedido de 09/12: a nota não sai sem a pessoa confirmar (dá para ver a prévia e voltar para alterar os itens)
+    if (!(await confirmar("Emitir a NF-e de transferência agora? Ela vai para a SEFAZ e, depois de autorizada, os itens só mudam cancelando a nota. Para conferir antes, use Ver prévia."))) return;
     if (!(await confirmarSeTeste())) throw new Error("Emissão cancelada: ambiente de teste");
     setFalha(null);
     try {
@@ -398,6 +401,20 @@ function TransfModal({ inicial, todasNotas, onClose, podeEditar }: { inicial: Pa
           )}
           {t.status && ["enviada", "recebida"].includes(t.status) && podeEditar && (!ultimaNota || ["erro", "cancelada"].includes(ultimaNota.status)) && (
             <Button type="button" variant="secondary" disabled={ocupado} onClick={() => emitirNota()}><FileText size={16} /> Emitir NF-e de transferência</Button>
+          )}
+          {t.status === "enviada" && podeEditar && (!ultimaNota || ["erro", "cancelada"].includes(ultimaNota.status)) && (
+            <Button type="button" variant="ghost" disabled={ocupado} title="Volta para rascunho (o estoque da origem volta) para mudar itens, quantidades ou custo"
+              onClick={async () => (await confirmar("Voltar para alterar os itens? O que saiu volta para o estoque da origem; depois é só enviar de novo.")) && rpc("reabrir_transferencia", t.id!, "Voltou para rascunho: altere os itens e envie de novo", "rascunho")}>
+              <Pencil size={16} /> Alterar itens
+            </Button>
+          )}
+          {t.status && ["enviada", "recebida"].includes(t.status) && podeEditar && (!ultimaNota || ["erro", "cancelada"].includes(ultimaNota.status)) && (
+            <Button type="button" variant="secondary" disabled={ocupado} onClick={() => acao(async () => {
+              const volErro = problemaVolumes(volumes);
+              if (volErro) { notify(volErro, "erro"); return; }
+              await verPreviaDanfe({ transferencia_id: t.id, volumes: volumesParaNfe(volumes) }, `PREVIA-NF-transferencia-${t.numero ?? ""}.pdf`);
+              notify("Prévia do DANFE pronta (sem valor fiscal). A nota ainda não foi emitida.");
+            })}><Eye size={16} /> Ver prévia</Button>
           )}
           {ultimaNota?.danfe_url && <a href={ultimaNota.danfe_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold"><ExternalLink size={15} /> DANFE</a>}
           {podeEditar && notaValida && !entradaFeita && ["enviada", "recebida"].includes(t.status ?? "") && (

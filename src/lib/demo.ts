@@ -4627,6 +4627,14 @@ const rpcs: Record<string, (a: any) => { data: any; error: any }> = {
     }
     return { data: { nfe_recebida_id: r!.id, estoque, cfop_entrada: cfops, icms_credito: icms, aviso: eraEnviada && jaLancado ? "O estoque desta nota já tinha entrado pelas NF-e recebidas: a transferência foi marcada como recebida sem lançar de novo." : null }, error: null };
   },
+  reabrir_transferencia: ({ p_transf }) => {
+    const t = db.transferencias.find((x) => x.id === p_transf);
+    if (!t || t.status !== "enviada") return erro("só a transferência enviada (ainda sem NF-e) volta para alterar");
+    if ((db.notas_fiscais ?? []).some((n) => n.transferencia_id === t.id && ["autorizada", "processando", "contingencia"].includes(n.status))) return erro("esta transferência já tem NF-e na SEFAZ: cancele a nota antes de alterar");
+    for (const i of db.transferencia_itens.filter((x) => x.transferencia_id === t.id)) movimentar(i.produto_id, "entrada", i.quantidade, `Transferência #${t.numero} (voltou para alterar)`, { unidade_id: t.origem_id });
+    Object.assign(t, { status: "rascunho", enviada_em: null });
+    return { data: null, error: null };
+  },
   cancelar_transferencia: ({ p_transf }) => {
     const t = db.transferencias.find((x) => x.id === p_transf);
     if (!t || ["recebida", "cancelada"].includes(t.status)) return erro("transferência já finalizada");

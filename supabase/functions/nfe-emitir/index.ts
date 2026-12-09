@@ -1,6 +1,6 @@
 // Emite NF-e (modelo 55) via Focus NFe, pelo CNPJ da unidade (matriz SC ou filial SP).
 // POST { pedido_id, ajustes? } -> venda do pedido aprovado (ajustes = itens/valores mudados na tela "Conferir a NF-e")
-// POST { transferencia_id, volumes? }  -> transferência de mercadoria entre as unidades (volumes e peso opcionais)
+// POST { transferencia_id, volumes?, previa_danfe? }  -> transferência entre as unidades (volumes e peso opcionais; previa_danfe = só o PDF)
 // POST { devolucao: { tipo: "emitida" | "recebida", id }, previa: true }            -> o que dá para devolver
 // POST { devolucao: { tipo, id }, itens: [{ numero, quantidade, cfop?, produto_id? }], motivo,
 //        operacao?: "devolucao" | "conserto" | "retorno_conserto", natureza?, informacoes? } -> NF-e de devolução ou de conserto
@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
     }
     if (transferencia_id) {
       await requireErpUser(req, ["financeiro", "tecnico"]);
-      return await emitirTransferencia(db, transferencia_id, corpo.volumes ?? null);
+      return await emitirTransferencia(db, transferencia_id, corpo.volumes ?? null, { previa: corpo.previa_danfe === true });
     }
     await requireErpUser(req, ["vendas", "financeiro"]);
     if (!pedido_id) throw new HttpError(400, "pedido_id obrigatório");
