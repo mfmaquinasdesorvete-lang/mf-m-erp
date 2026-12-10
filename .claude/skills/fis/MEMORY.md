@@ -22,6 +22,8 @@ guias e os parcelamentos que chegam na caixa do contador.
   p_sem_estoque) com aviso; tela /transferencias pela tela "notas" (financeiro); nota direta tem "Transferência entre
   filiais" que leva à tela (?nova=1); ClienteBusca avisa CNPJ da MF. Peso e volumes (CamposVolumes) na nota direta e
   na transferência. No ar em 09/12 (c88a615, 7a6e94a); falta a funcionária fazer uma de verdade.
+  A transferência não emite direto (pedido de 09/12): Ver prévia (previa_danfe no emitirTransferencia), confirmação
+  antes da SEFAZ e "Alterar itens" (reabrir_transferencia volta o estoque e o rascunho). No ar (2d8e88c).
 - Regras 5949/6949 (garantia e outras saídas) criadas em 09/12 por decisão dela, igual ao Tiny: ICMS 00 destacado,
   IPI 99 sem destaque, PIS/COFINS 49. Pergunta ao contador: a garantia no Tiny saiu a 12% e a do ERP (09/12) a 17%
   para o mesmo NCM de compressor; qual é a alíquota interna certa.
