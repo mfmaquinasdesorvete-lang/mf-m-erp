@@ -2,14 +2,17 @@
 // pessoa já pode abrir), manda o PDF ou a foto ao Claude (ver _shared/ia-resumo.ts) e guarda em ia_resumos_documentos.
 // Documentos de funcionários e pessoais nunca vão. Confere o "IA desligada" e grava o uso.
 // POST { documento_id } -> { resumo, modelo }
-import Anthropic from "npm:@anthropic-ai/sdk@0.130.0";
+import Anthropic from "npm:@anthropic-ai/sdk@1.9.0";
 import { createClient } from "npm:@supabase/supabase-js@2.86.0";
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { adminClient, HttpError, requireErpUser } from "../_shared/supabase.ts";
-import { conferirIaLigada, mensagemPedidoRecusado, registrarIa } from "../_shared/ia-controle.ts";
+import { conferirIaLigada, registrarIa } from "../_shared/ia-controle.ts";
+import { erroDaIa, MODELO_LEVE, MODELO_PADRAO, opcoesModelo } from "../_shared/ia-anthropic.ts";
+import { usoDaIa } from "../_shared/ia-custo.ts";
 import { ESQUEMA_RESUMO, INSTRUCOES_RESUMO, LIMITE_RESUMO, normalizarResumo, podeResumir } from "../_shared/ia-resumo.ts";
 
-const MODELO = "claude-opus-5-5";
+// modelo econômico quando o interruptor de Configurações → IA está ligado (só lê e preenche; a pessoa confere)
+const modeloDe = (leve: boolean) => (leve ? MODELO_LEVE : MODELO_PADRAO);
 
 function base64De(bytes: Uint8Array) {
   let s = "";
@@ -40,7 +43,7 @@ Deno.serve(async (req) => {
     if (!podeResumir(d)) {
       throw new HttpError(400, d.entidade === "funcionario" || !d.entidade ? "Documentos de funcionários não vão para a IA." : "A IA resume só PDF e fotos (JPG, PNG, WEBP) de até 20 MB, e não resume documentos de funcionários nem pessoais.");
     }
-    await conferirIaLigada(db);
+    const { modeloLeve } = await conferirIaLigada(db);
     uso = { acao: "resumir", resumo: `Resumir ${d.nome}` };
 
     const { data: arq, error: e2 } = await eu.storage.from("documentos").download(d.caminho);
@@ -56,20 +59,14 @@ Deno.serve(async (req) => {
     let resposta: Anthropic.Beta.BetaMessage;
     try {
       resposta = await client.beta.messages.create({
-        model: MODELO,
+        ...opcoesModelo(modeloDe(modeloLeve)),
         max_tokens: 4000,
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
         output_config: { effort: "low", format: { type: "json_schema", schema: ESQUEMA_RESUMO as unknown as Record<string, unknown> } },
         system: [{ type: "text", text: INSTRUCOES_RESUMO, cache_control: { type: "ephemeral" } }],
         messages: [{ role: "user", content: [bloco, { type: "text", text: `Resuma este documento (${d.nome}).` }] }],
       });
     } catch (e) {
-      if (e instanceof Anthropic.AuthenticationError) throw new HttpError(503, "A chave da IA (ANTHROPIC_API_KEY) foi recusada: confira o secret no Supabase.");
-      if (e instanceof Anthropic.RateLimitError) throw new HttpError(429, "A IA está ocupada agora: tente de novo em um minuto.");
-      if (e instanceof Anthropic.BadRequestError) throw new HttpError(400, mensagemPedidoRecusado(e.message));
-      if (e instanceof Anthropic.APIError) throw new HttpError(502, `A IA não respondeu (erro ${e.status}): tente de novo.`);
-      throw e;
+      throw erroDaIa(e);
     }
     if (resposta.stop_reason === "refusal") throw new HttpError(422, "A IA não quis resumir este documento.");
     if (resposta.stop_reason === "max_tokens") throw new HttpError(502, "A resposta da IA ficou incompleta: tente de novo.");
@@ -80,7 +77,7 @@ Deno.serve(async (req) => {
     const { error: e3 } = await db.from("ia_resumos_documentos").upsert(
       { documento_id: d.id, resumo, criado_por: userId, modelo: resposta.model, criado_em: new Date().toISOString() }, { onConflict: "documento_id" });
     if (e3) throw new Error(e3.message);
-    await registrarIa(db, userId, { funcao: "ia-resumo", ...uso, resumo: `${uso.resumo} → ${resumo.tipo_documento}`, modelo: resposta.model, ok: true });
+    await registrarIa(db, userId, { funcao: "ia-resumo", ...uso, resumo: `${uso.resumo} → ${resumo.tipo_documento}`, modelo: resposta.model, ...usoDaIa(resposta), ok: true });
     return json({ resumo, modelo: resposta.model });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);

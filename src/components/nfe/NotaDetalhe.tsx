@@ -2,9 +2,11 @@
 // (atualizar, reenviar, corrigir e reenviar a rejeitada, carta de correção, cancelar, devolução, excluir).
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Copy, Download, ExternalLink, FilePen, FlaskConical, Printer, RefreshCw, Send, ShieldCheck, Tags, Trash2, Undo2, Wrench } from "lucide-react";
+import { Copy, Download, ExternalLink, Eye, FilePen, FlaskConical, Printer, RefreshCw, Search, Send, ShieldCheck, Tags, Trash2, Undo2, Wrench, XCircle } from "lucide-react";
+import { AcoesAgrupadas, type Acao } from "@/components/AcoesAgrupadas";
 import { Button, Field, Modal } from "@/components/ui";
 import { supabase, callFunction } from "@/lib/supabase";
+import { nomeArquivoXml, salvarArquivo, verPreviaDanfe, xmlDaEmitida, type NotaParaXml } from "@/lib/xmlNotas";
 import { brl, dataBR, docFormat, pl } from "@/lib/format";
 import { notify, notifyError } from "@/lib/notify";
 import { useInvalidate, ler } from "@/lib/data";
@@ -25,6 +27,9 @@ import { confirmar } from "@/components/Dialogos";
 import { ValidarNfe } from "./ValidarNfe";
 import { EventosNota, useEventosNfe } from "./PostosFiscais";
 import { GuiaRejeicaoNota } from "./GuiaRejeicao";
+import { buscarIe, completarPorCnpj } from "@/lib/cadastro";
+import { clienteComoDestinatario, destinatarioParaCliente, editadosNaTela, indicadorDaIe, receitaParaDestinatario, ROTULO_CADASTRO } from "@/lib/destinatarioNota";
+import { trocaDeContribuinte } from "../../../supabase/functions/_shared/nfe-contribuinte";
 
 export type NotaEmitida = {
   id: string; referencia: string; status: string; numero: string | null; serie: string | null; chave: string | null; valor_total: number;
@@ -39,13 +44,24 @@ export type NotaEmitida = {
 };
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
+/** Recusa por duplicidade da mesma nota (não a de número usado por outra chave): Atualizar consulta a SEFAZ pela Focus. */
+const duplicidadeSemOutraChave = (n: { status: string; mensagem: string | null }) =>
+  n.status === "erro" && /duplicidade/i.test(n.mensagem ?? "") && !/diferen/i.test(n.mensagem ?? "");
 
-export async function baixarXmlImportado(n: { id: string; chave: string | null; numero: string | null }) {
-  const { data, error } = await supabase.from("notas_fiscais_xml").select("xml").eq("nota_id", n.id).maybeSingle();
-  if (error || !data?.xml) return notifyError(error ?? new Error("XML não encontrado"));
-  const url = URL.createObjectURL(new Blob([data.xml], { type: "application/xml" }));
-  Object.assign(document.createElement("a"), { href: url, download: `${n.chave ?? n.numero}.xml` }).click();
-  URL.revokeObjectURL(url);
+/** Salva o XML da nota no computador (a do ERP vem da Focus pelo servidor; a importada, do banco). */
+export async function baixarXmlEmitida(n: NotaParaXml) {
+  try { await salvarArquivo(nomeArquivoXml(n), await xmlDaEmitida(n)); } catch (e) { notifyError(e); }
+}
+
+/** Nota já feita que ainda não passou pela SEFAZ e tem os dados montados: dá para ver a prévia do DANFE. */
+const temPrevia = (n: NotaEmitida) =>
+  !n.danfe_url && n.origem !== "importada" && !!n.payload?.items?.length && !["autorizada", "cancelada", "denegada"].includes(n.status);
+
+async function previaDaNota(n: NotaEmitida, alteracoes?: Record<string, unknown>) {
+  try {
+    await verPreviaDanfe({ nota_id: n.id, ...(alteracoes ? { alteracoes } : {}) }, `PREVIA-NF-${n.numero ?? "nota"}.pdf`, "nfe-consultar");
+    notify("Prévia do DANFE pronta (sem valor fiscal). A nota ainda não foi autorizada.");
+  } catch (e) { notifyError(e); }
 }
 
 export function NotaDetalhe({ nota: n, leitura, onClose }: { nota: NotaEmitida; leitura?: boolean; onClose: () => void }) {
@@ -54,6 +70,8 @@ export function NotaDetalhe({ nota: n, leitura, onClose }: { nota: NotaEmitida; 
   const invalidate = useInvalidate();
   const [ocupado, setOcupado] = useState(false);
   const [janela, setJanela] = useState<"marcadores" | "carta" | "cancelar" | "excluir" | "devolucao" | "corrigir" | "validar" | null>(null);
+  const [baixandoXml, setBaixandoXml] = useState(false);
+  const [gerandoPrevia, setGerandoPrevia] = useState(false);
   const [obs, setObs] = useState(n.observacao_interna ?? "");
   const sit = situacaoEmitida(n);
   const p = n.payload ?? {};
@@ -61,6 +79,7 @@ export function NotaDetalhe({ nota: n, leitura, onClose }: { nota: NotaEmitida; 
   const importada = n.origem === "importada";
   const teste = n.ambiente === "homologacao";
   const podeFiscal = !leitura && pode("emitir_nfe");
+  const etiquetas = useEtiquetas();
   const eventosNfe = useEventosNfe();
   const podeFin = !leitura && pode("nfe_recebidas");
 
@@ -194,19 +213,41 @@ export function NotaDetalhe({ nota: n, leitura, onClose }: { nota: NotaEmitida; 
 
         {!n.pedido_id && n.itens?.length && !importada ? <AcoesNotaDireta n={n} leitura={!!leitura} teste={teste} /> : null}
 
-        <div className="flex flex-wrap justify-end gap-2 border-t pt-3">
-          {n.danfe_url && <a href={n.danfe_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md px-3 py-2 text-sm font-semibold text-brand hover:bg-brand-light"><ExternalLink size={15} /> DANFE</a>}
-          {n.xml_url && <a href={n.xml_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md px-3 py-2 text-sm font-semibold text-brand hover:bg-brand-light"><Download size={15} /> XML</a>}
-          {importada && <Button type="button" variant="ghost" onClick={() => baixarXmlImportado(n)}><Download size={15} /> XML</Button>}
-          {n.chave && (importada || n.xml_url) && <Button type="button" variant="ghost" onClick={() => setJanela("validar")} title="Conferir o XML com as regras oficiais da SEFAZ"><ShieldCheck size={15} /> Validar</Button>}
-          {!leitura && n.status === "processando" && <Button type="button" variant="secondary" disabled={ocupado} onClick={() => acao({}, "Situação atualizada")}><RefreshCw size={15} /> Atualizar</Button>}
-          {podeFiscal && n.status === "contingencia" && <Button type="button" variant="secondary" disabled={ocupado} onClick={() => acao({ acao: "reenviar" }, "Nota reenviada")}><Send size={15} /> Reenviar</Button>}
-          {podeFiscal && n.status === "erro" && !importada && <Button type="button" variant="secondary" onClick={() => setJanela("corrigir")}><Wrench size={15} /> Corrigir e reenviar</Button>}
-          {podeFiscal && !importada && n.status === "autorizada" && <Button type="button" variant="secondary" onClick={() => setJanela("carta")}><FilePen size={15} /> Carta de correção</Button>}
-          {podeFiscal && podeDevolverEmitida(n) && <Button type="button" variant="secondary" onClick={() => setJanela("devolucao")}><Undo2 size={15} /> NF de devolução</Button>}
-          {podeFiscal && !importada && n.status === "autorizada" && <Button type="button" variant="ghost" className="!text-red-600" onClick={() => setJanela("cancelar")}>Cancelar nota</Button>}
-          {podeFin && podeExcluirEmitida(n) && <Button type="button" variant="ghost" className="!text-red-600" onClick={() => setJanela("excluir")}><Trash2 size={15} /> Excluir</Button>}
-        </div>
+        {/* ações agrupadas (AcoesAgrupadas): o próximo passo em destaque, arquivos, o que se faz depois da nota e cancelar no fim */}
+        {(() => {
+          const atualizar: Acao | false = !leitura && (n.status === "processando" || duplicidadeSemOutraChave(n)) && { chave: "atualizar", rotulo: "Atualizar", icone: RefreshCw, onClick: () => acao({}, "Situação atualizada"), desabilitado: ocupado };
+          const reenviar: Acao | false = podeFiscal && n.status === "contingencia" && { chave: "reenviar", rotulo: "Reenviar", icone: Send, tom: "fiscal", onClick: () => acao({ acao: "reenviar" }, "Nota reenviada"), desabilitado: ocupado };
+          const corrigir: Acao | false = podeFiscal && n.status === "erro" && !importada && { chave: "corrigir", rotulo: "Corrigir e reenviar", icone: Wrench, tom: "fiscal", onClick: () => setJanela("corrigir") };
+          const principal = corrigir || reenviar || atualizar;
+          const fora = (a: Acao | false) => a && principal && a.chave === principal.chave ? false : a;
+          return (
+            <AcoesAgrupadas
+              principal={principal}
+              grupos={[
+                { titulo: "Arquivos", acoes: [
+                  !!n.danfe_url && { chave: "danfe", rotulo: "DANFE", icone: ExternalLink, tom: "documento", href: n.danfe_url! },
+                  // nota já feita e ainda não autorizada (rejeitada, na fila, processando): DANFE de prévia para mandar ao cliente/fornecedor
+                  !leitura && temPrevia(n) && { chave: "previa", rotulo: gerandoPrevia ? "Gerando…" : "Ver prévia", titulo: "DANFE de prévia, sem valor fiscal, para mandar ao cliente ou ao fornecedor", icone: Eye, tom: "documento", desabilitado: gerandoPrevia,
+                    onClick: async () => { setGerandoPrevia(true); try { await previaDaNota(n); } finally { setGerandoPrevia(false); } } },
+                  (importada || !!n.xml_url) && { chave: "xml", rotulo: baixandoXml ? "Baixando…" : "XML", titulo: "Salvar o arquivo XML no computador", icone: Download, tom: "documento", desabilitado: baixandoXml,
+                    onClick: async () => { setBaixandoXml(true); await baixarXmlEmitida(n); setBaixandoXml(false); } },
+                  !!n.chave && (importada || !!n.xml_url) && { chave: "validar", rotulo: "Validar", titulo: "Conferir o XML com as regras oficiais da SEFAZ", icone: ShieldCheck, tom: "fiscal", onClick: () => setJanela("validar") },
+                ] },
+                { titulo: "Depois da nota", acoes: [
+                  fora(atualizar), fora(reenviar), fora(corrigir),
+                  // nota do pedido: etiquetas de transporte e volume pelo pedido (a nota direta tem o botão no quadro dela)
+                  !leitura && !!n.pedido_id && n.status === "autorizada" && !teste && { chave: "etiquetas", rotulo: "Etiquetas", icone: Printer, tom: "logistica", onClick: () => etiquetas.abrir({ tipo: "pedido", pedido_id: n.pedido_id!, nota_id: n.id }) },
+                  podeFiscal && !importada && n.status === "autorizada" && { chave: "carta", rotulo: "Carta de correção", titulo: "Corrige transportadora, endereço de entrega, descrição ou informações (não valores)", icone: FilePen, tom: "fiscal", onClick: () => setJanela("carta") },
+                  podeFiscal && podeDevolverEmitida(n) && { chave: "devolucao", rotulo: "NF de devolução", icone: Undo2, tom: "desfazer", onClick: () => setJanela("devolucao") },
+                ] },
+              ]}
+              perigo={[
+                podeFiscal && !importada && n.status === "autorizada" && { chave: "cancelar", rotulo: "Cancelar nota", icone: XCircle, tom: "perigo", onClick: () => setJanela("cancelar") },
+                podeFin && podeExcluirEmitida(n) && { chave: "excluir", rotulo: "Excluir", icone: Trash2, tom: "perigo", onClick: () => setJanela("excluir") },
+              ]}
+            />
+          );
+        })()}
 
         {n.chave && ["autorizada", "cancelada"].includes(n.status) && <EventosNota chave={n.chave} notaId={importada ? undefined : n.id} eventos={eventosNfe.get(n.chave) ?? []} podeBuscar={!leitura} />}
         <Historico tabela="notas_fiscais" id={n.id} />
@@ -215,11 +256,11 @@ export function NotaDetalhe({ nota: n, leitura, onClose }: { nota: NotaEmitida; 
       {janela === "marcadores" && <AplicarMarcadores tabela="notas_fiscais" notas={[n]} onClose={() => setJanela(null)} />}
       {janela === "validar" && <ValidarNfe situacaoErp={n.status === "cancelada" ? "cancelada" : null} onClose={() => setJanela(null)} obterXml={async () => {
         if (importada) return (await supabase.from("notas_fiscais_xml").select("xml").eq("nota_id", n.id).maybeSingle()).data?.xml ?? null;
-        const r = await fetch(n.xml_url!);
-        if (!r.ok) throw new Error(`Não deu para baixar o XML da Focus (${r.status}).`);
-        return r.text();
+        // pelo servidor: o navegador não baixa direto da Focus (dava "Failed to fetch")
+        return ((await callFunction("nfe-consultar", { acao: "xml", nota_id: n.id })) as { xml?: string })?.xml ?? null;
       }} />}
       {janela === "carta" && <CartaCorrecaoModal nota={n} onClose={() => setJanela(null)} />}
+      {etiquetas.modal}
       {janela === "devolucao" && <DevolucaoModal origem={{ tipo: "emitida", id: n.id }} onClose={() => { setJanela(null); onClose(); }} />}
       {janela === "corrigir" && <CorrigirNota nota={n} onClose={(ok) => { setJanela(null); if (ok) onClose(); }} />}
       {janela === "cancelar" && (
@@ -272,9 +313,64 @@ function CorrigirNota({ nota, onClose }: { nota: NotaEmitida; onClose: (ok: bool
   const [ocupado, setOcupado] = useState(false);
   const invalidate = useInvalidate();
   const semPayload = !p.items?.length;
+  // buscar e corrigir os dados do destinatário aqui mesmo (29/10: sem sair da nota para o cadastro do cliente)
+  const cnpjDest = String(p.cnpj_destinatario ?? "").replace(/\D/g, "");
+  const [buscando, setBuscando] = useState<"ie" | "receita" | null>(null);
+  const [atualizarCadastro, setAtualizarCadastro] = useState(true);
+  // o cliente da nota (ou do pedido), só quando ele é mesmo o destinatário (a nota pode ter saído em nome de outro);
+  // nota de transferência ou de devolução a fornecedor não tem cliente
+  const docNota = String(p.cnpj_destinatario ?? p.cpf_destinatario ?? "").replace(/\D/g, "");
+  const { data: cliente } = useQuery({
+    queryKey: ["clientes", "da-nota", nota.id], enabled: !!(nota.cliente_id || nota.pedido_id),
+    queryFn: async () => {
+      let id = nota.cliente_id ?? null;
+      if (!id && nota.pedido_id) id = ((await supabase.from("pedidos").select("cliente_id").eq("id", nota.pedido_id).maybeSingle()).data?.cliente_id as string | null) ?? null;
+      if (!id) return null;
+      const { data } = await supabase.from("clientes").select("id, cpf_cnpj, tipo_pessoa, contribuinte_icms, nome, inscricao_estadual, logradouro, numero, complemento, bairro, municipio, uf, cep, telefone, email").eq("id", id).maybeSingle();
+      return data && String(data.cpf_cnpj ?? "").replace(/\D/g, "") === docNota ? data : null;
+    },
+  });
+  // só o que a pessoa mexeu aqui e que está diferente do cadastro (o resto da nota pode ser mais velho que o cadastro)
+  const patchCadastro = cliente ? destinatarioParaCliente(editadosNaTela(dest, p), clienteComoDestinatario(cliente)) : {};
+  const mudouCadastro = Object.keys(patchCadastro).length > 0;
+  // trocar quem é contribuinte: o DIFAL sai sozinho; passar a não contribuinte, às vezes, pede emitir de novo pelo pedido
+  const troca = trocaDeContribuinte(p, Number(dest.indicador_inscricao_estadual_destinatario || 9));
+  const faltaIe = dest.indicador_inscricao_estadual_destinatario === "1" && !String(dest.inscricao_estadual_destinatario ?? "").replace(/\D/g, "");
 
-  async function enviar(e: FormEvent) {
-    e.preventDefault();
+  async function buscar(tipo: "ie" | "receita") {
+    setBuscando(tipo);
+    try {
+      if (tipo === "ie") {
+        // só a IE do estado da nota (a de outro estado a SEFAZ recusa)
+        const r = await buscarIe(cnpjDest, dest.uf_destinatario, { soDoEstado: true, aviso: "o Indicador da IE ficou 1 (contribuinte). Toque em Salvar e reenviar." });
+        if (r?.inscricao_estadual) setDest((d) => ({ ...d, inscricao_estadual_destinatario: String(r.inscricao_estadual), indicador_inscricao_estadual_destinatario: "1" }));
+      } else {
+        // telefone e e-mail do cadastro ficam (os da Receita muitas vezes são do contador)
+        const campos = ["nome", "inscricao_estadual", "logradouro", "numero", "complemento", "bairro", "municipio", "uf", "cep"];
+        const r = await completarPorCnpj({}, cnpjDest, campos, true, { ieSoDoEstado: true });
+        if (r) setDest((d) => ({ ...d, ...receitaParaDestinatario(r, d) }));
+      }
+    } catch (e) { notifyError(e); } finally { setBuscando(null); }
+  }
+
+  /** O que foi corrigido no destinatário vai também para o cadastro do cliente (a próxima nota já sai certa). */
+  async function gravarNoCadastro() {
+    if (!cliente || !mudouCadastro) return false;
+    const { data, error } = await supabase.from("clientes").update(patchCadastro).eq("id", cliente.id).select("id");
+    if (error || !data?.length) { notify(`O cadastro do cliente não foi atualizado${error ? `: ${error.message}` : " (sem permissão)"}. Corrija em Clientes.`, "erro"); return false; }
+    invalidate("clientes");
+    return true;
+  }
+
+  /** Passar a não contribuinte com a nota montada como contribuinte: grava no cadastro e a nota sai de novo pelo pedido. */
+  async function soCadastro() {
+    setOcupado(true);
+    try {
+      if (await gravarNoCadastro()) notify("Cadastro do cliente atualizado. Agora emita a nota de novo pelo pedido (Vendas → pedido → Emitir NF-e): os impostos são refeitos.");
+    } finally { setOcupado(false); }
+  }
+
+  function montarAlteracoes() {
     const alteracoes: Record<string, any> = {};
     if (natureza !== (p.natureza_operacao ?? "")) alteracoes.natureza_operacao = natureza;
     if (info !== (p.informacoes_adicionais_contribuinte ?? "")) alteracoes.informacoes_adicionais_contribuinte = info;
@@ -287,9 +383,25 @@ function CorrigirNota({ nota, onClose }: { nota: NotaEmitida; onClose: (ok: bool
       return mud;
     }).filter((x) => Object.keys(x).length > 1);
     if (its.length) alteracoes.itens = its;
+    return alteracoes;
+  }
+
+  const [gerandoPrevia, setGerandoPrevia] = useState(false);
+  async function verPrevia() {
+    setGerandoPrevia(true);
+    try { await previaDaNota(nota, montarAlteracoes()); } finally { setGerandoPrevia(false); }
+  }
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault();
+    const alteracoes = montarAlteracoes();
     setOcupado(true);
     try {
       const r = await callFunction("nfe-consultar", { nota_id: nota.id, acao: "reenviar_corrigida", alteracoes });
+      // o cadastro só muda com a nota autorizada (recusada, denegada, na fila ou processando: ficaria com o dado que a
+      // SEFAZ ainda não aceitou)
+      if (atualizarCadastro && mudouCadastro && r.nota?.status === "autorizada") await gravarNoCadastro();
+      else if (atualizarCadastro && mudouCadastro && r.nota?.status !== "erro") notify("O cadastro do cliente fica para quando a nota for autorizada: abra a nota de novo e confira.");
       notify(r.nota?.status === "erro" ? `Rejeitada de novo: ${r.nota.mensagem}` : r.nota?.status === "autorizada" ? `NF-e ${r.nota.numero} autorizada` : "Nota reenviada para a SEFAZ", r.nota?.status === "erro" ? "erro" : "ok");
       invalidate("notas_fiscais", "pedidos");
       onClose(r.nota?.status !== "erro");
@@ -307,7 +419,15 @@ function CorrigirNota({ nota, onClose }: { nota: NotaEmitida; onClose: (ok: bool
       ) : (
         <form onSubmit={enviar} className="space-y-4">
           {nota.mensagem && <GuiaRejeicaoNota mensagem={nota.mensagem} rotulo="Rejeição" />}
-          <p className="text-sm text-slate-600">Valores, quantidades e impostos não mudam aqui (vêm do pedido). Se o erro estiver no cadastro, corrija também em Clientes ou Produtos para as próximas notas.</p>
+          <p className="text-sm text-slate-600">Valores, quantidades e impostos não mudam aqui (vêm do pedido). Os dados do cliente dá para buscar e corrigir aqui mesmo.</p>
+          {cnpjDest.length === 14 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" variant="secondary" carregando={buscando === "receita"} disabled={!!buscando || ocupado} onClick={() => buscar("receita")}
+                title="Nome, endereço e inscrição estadual pelo CNPJ (Receita e SINTEGRA)"><Search size={15} /> Buscar dados pela Receita</Button>
+              <Button type="button" variant="secondary" carregando={buscando === "ie"} disabled={!!buscando || ocupado} onClick={() => buscar("ie")}
+                title="Inscrição estadual ativa no estado do cliente (SINTEGRA)"><Search size={15} /> Buscar IE</Button>
+            </div>
+          )}
           <div className="grid gap-3 sm:grid-cols-3">
             <Field label="Natureza da operação" className="sm:col-span-3"><input className="input" maxLength={60} value={natureza} onChange={(e) => setNatureza(e.target.value)} /></Field>
             {CAMPOS_DEST.map(([k, rotulo, classe]) => (
@@ -316,7 +436,11 @@ function CorrigirNota({ nota, onClose }: { nota: NotaEmitida; onClose: (ok: bool
                   <select className="input" value={dest[k]} onChange={(e) => setDest({ ...dest, [k]: e.target.value })}>
                     <option value="1">1 · contribuinte (tem IE)</option><option value="2">2 · isento</option><option value="9">9 · não contribuinte</option>
                   </select>
-                ) : <input className="input" value={dest[k]} onChange={(e) => setDest({ ...dest, [k]: e.target.value })} />}
+                ) : <input className="input" value={dest[k]} onChange={(e) => {
+                  const v = e.target.value;
+                  // IE digitada: o indicador acompanha (número → contribuinte, ISENTO → isento), como o servidor exige
+                  setDest((d) => ({ ...d, [k]: v, ...(k === "inscricao_estadual_destinatario" ? { indicador_inscricao_estadual_destinatario: indicadorDaIe(v, d.indicador_inscricao_estadual_destinatario) } : {}) }));
+                }} />}
               </Field>
             ))}
           </div>
@@ -336,9 +460,26 @@ function CorrigirNota({ nota, onClose }: { nota: NotaEmitida; onClose: (ok: bool
             </table>
           </div>
           <Field label="Informações complementares"><textarea className="input min-h-16" value={info} onChange={(e) => setInfo(e.target.value)} /></Field>
+          {troca.reemitir && (
+            <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              <p><b>Não contribuinte muda os impostos desta nota</b> (consumidor final e DIFAL): ela não pode só ser reenviada.
+                Grave no cadastro do cliente e emita a nota de novo pelo pedido.</p>
+              {mudouCadastro && <Button type="button" variant="secondary" disabled={ocupado} onClick={soCadastro}>Salvar no cadastro do cliente</Button>}
+            </div>
+          )}
+          {troca.tirarDifal && <p className="text-xs text-slate-500">Como o cliente passa a ter IE (ou isento), o DIFAL sai da nota (o total não muda).</p>}
+          {mudouCadastro && !troca.reemitir && (
+            <label className="flex items-start gap-2 text-sm text-slate-700">
+              <input type="checkbox" className="mt-0.5" checked={atualizarCadastro} onChange={(e) => setAtualizarCadastro(e.target.checked)} />
+              <span>Quando a SEFAZ autorizar, atualizar também o cadastro do cliente ({Object.keys(patchCadastro).map((k) => ROTULO_CADASTRO[k] ?? k).join(", ")}): a próxima nota já sai certa</span>
+            </label>
+          )}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => onClose(false)}>Voltar</Button>
-            <Button disabled={ocupado}><Send size={16} /> {ocupado ? "Enviando…" : "Salvar e reenviar"}</Button>
+            <Button type="button" variant="secondary" carregando={gerandoPrevia} disabled={ocupado || gerandoPrevia || troca.reemitir}
+              title="DANFE de prévia com as correções desta tela, sem valor fiscal" onClick={verPrevia}><Eye size={16} /> Ver prévia</Button>
+            {faltaIe && <span className="self-center text-sm text-red-700">Contribuinte (1) precisa da inscrição estadual: use Buscar IE.</span>}
+            <Button disabled={ocupado || !!buscando || troca.reemitir || faltaIe} title={buscando ? "Espere a busca terminar" : troca.reemitir ? "Emita de novo pelo pedido" : undefined}><Send size={16} /> {ocupado ? "Enviando…" : "Salvar e reenviar"}</Button>
           </div>
         </form>
       )}

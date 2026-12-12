@@ -9,6 +9,7 @@ import { FotoProduto } from "@/components/FotoProduto";
 import { FornecedoresProduto } from "@/components/FornecedoresProduto";
 import { useMarcadores } from "@/components/nfe/Marcadores";
 import { erroVariacao, opcoesPai, variacoesPorPai } from "@/lib/variacoes";
+import { FORMATOS, faltaMedida, inteiroNaUnidade } from "@/lib/material";
 import { pendenciaCatalogo, urlFotoProduto } from "@/lib/catalogo";
 import { Badge, Button, Field, Modal, Table, Tabs } from "@/components/ui";
 import { brl, hoje, pl, somarDias } from "@/lib/format";
@@ -21,7 +22,7 @@ import { CampoUnidade, EtiquetaUnidade, useUnidade } from "@/lib/unidade";
 import { RegistrarBaixa } from "@/components/fiscal/BaixaEstoque";
 import { ImportarProdutos } from "@/components/ImportarProdutos";
 import { ImportarKitsTiny } from "@/components/produtos/ImportarKitsTiny";
-import { KitComponentesModal } from "@/components/KitComponentes";
+import { KitComponentes, KitComponentesModal } from "@/components/KitComponentes";
 import { estoqueKit } from "@/lib/kits";
 import type { KitComponente } from "@/lib/types";
 import { QualidadeProdutos } from "@/components/QualidadeProdutos";
@@ -36,7 +37,7 @@ import { parecidos, resumoMovimentos, sugerirMinimo, UNIDADES, type Movimento } 
 import { vendidosPorProduto } from "@/lib/gerencial";
 import { custoUnitario, margemBruta } from "@/lib/margem";
 import { usePrecosPendentes } from "@/components/produtos/FormacaoPreco";
-import { ListaImpostosMaquinas, QuadroImpostosVenda } from "@/components/produtos/ImpostosVenda";
+import { ListaImpostosMaquinas } from "@/components/produtos/ImpostosVenda";
 import { configPreco, margemAlvo, precoSugerido } from "@/lib/precificacao";
 import { pedirTexto } from "@/components/Dialogos";
 import { useAbaUrl } from "@/lib/abaUrl";
@@ -51,6 +52,7 @@ import { FichaProduto, UltimasCompras } from "@/components/produtos/FichaProduto
 import { ModelosMaquinas } from "@/components/produtos/ModelosMaquinas";
 import { ManuaisMaquinas } from "@/components/produtos/ManuaisMaquinas";
 import { FichaTecnica } from "@/components/producao/FichaTecnica";
+import { ReceitasTornearia } from "@/components/producao/ReceitasTornearia";
 import { ConferirItensNotas } from "@/components/compras/ConferirItensNotas";
 
 const tipos = [
@@ -150,16 +152,17 @@ export default function Produtos({ cadastroFixo }: { cadastroFixo?: Cadastro } =
       ...(semNome.marca ? { marca: semNome.marca } : {}) };
   }
   const navigate = useNavigate();
-  const { pode, papel, tem } = usePerfil();
+  const { pode, papel, tem, master } = usePerfil();
   const vis = useVisivel();
   // o aviso "Preços para revisar" abre direto na aba (…?aba=precos)
   const [busca] = useSearchParams();
   // Máquinas ganham as abas Ficha técnica e Manuais (?aba=ficha&maquina=<id> abre a ficha daquela máquina)
   // Preços e Tabelas de preço foram para a Gestão de preços (/precos) e Anúncios para a Loja online e marketplace
   // (/mercado-livre?aba=marketplace) em 23/10; os endereços antigos levam para lá.
-  type AbaProdutos = "produtos" | "ficha" | "manuais" | "impostos" | "qualidade" | "contagem" | "categorias";
+  type AbaProdutos = "produtos" | "receita" | "ficha" | "manuais" | "impostos" | "qualidade" | "contagem" | "categorias";
   const abasValidas: readonly AbaProdutos[] = cadastroFixo === "maquinas"
     ? ["produtos", "ficha", "manuais", "impostos", "qualidade", "contagem", "categorias"]
+    : cadastroFixo === "tornearia" ? ["produtos", "receita", "qualidade", "contagem", "categorias"]
     : ["produtos", "qualidade", "contagem", "categorias"];
   const [aba, setAba] = useAbaUrl<AbaProdutos>("produtos", abasValidas);
   useEffect(() => {
@@ -397,8 +400,11 @@ export default function Produtos({ cadastroFixo }: { cadastroFixo?: Cadastro } =
           </div>
           <div className="min-w-0 px-1">
             <dt className="text-2xs text-slate-500">Venda</dt>
-            <dd className="truncate text-xs font-bold tabular-nums">{brl(r.preco_venda)}</dd>
-            {m !== null && !servico && <dd className={`text-2xs ${m < 0 ? "font-semibold text-red-600" : "text-slate-500"}`}>{m}%</dd>}
+            {/* insumo que não vende (MDF, tubo, chapa): só o custo importa, sem preço nem margem */}
+            {r.tipo === "insumo" && r.vendavel === false
+              ? <dd className="truncate text-xs text-slate-500">não vende</dd>
+              : <dd className="truncate text-xs font-bold tabular-nums">{brl(r.preco_venda)}</dd>}
+            {m !== null && !servico && !(r.tipo === "insumo" && r.vendavel === false) && <dd className={`text-2xs ${m < 0 ? "font-semibold text-red-600" : "text-slate-500"}`}>{m}%</dd>}
           </div>
           {/* serviço não tem estoque: no lugar dele, a margem (a faixa fica com 4 números, como nas peças) */}
           {servico ? (
@@ -420,8 +426,36 @@ export default function Produtos({ cadastroFixo }: { cadastroFixo?: Cadastro } =
       </div>
     );
   };
+  // cadastro: o que só aparece depois de salvo (galeria, fornecedores, histórico) e o que só vale para o que vende
+  // (medidas de frete, catálogo, anúncio); o componente de produção que não vende tem o cadastro curto
+  const salvo = (r: Record<string, any>) => !!r.id;
+  // componente novo que não vende: sem medidas, catálogo nem anúncio (a tela de Peças já abre com "Mostrar no catálogo")
+  const vende = (r: Record<string, any>) => r.tipo !== "insumo" || !!r.vendavel || (!!r.id && !!r.no_catalogo);
+  // cadastro novo mais curto para o kit (custo e estoque saem das peças) e para o componente de fabricação (não vende)
+  const fabrica = (r: Record<string, any>) => r.tipo === "insumo" && !r.vendavel;
+  const kitNovo = (r: Record<string, any>) => !!r.kit && !r.id;
+  const fabricaNovo = (r: Record<string, any>) => fabrica(r) && !r.id;
+  /** O que falta no cadastro, com a aba onde se preenche (o que vende pede foto, medidas e código de barras; o insumo, fornecedor). */
+  const completudeProduto = (r: Record<string, any>) => {
+    const itens: { item: string; secao: string | null; ok: boolean }[] = [
+      { item: "categoria", secao: null, ok: !!r.categoria },
+      { item: "custo", secao: "secao_preco", ok: Number(r.preco_custo) > 0 || !!r.kit },
+      ...(r.kit && r.id ? [{ item: "peças do kit", secao: "secao_kit", ok: comps.some((c) => c.kit_id === r.id) }] : []),
+      { item: "NCM", secao: "secao_fiscal", ok: String(r.ncm ?? "").replace(/\D/g, "").length === 8 },
+    ];
+    if (vende(r)) itens.push(
+      { item: "preço de venda", secao: "secao_preco", ok: Number(r.preco_venda) > 0 },
+      { item: "código de barras ou sem GTIN", secao: "secao_codigos", ok: !!String(r.codigo_barras ?? "").trim() || !!r.gtin_isento },
+      { item: "peso e medidas", secao: "secao_medidas", ok: ["peso_kg", "altura_cm", "largura_cm", "profundidade_cm"].every((k) => Number(r[k]) > 0) },
+      { item: "foto", secao: "secao_catalogo", ok: !!r.foto_caminho },
+    );
+    else itens.push({ item: "fornecedor", secao: "secao_compra", ok: !!r.fornecedor_padrao_id });
+    return { total: itens.length, falta: itens.filter((x) => !x.ok).map(({ item, secao }) => ({ item, secao })) };
+  };
   const abasProdutos = [
     { value: "produtos" as const, label: ehMaquinas ? "Máquinas" : "Produtos" },
+    // Tornearia: a receita de cada peça usinada (insumos, fornecedor, desenho, custo), fora da ficha das máquinas
+    ...(cadastro === "tornearia" ? [{ value: "receita" as const, label: "Peças (receita)" }] : []),
     ...(ehMaquinas ? [{ value: "ficha" as const, label: "Ficha técnica" }, { value: "manuais" as const, label: "Manuais" }, { value: "impostos" as const, label: "Impostos" }] : []),
     { value: "qualidade" as const, label: "Qualidade" },
     { value: "categorias" as const, label: "Categorias" },
@@ -439,7 +473,9 @@ export default function Produtos({ cadastroFixo }: { cadastroFixo?: Cadastro } =
       <div className="hidden md:block">
         <Tabs value={aba} onChange={(a) => { setAba(a); setEditarAgora(null); }} options={abasProdutos} />
       </div>
-      {aba === "ficha" ? (
+      {aba === "receita" ? (
+        <ReceitasTornearia />
+      ) : aba === "ficha" ? (
         <FichaTecnica inicial={fichaDe} />
       ) : aba === "manuais" ? (
         <ManuaisMaquinas produtos={produtosTodos} podeEditar={pode("editar_produtos") || tem("tecnico")} aoFicha={(id) => { setFichaDe(id); setAba("ficha"); }} />
@@ -460,6 +496,11 @@ export default function Produtos({ cadastroFixo }: { cadastroFixo?: Cadastro } =
         key={cadastro}
         // produto novo: passo a passo (o básico, compra, preço, catálogo, anúncio…), com "Salvar agora" para pular o resto
         passoAPasso
+        // como o cadastro de clientes: o produto salvo abre em abas, com o quanto está completo e atalhos para o que falta
+        emAbas
+        completude={completudeProduto}
+        // kit novo: logo depois de salvar, abre a escolha das peças (o custo e o estoque do kit saem delas)
+        aoSalvar={(p, novo) => { if (novo && p.kit) { setKitAberto(p); notify("Agora escolha as peças do kit"); } }}
         // a tela começa pelo título; avisos, tipo de cadastro e sugestões vêm logo abaixo dele
         aposTitulo={<>
           {/* avisos discretos numa linha só (pedido de 24/10): tocar abre a lista */}
@@ -519,6 +560,7 @@ export default function Produtos({ cadastroFixo }: { cadastroFixo?: Cadastro } =
         ordens={ORDENS_PRODUTO}
         podeExcluir={papel === "admin"}
         plural="produtos"
+        singular={({ pecas: "peça", maquinas: "máquina", tornearia: "peça usinada", componentes: "componente", servicos: "serviço", todos: "produto" } as Record<Cadastro, string>)[cadastro]}
         acoesLote={pode("editar_produtos") ? [
           // perfil Marketplaces: ativar, inativar e mudar de cadastro ficam com o financeiro
           ...(tem("financeiro") ? [{ label: "Inativar", executar: (ids: string[]) => situacaoProdutos(ids, false) },
@@ -541,8 +583,9 @@ export default function Produtos({ cadastroFixo }: { cadastroFixo?: Cadastro } =
           {!ehMaquinas && <Button variant="secondary" onClick={() => navigate("/estoque/giro")}><RefreshCw size={16} /> Giro de estoque</Button>}
           {ehMaquinas && vis.ve("testegiga", "/teste-giga") && <Button variant="secondary" onClick={() => navigate("/teste-giga")}><PlugZap size={16} /> Teste do giga (REG-006)</Button>}
           {pode("editar_produtos") && <>
-            {tem("financeiro") && <Button variant="secondary" onClick={() => setImportar(true)}><FileSpreadsheet size={16} /> Importar do Tiny</Button>}
-            {tem("financeiro") && <Button variant="secondary" onClick={() => setImportarKits(true)}><Boxes size={16} /> Kits do Tiny</Button>}
+            {/* importações do Tiny: só a conta master, para implantar o ERP em outras empresas (pedido de 02/12) */}
+            {master && <Button variant="secondary" onClick={() => setImportar(true)}><FileSpreadsheet size={16} /> Importar do Tiny</Button>}
+            {master && <Button variant="secondary" onClick={() => setImportarKits(true)}><Boxes size={16} /> Kits do Tiny</Button>}
             {tem("financeiro", "tecnico") && <Button variant="secondary" onClick={() => setItensNotas(true)}><ListChecks size={16} /> Itens das notas de fornecedor</Button>}
           </>}
         </>}
@@ -572,7 +615,8 @@ export default function Produtos({ cadastroFixo }: { cadastroFixo?: Cadastro } =
             garantia_meses: r.garantia_meses === "" || r.garantia_meses == null ? null : Number(r.garantia_meses),
             ipi_aliquota: r.ipi_aliquota === "" || r.ipi_aliquota == null ? null : Number(r.ipi_aliquota),
             margem_desejada: r.margem_desejada === "" || r.margem_desejada == null ? null : Number(String(r.margem_desejada).replace(",", ".")),
-            ...Object.fromEntries(["peso_kg", "altura_cm", "largura_cm", "profundidade_cm"].map((k) => [k, r[k] === "" || r[k] == null ? null : Number(r[k])])),
+            material_formato: r.material_formato || null,
+            ...Object.fromEntries(["peso_kg", "altura_cm", "largura_cm", "profundidade_cm", "material_comprimento_mm", "material_largura_mm", "material_espessura_mm"].map((k) => [k, r[k] === "" || r[k] == null ? null : Number(r[k])])),
             fornecedor_padrao_id: r.fornecedor_padrao_id || null,
             produto_pai_id: r.produto_pai_id || null,
             ...(r.agrupador ? { vendavel: false } : {}), // o produto pai não vende sozinho
@@ -586,6 +630,7 @@ export default function Produtos({ cadastroFixo }: { cadastroFixo?: Cadastro } =
             ...(Array.isArray(r.especificacoes) ? { especificacoes: (r.especificacoes as Especificacao[]).map((e) => ({ nome: String(e.nome ?? "").trim(), valor: String(e.valor ?? "").trim() })).filter((e) => e.nome && e.valor) } : {}),
             ...(Array.isArray(r.etapas_producao) ? { etapas_producao: (r.etapas_producao as string[]).map((e) => String(e).trim()).filter(Boolean) } : {}),
             ...anuncioAoSalvar(r),
+            ...(!r.id && r.tipo === "insumo" && !r.vendavel ? { no_catalogo: false } : {}), // componente novo não vai ao catálogo
           };
         }}
         fields={cadastro === "servicos" ? [
@@ -604,12 +649,16 @@ export default function Produtos({ cadastroFixo }: { cadastroFixo?: Cadastro } =
               : <span className="text-xs text-slate-500">no cadastro novo não precisa</span>,
           },
         ] : [
+          { name: "tipo", label: "Tipo", type: "select", options: tipos },
           { name: "descricao", label: "Descrição", span: 3, required: true, placeholder: "Tipo + marca + modelo + característica. Ex.: Motor do batedor WEG 1/2 CV 220V" },
           { name: "sku", label: "Meu código / SKU (único, não reaproveite)", span: 1 },
-          { name: "subtitulo", label: "Subtítulo (aparece abaixo do nome)", span: 4, placeholder: "Ex.: Compatível com máquinas de sorvete expresso Top 200 e Top 300" },
-          { name: "agrupador", label: "Produto pai (tem variações; não vende sozinho)", type: "checkbox", span: 2 },
-          { name: "produto_pai_id", label: "É variação de", type: "select", span: 1, options: [{ value: "", label: "— não é variação —" }, ...opcoesPai(produtos)] },
-          { name: "variacao", label: "Variação (o que muda)", span: 1, placeholder: "Ex.: 3 Sabores, A 200" },
+          { name: "unidade", label: "Unidade de medida", type: "select", options: opcoesUnidade },
+          { name: "categoria", label: "Categoria", type: "custom", span: 1,
+            render: (v, set) => <CampoCategoriaProduto valor={v} onChange={set} opcoes={opcoesCategoria(categorias, produtos)} produtos={produtos} podeEditar={pode("editar_produtos")} /> },
+          { name: "vendavel", label: "Pode vender (aparece no pedido)", type: "checkbox", span: 1 },
+          { name: "kit", mostrar: (r) => !fabrica(r) && r.tipo !== "maquina", label: "É um kit (várias peças vendidas juntas)", type: "checkbox", span: 1 },
+          { name: "marca", label: "Marca", span: 1 },
+          { name: "modelo", label: "Modelo", span: 1 },
           {
             name: "conferencia", label: "Já cadastrados parecidos", type: "custom", span: 4,
             render: (_v, _s, row) => {
@@ -621,79 +670,38 @@ export default function Produtos({ cadastroFixo }: { cadastroFixo?: Cadastro } =
               ) : <span className="text-xs text-emerald-700">nenhum produto com o mesmo código ou a mesma descrição</span>;
             },
           },
-          { name: "tipo", label: "Tipo", type: "select", options: tipos },
-          { name: "unidade", label: "Unidade de medida", type: "select", options: opcoesUnidade },
-          { name: "categoria", label: "Categoria", type: "custom", span: 1,
-            render: (v, set) => <CampoCategoriaProduto valor={v} onChange={set} opcoes={opcoesCategoria(categorias, produtos)} produtos={produtos} podeEditar={pode("editar_produtos")} /> },
-          { name: "linha_id", label: "Linha de produtos (comissão)", type: "select", span: 1,
-            options: [{ value: "", label: "Sem linha" }, ...linhas.filter((l) => l.ativo).map((l) => ({ value: l.id, label: l.nome }))] },
-          { name: "localizacao", label: "Localização (depósito/prateleira)", span: 1 },
-          { name: "marca", label: "Marca", span: 1 },
-          { name: "modelo", label: "Modelo", span: 1 },
-          { name: "codigo_fabricante", label: "Código do fabricante (peça original)", span: 1, placeholder: "Ex.: TYA2446ZES, CFW300A06P0S2NB20" },
-          { name: "codigo_barras", label: "Código de barras (EAN)" },
-          { name: "conferencia_ean", label: "Conferência do código de barras", type: "custom", span: 3, render: (_v, _s, row) => <ConferenciaEan row={row} produtos={produtosTodos} /> },
-          { name: "codigos_alternativos", label: "Códigos alternativos (separados por vírgula)", span: 3, placeholder: "Código antigo, código do Tiny, EAN da caixa…" },
-          { name: "garantia_meses", label: "Garantia (meses, vazio = padrão)", type: "number" },
-          { name: "secao_compra", label: "Compra e reposição", type: "secao", ajuda: "O estoque mínimo deve cobrir o consumo durante o prazo do fornecedor, com folga para as peças críticas." },
           {
-            name: "fornecedor_padrao_id", label: "Fornecedor preferencial", type: "select", span: 2,
-            options: [{ value: "", label: "—" }, ...fornecedores.map((f) => ({ value: f.id, label: f.nome }))],
+            name: "aviso_tipo", mostrar: (r) => kitNovo(r) || fabricaNovo(r), label: "Cadastro curto", type: "custom", span: 4,
+            render: (_v, _s, row) => <p className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-900">{row.kit
+              ? "Kit: o custo e o estoque saem das peças dele. Aqui vão só o preço, o fiscal e a foto; ao salvar, abre a escolha das peças."
+              : "Componente de fabricação (não vende): só o custo, o fiscal, de quem se compra e o estoque. Preço, catálogo e anúncio não entram."}</p>,
           },
-          { name: "prazo_reposicao_dias", label: "Prazo de entrega (dias)", type: "number", span: 1 },
-          { name: "compra_minima", label: "Compra mínima (embalagem)", type: "number", span: 1 },
-          {
-            name: "codigos_fornecedor", label: "Código do item em cada fornecedor (aprendido na entrada da NF-e)", type: "custom", span: 4,
-            render: (_v, _s, row) => {
-              const lista = codigosForn.filter((c) => c.produto_id === row.id);
-              return lista.length
-                ? <div className="text-sm text-slate-700">{lista.map((c) => `${c.fornecedor?.nome ?? "fornecedor"}: ${c.codigo_fornecedor}${Number(c.fator_conversao) !== 1 ? ` (1 = ${Number(c.fator_conversao)} ${row.unidade ?? ""})` : ""}`).join(" · ")}</div>
-                : <span className="text-xs text-slate-500">nenhum ainda: ao dar entrada de uma NF do fornecedor e vincular o item, o código fica guardado aqui</span>;
-            },
-          },
-          {
-            name: "fornecedores_produto", label: "Fornecedores deste produto (preço, prazo e preferido)", type: "custom", span: 4,
-            render: (_v, set, row) => <FornecedoresProduto produtoId={row.id} podeEditar={pode("editar_produtos") && tem("financeiro", "tecnico")} aoMudarPreferido={set} />,
-          },
-          { name: "estoque_minimo", label: "Estoque mínimo", type: "number" },
-          { name: "estoque_maximo", label: "Estoque máximo", type: "number" },
-          {
-            name: "sugestao_minimo", label: "Mínimo sugerido pelo consumo", type: "custom", span: 2,
-            render: (_v, _s, row) => {
-              const saidas = consumo.get(row.id)?.saidas180 ?? 0;
-              const s = sugerirMinimo(saidas, row.prazo_reposicao_dias);
-              return s
-                ? <span className="text-sm text-slate-700"><b>{s}</b> · consumo de {Math.round((saidas / 6) * 10) / 10}/mês × prazo de {Number(row.prazo_reposicao_dias || 15)} dias + 50% de folga</span>
-                : <span className="text-xs text-slate-500">sem saídas nos últimos 180 dias</span>;
-            },
-          },
-          { name: "peso_kg", label: "Peso (kg) p/ frete", type: "number", span: 1 },
-          { name: "altura_cm", label: "Altura (cm)", type: "number", span: 1 },
-          { name: "largura_cm", label: "Largura (cm)", type: "number", span: 1 },
-          { name: "profundidade_cm", label: "Profundidade (cm)", type: "number", span: 1 },
-          {
-            name: "desenho_medidas", label: "Medidas e peso (desenho)", type: "custom", span: 4,
-            render: (_v, _s, row) => <DesenhoMedidas largura={row.largura_cm} altura={row.altura_cm} profundidade={row.profundidade_cm} peso={row.peso_kg}
-              embalagem={embalagens.find((e) => e.id === row.embalagem_id)?.descricao} />,
-          },
-          { name: "embalagem_id", label: "Embalagem padrão (envio)", type: "select", span: 2, ajuda: "As medidas da embalagem entram na cotação de frete (cubagem)",
-            options: [{ value: "", label: "— sem embalagem —" }, ...embalagens.filter((e) => e.ativo).map((e) => ({ value: e.id, label: e.descricao }))] },
-          { name: "secao_preco", label: "Custo e preço", type: "secao", ajuda: "Custo de compra = valor do item na NF do fornecedor (atualizado na entrada). Alterar custo ou preço já preenchido pede o motivo, que fica no histórico." },
-          { name: "preco_custo", label: "Custo de compra", type: "number" },
-          { name: "ultimas_compras", label: "2 últimas compras (pelas notas)", type: "custom", span: 2,
+          // kit salvo: as peças dele numa aba própria, como a aba "kits" do Tiny
+          { name: "secao_kit", curto: "Peças do kit", mostrar: (r) => !!r.kit && salvo(r), label: "Peças do kit", type: "secao",
+            ajuda: "Os produtos que formam o kit e a quantidade de cada um. Ao vender, sai do estoque das peças. O custo do kit é a soma delas e muda sozinho quando você compra uma peça por outro valor. Opcional: o vendedor pode tirar no pedido; Grupo: itens alternativos (escolhe um)." },
+          { name: "kit_pecas", label: "Peças do kit", type: "custom", span: 4,
+            render: (_v, _s, row) => <KitComponentes kit={row as Produto} podeEditar={pode("editar_produtos")} explicar={false} /> },
+          { name: "secao_preco", curto: "Custo e preço", mostrar: (r) => !fabricaNovo(r), label: "Custo e preço", type: "secao", ajuda: "O custo é o valor do item na NF do fornecedor (atualizado sozinho na entrada da nota). O preço sugerido sai do custo e da margem." },
+
+          { name: "preco_custo", mostrar: (r) => !r.kit, label: "Custo de compra", type: "number" },
+          // kit: o custo é a soma das peças e o banco refaz sozinho quando uma peça muda de custo
+          { name: "custo_kit", mostrar: (r) => !!r.kit, label: "Custo (soma das peças)", type: "custom", span: 1,
+            render: (_v, _s, row) => row.id
+              ? <span className="text-sm"><b className="num">{brl(custo(row as Produto))}</b> <span className="block text-xs text-slate-500">atualiza sozinho quando o custo de uma peça muda</span></span>
+              : <span className="text-sm text-slate-600">soma das peças do kit (escolhidas ao salvar)</span> },
+          { name: "ultimas_compras", mostrar: salvo, label: "2 últimas compras (pelas notas)", type: "custom", span: 2,
             render: (_v, _s, row) => row.id ? <UltimasCompras produtoId={row.id} /> : <span className="text-xs text-slate-500">aparece depois de salvar</span> },
           {
             // componente de produção que não se vende: venda = custo (o banco também garante)
-            name: "preco_venda", label: "Preço de venda", type: "custom", span: 1,
+            name: "preco_venda", mostrar: (r) => !fabrica(r), label: "Preço de venda", type: "custom", span: 1,
             render: (v, set, row) => row.tipo === "insumo" && !row.vendavel
               ? <span className="text-sm text-slate-700"><b className="num">{brl(Number(row.preco_custo || 0))}</b> <span className="text-xs text-slate-500">· igual ao custo (componente de produção)</span></span>
               : <input aria-label="Preço de venda" className="input num" type="number" step="0.01" min="0" inputMode="decimal" value={v ?? ""}
                   onChange={(e) => set(e.target.value === "" ? null : Number(e.target.value))} />,
           },
-          { name: "ipi_aliquota", label: "IPI (%) — TIPI do NCM", type: "number", span: 1 },
-          { name: "margem_desejada", label: "Margem desejada (%) — vazio usa a da categoria ou do tipo", type: "number", span: 2 },
+          { name: "margem_desejada", mostrar: (r) => !fabrica(r), label: "Margem desejada (%) — vazio usa a da categoria ou do tipo", type: "number", span: 2 },
           {
-            name: "preco_sugerido_info", label: "Preço sugerido", type: "custom", span: 2,
+            name: "preco_sugerido_info", mostrar: (r) => !fabrica(r), label: "Preço sugerido", type: "custom", span: 2,
             render: (_v, _s, row) => {
               const cfgPreco = configPreco(cfgProd?.precificacao);
               const alvo = margemAlvo({ tipo: row.tipo, categoria: row.categoria, margem_desejada: row.margem_desejada === "" ? null : row.margem_desejada }, cfgPreco, categorias);
@@ -707,7 +715,7 @@ export default function Produtos({ cadastroFixo }: { cadastroFixo?: Cadastro } =
             },
           },
           {
-            name: "margem_info", label: "Margem bruta", type: "custom", span: 1,
+            name: "margem_info", mostrar: (r) => !fabrica(r), label: "Margem bruta", type: "custom", span: 1,
             render: (_v, _s, row) => {
               // kit: custo pela soma dos componentes (o mesmo da lista)
               const m = margemBruta(row.preco_venda, custo(row as Produto));
@@ -715,29 +723,122 @@ export default function Produtos({ cadastroFixo }: { cadastroFixo?: Cadastro } =
               return <span className={`text-sm font-semibold ${m < 0 ? "text-red-600" : m < 20 ? "text-amber-700" : "text-emerald-700"}`}>{m.toFixed(1).replace(".", ",")}%</span>;
             },
           },
+          { name: "ipi_aliquota", mostrar: (r) => !fabrica(r), label: "IPI (%) — TIPI do NCM", type: "number", span: 1 },
           {
-            name: "impostos_venda", label: "Impostos na venda (previsão por destino)", type: "custom", span: 4,
-            render: (_v, _s, row) => ["servico", "insumo"].includes(row.tipo)
-              ? <span className="text-xs text-slate-500">não se aplica (não é vendido)</span>
-              : <QuadroImpostosVenda produto={row} preco={Number(row.preco_venda || 0)} custo={custo(row as Produto)} />,
-          },
-          {
-            name: "motivo_alteracao", label: "Motivo da alteração (obrigatório ao mudar código, unidade, tipo, custo ou preço já preenchidos)", type: "custom", span: 4,
+            name: "motivo_alteracao", mostrar: salvo, label: "Motivo da alteração (obrigatório ao mudar código, unidade, tipo, custo ou preço já preenchidos)", type: "custom", span: 4,
             render: (v, set, row) => row.id
               ? <input aria-label="Motivo da alteração" className="input" value={v ?? ""} onChange={(e) => set(e.target.value)} placeholder="Ex.: reajuste do fornecedor na NF 1234" />
               : <span className="text-xs text-slate-500">no cadastro novo não precisa</span>,
           },
-          { name: "ativo", label: "Ativo", type: "checkbox", span: 1 },
-          { name: "vendavel", label: "Pode vender (aparece no pedido)", type: "checkbox", span: 2 },
-          { name: "sob_encomenda", label: "Sob encomenda", type: "checkbox", span: 1 },
+          { name: "secao_fiscal", curto: "Fiscal", label: "Dados fiscais (NF-e)", type: "secao", ajuda: "O NCM é obrigatório para emitir a nota; o botão ao lado sugere pelo nome. O resto pode ficar vazio (usa o padrão)." },
+
+          { name: "ncm", label: "NCM (8 dígitos)", type: "custom", span: 2, render: (v, set, row) => <CampoNcm valor={v} onChange={set} produtoId={row.id} /> },
+          {
+            name: "origem", label: "Origem da mercadoria", type: "select", span: 4,
+            options: [
+              { value: 0, label: "0 - Nacional" },
+              { value: 1, label: "1 - Estrangeira (importação direta)" },
+              { value: 2, label: "2 - Estrangeira (adquirida no mercado interno)" },
+              { value: 3, label: "3 - Nacional, conteúdo de importação > 40% e ≤ 70%" },
+              { value: 4, label: "4 - Nacional, processos produtivos básicos" },
+              { value: 5, label: "5 - Nacional, conteúdo de importação ≤ 40%" },
+              { value: 6, label: "6 - Estrangeira (importação direta), sem similar nacional" },
+              { value: 7, label: "7 - Estrangeira (mercado interno), sem similar nacional" },
+              { value: 8, label: "8 - Nacional, conteúdo de importação > 70%" },
+            ],
+          },
+          { name: "cest", label: "CEST", span: 1 },
+          { name: "cfop", mostrar: salvo, label: "CFOP (vazio = padrão)", span: 1 },
+          { name: "icms_situacao", mostrar: salvo, label: "CSOSN/CST (vazio = padrão)", span: 1 },
+          { name: "secao_compra", curto: "Compra e estoque", mostrar: (r) => !kitNovo(r), label: "Compra e estoque", type: "secao", ajuda: "De quem se compra, em quanto tempo chega e quanto ter guardado. O estoque mínimo deve cobrir o consumo durante o prazo do fornecedor." },
+
+          { name: "custo_fabrica", mostrar: fabricaNovo, label: "Custo de compra", type: "custom", span: 1,
+            render: (_v, _s, row, setCampo) => <input aria-label="Custo de compra" className="input num" type="number" step="0.01" min="0" inputMode="decimal"
+              value={row.preco_custo ?? ""} onChange={(e) => setCampo("preco_custo", e.target.value === "" ? null : Number(e.target.value))} /> },
+          {
+            name: "fornecedor_padrao_id", label: "Fornecedor preferencial", type: "select", span: 2,
+            options: [{ value: "", label: "—" }, ...fornecedores.map((f) => ({ value: f.id, label: f.nome }))],
+          },
+          { name: "prazo_reposicao_dias", label: "Prazo de entrega (dias)", type: "number", span: 1 },
+          { name: "compra_minima", label: "Compra mínima (embalagem)", type: "number", span: 1 },
+          { name: "estoque_minimo", label: "Estoque mínimo", type: "number" },
+          { name: "estoque_maximo", label: "Estoque máximo", type: "number" },
+          {
+            name: "sugestao_minimo", mostrar: salvo, label: "Mínimo sugerido pelo consumo", type: "custom", span: 2,
+            render: (_v, _s, row) => {
+              const saidas = consumo.get(row.id)?.saidas180 ?? 0;
+              const s = sugerirMinimo(saidas, row.prazo_reposicao_dias);
+              return s
+                ? <span className="text-sm text-slate-700"><b>{s}</b> · consumo de {Math.round((saidas / 6) * 10) / 10}/mês × prazo de {Number(row.prazo_reposicao_dias || 15)} dias + 50% de folga</span>
+                : <span className="text-xs text-slate-500">sem saídas nos últimos 180 dias</span>;
+            },
+          },
+          {
+            name: "fornecedores_produto", mostrar: salvo, label: "Fornecedores deste produto (preço, prazo e preferido)", type: "custom", span: 4,
+            render: (_v, set, row) => <FornecedoresProduto produtoId={row.id} podeEditar={pode("editar_produtos") && tem("financeiro", "tecnico")} aoMudarPreferido={set} />,
+          },
+          {
+            name: "codigos_fornecedor", mostrar: salvo, label: "Código do item em cada fornecedor (aprendido na entrada da NF-e)", type: "custom", span: 4,
+            render: (_v, _s, row) => {
+              const lista = codigosForn.filter((c) => c.produto_id === row.id);
+              return lista.length
+                ? <div className="text-sm text-slate-700">{lista.map((c) => `${c.fornecedor?.nome ?? "fornecedor"}: ${c.codigo_fornecedor}${Number(c.fator_conversao) !== 1 ? ` (1 = ${Number(c.fator_conversao)} ${row.unidade ?? ""})` : ""}`).join(" · ")}</div>
+                : <span className="text-xs text-slate-500">nenhum ainda: ao dar entrada de uma NF do fornecedor e vincular o item, o código fica guardado aqui</span>;
+            },
+          },
+          { name: "secao_material", curto: "Material", mostrar: (r) => r.tipo === "insumo" || !!r.material_formato, label: "Como vem (barra, tubo ou chapa)", type: "secao",
+            ajuda: "Para o material que se compra inteiro e se corta em peças: com as medidas, a receita da peça calcula quanto vai em cada uma e a sobra (aproveitamento)." },
+          { name: "material_formato", label: "Formato", type: "select", span: 2,
+            options: [{ value: "", label: "— não é cortado em peças —" }, ...FORMATOS.map((x) => ({ value: x.v, label: x.rotulo }))] },
+          { name: "material_comprimento_mm", mostrar: (r) => !!r.material_formato, label: "Comprimento inteiro (mm)", type: "number", span: 1, placeholder: "Ex.: 6000" },
+          { name: "material_largura_mm", mostrar: (r) => r.material_formato === "chapa", label: "Largura da chapa (mm)", type: "number", span: 1, placeholder: "Ex.: 1250" },
+          { name: "material_espessura_mm", mostrar: (r) => !!r.material_formato, label: "Espessura ou diâmetro (mm)", type: "number", span: 1,
+            ajuda: "Só precisa quando é comprado por kg (o peso sai das medidas)" },
+          { name: "material_resumo", mostrar: (r) => !!r.material_formato, label: "Material inteiro", type: "custom", span: 3,
+            render: (_v, _s, row) => {
+              const falta = faltaMedida(row);
+              const inteiro = inteiroNaUnidade(row);
+              if (falta) return <span className="text-xs text-amber-800">Falta {falta} para calcular o aproveitamento.</span>;
+              const custoInteiro = inteiro != null ? Number(row.preco_custo || 0) * inteiro : 0;
+              return <span className="text-sm text-slate-700">1 {row.material_formato} = <b className="num">{String(inteiro).replace(".", ",")} {row.unidade ?? "UN"}</b>{custoInteiro > 0 ? <> · custa <b className="num">{brl(custoInteiro)}</b></> : ""}</span>;
+            } },
+          { name: "secao_codigos", curto: "Códigos", label: "Códigos, variação e situação", type: "secao", ajuda: "Opcional: código de barras, código do fabricante, variação (ex.: 3 Sabores), garantia e onde fica guardado. Dá para salvar sem isso." },
+
+          { name: "subtitulo", mostrar: (r) => !fabricaNovo(r), label: "Subtítulo (aparece abaixo do nome)", span: 4, placeholder: "Ex.: Compatível com máquinas de sorvete expresso Top 200 e Top 300" },
+          { name: "codigo_fabricante", label: "Código do fabricante (peça original)", span: 1, placeholder: "Ex.: TYA2446ZES, CFW300A06P0S2NB20" },
+          { name: "codigo_barras", mostrar: (r) => !fabricaNovo(r), label: "Código de barras (EAN)" },
+          { name: "gtin_isento", mostrar: (r) => !fabricaNovo(r), label: "Sem GTIN/EAN (produto próprio, sem código de barras)", type: "checkbox", span: 4 },
+          { name: "conferencia_ean", mostrar: (r) => !fabricaNovo(r), label: "Conferência do código de barras", type: "custom", span: 3, render: (_v, _s, row) => <ConferenciaEan row={row} produtos={produtosTodos} /> },
+          { name: "codigos_alternativos", label: "Códigos alternativos (separados por vírgula)", span: 3, placeholder: "Código antigo, código do Tiny, EAN da caixa…" },
+          { name: "agrupador", mostrar: (r) => !fabricaNovo(r), label: "Produto pai (tem variações; não vende sozinho)", type: "checkbox", span: 2 },
+          { name: "produto_pai_id", mostrar: (r) => !fabricaNovo(r), label: "É variação de", type: "select", span: 1, options: [{ value: "", label: "— não é variação —" }, ...opcoesPai(produtos)] },
+          { name: "variacao", mostrar: (r) => !fabricaNovo(r), label: "Variação (o que muda)", span: 1, placeholder: "Ex.: 3 Sabores, A 200" },
+          { name: "linha_id", mostrar: (r) => !fabricaNovo(r), label: "Linha de produtos (comissão)", type: "select", span: 1,
+            options: [{ value: "", label: "Sem linha" }, ...linhas.filter((l) => l.ativo).map((l) => ({ value: l.id, label: l.nome }))] },
+          { name: "garantia_meses", mostrar: (r) => !fabricaNovo(r), label: "Garantia (meses, vazio = padrão)", type: "number" },
+          { name: "localizacao", label: "Localização (depósito/prateleira)", span: 1 },
+          { name: "sob_encomenda", mostrar: (r) => !fabricaNovo(r), label: "Sob encomenda", type: "checkbox", span: 1 },
           { name: "fora_de_linha", label: "Fora de linha (não compra mais; vende até acabar)", type: "checkbox", span: 2 },
-          { name: "kit", label: "É um kit (componentes no botão ▦ da lista)", type: "checkbox", span: 2 },
+          { name: "ativo", mostrar: salvo, label: "Ativo", type: "checkbox", span: 1 },
           { name: "observacoes", label: "Observações internas", type: "textarea", span: 4 },
-          { name: "secao_catalogo", label: "Catálogo do WhatsApp e vitrine", type: "secao", ajuda: "Produtos marcados aparecem no catálogo do WhatsApp e na vitrine, com foto e preço de venda." },
+          { name: "secao_medidas", curto: "Medidas", mostrar: vende, label: "Peso e medidas (frete)", type: "secao", ajuda: "Peso e medidas da peça embalada: entram na cotação de frete e nos anúncios." },
+
+          { name: "peso_kg", label: "Peso (kg) p/ frete", type: "number", span: 1 },
+          { name: "altura_cm", label: "Altura (cm)", type: "number", span: 1 },
+          { name: "largura_cm", label: "Largura (cm)", type: "number", span: 1 },
+          { name: "profundidade_cm", label: "Profundidade (cm)", type: "number", span: 1 },
+          {
+            name: "desenho_medidas", label: "Medidas e peso (desenho)", type: "custom", span: 4,
+            render: (_v, _s, row) => <DesenhoMedidas largura={row.largura_cm} altura={row.altura_cm} profundidade={row.profundidade_cm} peso={row.peso_kg}
+              embalagem={embalagens.find((e) => e.id === row.embalagem_id)?.descricao} />,
+          },
+          { name: "embalagem_id", label: "Embalagem padrão (envio)", type: "select", span: 2, ajuda: "As medidas da embalagem entram na cotação de frete (cubagem)",
+            options: [{ value: "", label: "— sem embalagem —" }, ...embalagens.filter((e) => e.ativo).map((e) => ({ value: e.id, label: e.descricao }))] },
+          { name: "secao_catalogo", curto: "Catálogo", mostrar: vende, label: "Catálogo do WhatsApp e vitrine", type: "secao", ajuda: "Produtos marcados aparecem no catálogo do WhatsApp e na vitrine, com foto e preço de venda." },
           { name: "no_catalogo", label: "Mostrar no catálogo", type: "checkbox", span: 1 },
           { name: "foto_caminho", label: "Foto principal", type: "custom", span: 3, render: (v, set) => <FotoProduto valor={v} onChange={set} /> },
           {
-            name: "galeria", label: "Fotos e vídeos (galeria)", type: "custom", span: 4,
+            name: "galeria", mostrar: salvo, label: "Fotos e vídeos (galeria)", type: "custom", span: 4,
             render: (_v, _s, row, setCampo) => <GaleriaProduto produtoId={row.id} podeEditar={pode("editar_produtos") || tem("tecnico")}
               fotoPrincipal={row.foto_caminho} aoEscolherPrincipal={(url) => setCampo("foto_caminho", url)} />,
           },
@@ -753,7 +854,7 @@ export default function Produtos({ cadastroFixo }: { cadastroFixo?: Cadastro } =
             },
           },
           { name: "descricao_catalogo", label: "Texto de venda (o cliente lê no WhatsApp)", type: "textarea", span: 4 },
-          { name: "secao_anuncio", label: "Anúncio (marketplace e Google)", type: "secao", ajuda: "Para Mercado Livre, Shopee, Amazon e loja virtual. O que ficar vazio é preenchido no padrão ao salvar (peças, acessórios e máquinas)." },
+          { name: "secao_anuncio", curto: "Anúncio", mostrar: vende, label: "Nome e anúncio (marketplace e Google)", type: "secao", ajuda: "O último passo: o título certo para o Mercado Livre, a Shopee e a loja, e o texto para o Google achar (SEO). O assistente de IA ajuda; o que ficar vazio o ERP preenche no padrão ao salvar." },
           {
             name: "assistente_ia", label: "Assistente de IA", type: "custom", span: 4,
             render: (_v, _s, row, setCampo) => <AssistenteIA row={row} setCampo={setCampo} produtos={produtosTodos} garantiaPadrao={Number(cfgProd?.garantia_meses_padrao) || 3} />,
@@ -794,15 +895,18 @@ export default function Produtos({ cadastroFixo }: { cadastroFixo?: Cadastro } =
             ),
           },
           { name: "descricao_anuncio", label: "Texto do anúncio (sem telefone, e-mail ou link: os marketplaces proíbem)", type: "textarea", span: 4 },
-          { name: "gtin_isento", label: "Sem GTIN/EAN (produto próprio, sem código de barras)", type: "checkbox", span: 4 },
-          { name: "secao_campos", label: "Ficha técnica e campos adicionais", type: "secao",
+          { name: "secao_campos", curto: "Ficha técnica", mostrar: salvo, label: "Ficha técnica e campos adicionais", type: "secao",
             ajuda: "Nome e valor (ex.: Voltagem: 220 V; Part number; Compatível com). Saem na ficha do produto, na página da máquina do cliente e ajudam o anúncio." },
           {
             name: "especificacoes", label: "Campos adicionais", type: "custom", span: 4,
             render: (v, set, row) => <EditorEspecificacoes valor={v} onChange={set} sugestoes={row.tipo === "maquina" ? SUGESTOES_ESPEC : SUGESTOES_PECA} />,
           },
+          // peça e insumo: o desenho técnico (PDF, foto ou link) que aparece em toda OP dela (tornearia e mecânica)
+          { name: "desenho_tecnico", mostrar: (r) => r.tipo !== "maquina" && r.tipo !== "servico", label: "Desenho técnico (aparece na OP da tornearia e da mecânica)", type: "custom" as const, span: 4 as const,
+            render: (_v: any, _s: any, row: Record<string, any>) => row.tipo === "maquina" || row.tipo === "servico" ? <span className="text-xs text-slate-500">Só para peças e insumos.</span>
+              : <DocumentosMaquina produtoId={row.id} podeEditar={pode("editar_produtos") || pode("editar_producao")} tipos={["desenho"]} /> },
           ...(cadastro === "maquinas" || cadastro === "todos" ? [
-            { name: "secao_maquina", label: "Máquina: etapas de produção, manuais e dicas", type: "secao" as const,
+            { name: "secao_maquina", curto: "Máquina", mostrar: (r: Record<string, any>) => salvo(r) && r.tipo === "maquina", label: "Máquina: etapas de produção, manuais e dicas", type: "secao" as const,
               ajuda: "As etapas viram a lista de conferência de cada OP; os manuais e as dicas o cliente recebe pelo link da máquina dele." },
             { name: "etapas_producao", label: "Etapas de produção", type: "custom" as const, span: 4 as const,
               render: (v: any, set: (x: any) => void, row: Record<string, any>) => row.tipo === "maquina" ? <EditorEtapas valor={v} onChange={set} /> : <span className="text-xs text-slate-500">Só para máquinas.</span> },
@@ -810,29 +914,6 @@ export default function Produtos({ cadastroFixo }: { cadastroFixo?: Cadastro } =
             { name: "documentos_maquina", label: "Manuais (máquina, elétrico) e dicas em PDF", type: "custom" as const, span: 4 as const,
               render: (_v: any, _s: any, row: Record<string, any>) => row.tipo === "maquina" ? <DocumentosMaquina produtoId={row.id} podeEditar={pode("editar_produtos") || tem("tecnico")} /> : <span className="text-xs text-slate-500">Só para máquinas.</span> },
           ] : []),
-          // peça e insumo: o desenho técnico (PDF, foto ou link) que aparece em toda OP dela (tornearia e mecânica)
-          { name: "desenho_tecnico", label: "Desenho técnico (aparece na OP da tornearia e da mecânica)", type: "custom" as const, span: 4 as const,
-            render: (_v: any, _s: any, row: Record<string, any>) => row.tipo === "maquina" || row.tipo === "servico" ? <span className="text-xs text-slate-500">Só para peças e insumos.</span>
-              : <DocumentosMaquina produtoId={row.id} podeEditar={pode("editar_produtos") || pode("editar_producao")} tipos={["desenho"]} /> },
-          { name: "secao_fiscal", label: "Dados fiscais (NF-e)", type: "secao" },
-          { name: "ncm", label: "NCM (8 dígitos)", type: "custom", span: 2, render: (v, set, row) => <CampoNcm valor={v} onChange={set} produtoId={row.id} /> },
-          { name: "cest", label: "CEST", span: 1 },
-          { name: "cfop", label: "CFOP (vazio = padrão)", span: 1 },
-          { name: "icms_situacao", label: "CSOSN/CST (vazio = padrão)", span: 1 },
-          {
-            name: "origem", label: "Origem da mercadoria", type: "select", span: 4,
-            options: [
-              { value: 0, label: "0 - Nacional" },
-              { value: 1, label: "1 - Estrangeira (importação direta)" },
-              { value: 2, label: "2 - Estrangeira (adquirida no mercado interno)" },
-              { value: 3, label: "3 - Nacional, conteúdo de importação > 40% e ≤ 70%" },
-              { value: 4, label: "4 - Nacional, processos produtivos básicos" },
-              { value: 5, label: "5 - Nacional, conteúdo de importação ≤ 40%" },
-              { value: 6, label: "6 - Estrangeira (importação direta), sem similar nacional" },
-              { value: 7, label: "7 - Estrangeira (mercado interno), sem similar nacional" },
-              { value: 8, label: "8 - Nacional, conteúdo de importação > 70%" },
-            ],
-          },
         ]}
         columns={[
           {
@@ -861,9 +942,9 @@ export default function Produtos({ cadastroFixo }: { cadastroFixo?: Cadastro } =
               const c = custo(r), m = margem(r);
               return (
                 <span>
-                  {brl(r.preco_venda)}
+                  {r.tipo === "insumo" && r.vendavel === false ? <span className="text-slate-500">não vende</span> : brl(r.preco_venda)}
                   <span className={`block text-xs ${c ? "text-slate-500" : "text-amber-600"}`}>{c ? `custo ${brl(c)}` : "sem custo"}</span>
-                  {m !== null && <span className={`block whitespace-nowrap text-xs ${m < 0 ? "font-semibold text-red-600" : "text-slate-500"}`}>margem {m}%</span>}
+                  {m !== null && !(r.tipo === "insumo" && r.vendavel === false) && <span className={`block whitespace-nowrap text-xs ${m < 0 ? "font-semibold text-red-600" : "text-slate-500"}`}>margem {m}%</span>}
                 </span>
               );
             },

@@ -1,4 +1,4 @@
-// Quadro da sprint em andamento: A fazer → Fazendo → Revisão → Feito. No computador arrasta o cartão; no celular,
+// Quadro da sprint em andamento: A fazer → Fazendo → Concluído (3 colunas, igual ao quadro de parede). No computador arrasta o cartão; no celular,
 // as setas do cartão mudam a coluna.
 import { useState, type DragEvent } from "react";
 import { ChevronLeft, ChevronRight, GripVertical, Lightbulb, Plus } from "lucide-react";

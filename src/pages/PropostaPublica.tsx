@@ -1,5 +1,6 @@
 // Proposta comercial que o cliente abre pelo link (/proposta/<código>), sem login.
 // Mostra a proposta com o layout da empresa e deixa aprovar (vira pedido) ou recusar (com o motivo).
+import { usePaginaClara } from "@/lib/tema";
 import { useEffect, useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -125,7 +126,8 @@ export default function PropostaPublica() {
           </div>
 
           {p.observacoes && <Bloco titulo="Observações">{p.observacoes}</Bloco>}
-          {p.layout.condicoes && <Bloco titulo="Condições">{p.layout.condicoes}</Bloco>}
+          {/* condições gerais e rodapé: só na proposta de máquina (decisão da usuária, 07/12) */}
+          {p.comercial && p.layout.condicoes && <Bloco titulo="Condições">{p.layout.condicoes}</Bloco>}
           {p.itens.some((i) => i.garantia_meses) && p.empresa.termo_garantia && <Bloco titulo="Garantia">{p.empresa.termo_garantia}</Bloco>}
           {p.itens.some((i) => i.usada) && <Bloco titulo="Máquina usada">{p.empresa.termo_usada || TEXTOS_PADRAO.usada_termo}</Bloco>}
           {p.comercial && p.vendedor && (
@@ -148,7 +150,7 @@ export default function PropostaPublica() {
           </div>
         </div>
         <footer className="border-t border-slate-200 px-6 py-4 text-xs text-slate-500">
-          {p.layout.rodape && <p className="mb-1 whitespace-pre-line">{p.layout.rodape}</p>}
+          {p.comercial && p.layout.rodape && <p className="mb-1 whitespace-pre-line">{p.layout.rodape}</p>}
           {[p.empresa.endereco, p.empresa.municipio && `${p.empresa.municipio}/${p.empresa.uf ?? ""}`, p.empresa.telefone, p.empresa.email].filter(Boolean).join(" · ")}
         </footer>
       </div>
@@ -158,12 +160,7 @@ export default function PropostaPublica() {
 }
 
 function Tela({ children }: { children: React.ReactNode }) {
-  // documento do cliente: sempre claro, independente do tema escolhido no ERP
-  useEffect(() => {
-    const antes = document.documentElement.dataset.theme;
-    document.documentElement.dataset.theme = "light";
-    return () => { if (antes) document.documentElement.dataset.theme = antes; };
-  }, []);
+  usePaginaClara(); // documento do cliente: sempre claro, independente do tema escolhido no ERP
   const navigate = useNavigate();
   return (
     <div className="min-h-screen bg-slate-100 px-3 py-6 print:bg-white print:p-0" style={{ colorScheme: "light" }}>

@@ -2,16 +2,19 @@
 // (ver _shared/ia-busca.ts) e a função busca com o login de quem perguntou, então cada pessoa só vê o que já pode ver.
 // A IA não escreve SQL nem grava nada. A chave fica no secret ANTHROPIC_API_KEY do Supabase.
 // Unidade: a pedida na pergunta ("filial SP") ou, sem isso, a escolhida na tela (unidade_id; null = todas).
-// POST { pergunta, unidade_id? } -> { filtros, etiquetas, resultados: Achado[], modelo }   ·   POST { acao: "situacao" } -> { configurada }
-import Anthropic from "npm:@anthropic-ai/sdk@0.130.0";
+// POST { pergunta, unidade_id?, continuar_de? } -> { filtros, etiquetas, resultados: Achado[], modelo, mensagem_id, continuou }
+// continuar_de: o mensagem_id da resposta anterior, para emendar ("e em SP?") sem começar do zero (conversa em fio).   ·   POST { acao: "situacao" } -> { configurada }
+import Anthropic from "npm:@anthropic-ai/sdk@1.9.0";
 import { createClient } from "npm:@supabase/supabase-js@2.86.0";
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { adminClient, HttpError, requireErpUser } from "../_shared/supabase.ts";
-import { conferirIaLigada, mensagemPedidoRecusado, registrarIa } from "../_shared/ia-controle.ts";
+import { conferirIaLigada, registrarIa } from "../_shared/ia-controle.ts";
+import { erroDaIa, type Fio, idDeMensagem, MODELO_PADRAO, opcoesModelo, pedirEmFio } from "../_shared/ia-anthropic.ts";
+import { usoDaIa } from "../_shared/ia-custo.ts";
 import { ESQUEMA_BUSCA, etiquetasBusca, INSTRUCOES_BUSCA, LIMITE_PERGUNTA, montarPedidoBusca, normalizarBusca } from "../_shared/ia-busca.ts";
 import { buscar, hojeISO } from "../_shared/ia-busca-consulta.ts";
 
-const MODELO = "claude-opus-5-5";
+const MODELO = MODELO_PADRAO;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -31,24 +34,19 @@ Deno.serve(async (req) => {
     uso = { acao: "pergunta", resumo: pergunta };
 
     const hoje = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
+    // conversa em fio: "e em SP?" continua da resposta anterior (continuar_de = id da resposta que a tela guardou)
+    const continuarDe = idDeMensagem(body.continuar_de);
     const client = new Anthropic({ apiKey: chave });
-    let resposta: Anthropic.Beta.BetaMessage;
+    let resposta: Anthropic.Beta.BetaMessage, fio: Fio;
     try {
-      resposta = await client.beta.messages.create({
-        model: MODELO,
+      ({ resposta, ...fio } = await pedirEmFio(client, {
+        ...opcoesModelo(MODELO),
         max_tokens: 4000,
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
         output_config: { effort: "low", format: { type: "json_schema", schema: ESQUEMA_BUSCA as unknown as Record<string, unknown> } },
-        system: [{ type: "text", text: INSTRUCOES_BUSCA, cache_control: { type: "ephemeral" } }],
         messages: [{ role: "user", content: montarPedidoBusca(pergunta, `${hoje} (${hojeISO()})`) }],
-      });
+      }, [{ type: "text", text: INSTRUCOES_BUSCA, cache_control: { type: "ephemeral" } }], continuarDe));
     } catch (e) {
-      if (e instanceof Anthropic.AuthenticationError) throw new HttpError(503, "A chave da IA (ANTHROPIC_API_KEY) foi recusada: confira o secret no Supabase.");
-      if (e instanceof Anthropic.RateLimitError) throw new HttpError(429, "A IA está ocupada agora: tente de novo em um minuto.");
-      if (e instanceof Anthropic.BadRequestError) throw new HttpError(400, mensagemPedidoRecusado(e.message));
-      if (e instanceof Anthropic.APIError) throw new HttpError(502, `A IA não respondeu (erro ${e.status}): tente de novo.`);
-      throw e;
+      throw erroDaIa(e);
     }
     if (resposta.stop_reason === "refusal") throw new HttpError(422, "A IA não quis responder essa pergunta: use a busca comum.");
     if (resposta.stop_reason === "max_tokens") throw new HttpError(502, "A resposta da IA ficou incompleta: tente de novo.");
@@ -68,8 +66,9 @@ Deno.serve(async (req) => {
     const resultados = await buscar(db, filtros, unidade?.id ?? null);
     const etiquetas = etiquetasBusca(filtros);
     if (!pedida && daTela) etiquetas.push(`${daTela.nome} (unidade da tela)`);
-    await registrarIa(admin, userId, { funcao: "ia-busca", ...uso, resumo: `${pergunta} → ${resultados.length} resultado(s)`, modelo: resposta.model, ok: true });
-    return json({ filtros, etiquetas, resultados, modelo: resposta.model });
+    if (fio.continuou) etiquetas.push("continuação da pergunta anterior");
+    await registrarIa(admin, userId, { funcao: "ia-busca", ...uso, resumo: `${pergunta} → ${resultados.length} resultado(s)`, modelo: resposta.model, ...usoDaIa(resposta), ok: true });
+    return json({ filtros, etiquetas, resultados, modelo: resposta.model, mensagem_id: fio.emFio ? resposta.id : null, continuou: fio.continuou });
   } catch (e) {
     const status = e instanceof HttpError ? e.status : 500;
     const msg = (e as { message?: string })?.message ?? String(e);

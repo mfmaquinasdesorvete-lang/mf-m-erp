@@ -4,15 +4,18 @@
 // Com a NF-e autorizada, o destino dá a entrada ligada à nota: estoque + livro de entradas (CFOP de entrada e crédito do ICMS).
 import { BarraFiltros } from "@/components/filtros/BarraFiltros";
 import { noPeriodoOuPendente, SEM_PERIODO, semanaAtual, type Periodo } from "@/lib/filtroLista";
-import { useMemo, useState } from "react";
-import { AlertTriangle, ArrowLeftRight, ArrowRight, BookCheck, ExternalLink, FilePen, FileText, PackageCheck, Plus, Send, Trash2, Truck, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { AlertTriangle, ArrowLeftRight, ArrowRight, BookCheck, ExternalLink, Eye, FilePen, FileText, PackageCheck, Pencil, Plus, Send, Trash2, Truck, X } from "lucide-react";
 import { Badge, Button, CelulaAbrir, Field, Modal, PageHeader, Section, Table } from "@/components/ui";
 import { Colunas, Ranking } from "@/components/Charts";
 import { CartaoPainel, type Cartao } from "@/components/painel/Painel";
 import { useInvalidate, useRows } from "@/lib/data";
 import { sincronizarItens } from "@/lib/itens";
-import { brl, dataBR, hoje } from "@/lib/format";
+import { brl, dataBR, hoje, pl } from "@/lib/format";
 import { notify, notifyError } from "@/lib/notify";
+import { verPreviaDanfe } from "@/lib/xmlNotas";
+import { CamposVolumes, problemaVolumes, VOLUMES_VAZIOS, volumesParaNfe } from "@/components/nfe/CamposVolumes";
 import { callFunction, supabase } from "@/lib/supabase";
 import { confirmarSeTeste } from "@/lib/ambienteNfe";
 import { usePerfil } from "@/lib/auth";
@@ -57,6 +60,15 @@ export default function Transferencias() {
     const origem = atual ?? unidades.find((u) => u.matriz)?.id ?? unidades[0]?.id;
     setAberta({ origem_id: origem, destino_id: unidades.find((u) => u.id !== origem)?.id, status: "rascunho", itens: [] });
   };
+  // vindo da nota direta ("Transferência entre filiais"): abre a nova transferência direto
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    if (params.get("nova") !== "1" || !unidades.length) return;
+    setParams({}, { replace: true });
+    if (!podeEditar) { notify("Seu acesso não permite fazer transferência: peça ao administrador ou ao financeiro", "erro"); return; }
+    if (unidades.length < 2) { notify("Só há uma empresa cadastrada: cadastre a outra em Configurações → Empresas", "erro"); return; }
+    nova();
+  }, [params, unidades.length, podeEditar]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div>
@@ -64,7 +76,9 @@ export default function Transferencias() {
         actions={podeEditar && unidades.length > 1 && <Button onClick={nova}><Plus size={16} /> Nova transferência</Button>} />
       {unidades.length < 2 && <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">Cadastre a segunda unidade em Configurações → Unidades.</p>}
       {lista.length > 0 && <PainelTransf lista={daUnidade} nome={nome} />}
-      <BarraFiltros periodo={periodo} onPeriodo={setPeriodo} rotuloData="Data" onLimpar={() => setPeriodo(SEM_PERIODO)} />
+      {/* barra nova (31/10): só o período (não há outros filtros); o que ficou na lista ao lado */}
+      <BarraFiltros periodo={periodo} onPeriodo={setPeriodo} rotuloData="Data" onLimpar={() => setPeriodo(SEM_PERIODO)}
+        resultado={<><b className="num text-fg">{visiveis.length}</b> {pl(visiveis.length, "transferência", "transferências")}</>} />
       <Table empty={!isLoading && !visiveis.length}
         head={<><th className="th">Nº</th><th className="th">De → para</th><th className="th">Itens</th><th className="th">Situação</th><th className="th">NF-e</th><th className="th">Data</th><th className="th" /></>}>
         {visiveis.map((t) => {
@@ -152,6 +166,7 @@ function TransfModal({ inicial, todasNotas, onClose, podeEditar }: { inicial: Pa
   const [ocupado, setOcupado] = useState(false);
   const [conferindo, setConferindo] = useState<Pendencia[] | null>(null);
   const [falha, setFalha] = useState<string | null>(null);
+  const [volumes, setVolumes] = useState(VOLUMES_VAZIOS);
   const rascunho = !t.id || t.status === "rascunho";
   const editavel = rascunho && podeEditar;
   const saldo = (produto: string, unidade?: string) => Number(saldos.find((s) => s.produto_id === produto && s.unidade_id === unidade)?.quantidade ?? 0);
@@ -236,15 +251,19 @@ function TransfModal({ inicial, todasNotas, onClose, podeEditar }: { inicial: Pa
   }
 
   const emitirNota = (conferido = false) => acao(async () => {
+    const volErro = problemaVolumes(volumes);
+    if (volErro) { notify(volErro, "erro"); return; }
     if (!conferido) {
       const lista = conferir();
       if (lista.length) { setConferindo(lista); return; }
     }
     setConferindo(null);
+    // pedido de 09/12: a nota não sai sem a pessoa confirmar (dá para ver a prévia e voltar para alterar os itens)
+    if (!(await confirmar("Emitir a NF-e de transferência agora? Ela vai para a SEFAZ e, depois de autorizada, os itens só mudam cancelando a nota. Para conferir antes, use Ver prévia."))) return;
     if (!(await confirmarSeTeste())) throw new Error("Emissão cancelada: ambiente de teste");
     setFalha(null);
     try {
-      const r = await callFunction("nfe-emitir", { transferencia_id: t.id });
+      const r = await callFunction("nfe-emitir", { transferencia_id: t.id, volumes: volumesParaNfe(volumes) });
       notify(r?.ok === false ? "A nota voltou com erro: veja o que fazer na transferência" : "NF-e de transferência enviada para a SEFAZ");
     } catch (e) {
       setFalha((e as Error).message);
@@ -304,7 +323,7 @@ function TransfModal({ inicial, todasNotas, onClose, podeEditar }: { inicial: Pa
               <li key={i.produto_id} className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-[1fr_90px_120px_140px_auto] sm:items-center">
                 <div className="col-span-2 sm:col-span-1">
                   <div className="font-semibold text-fg">{i.descricao}</div>
-                  <div className={`text-xs ${falta ? "font-semibold text-red-600" : "text-slate-500"}`}>tem {tem} em {nome(t.origem_id)}{falta ? " · não dá para enviar" : ""}</div>
+                  <div className={`text-xs ${falta ? "font-semibold text-amber-700" : "text-slate-500"}`}>tem {tem} em {nome(t.origem_id)} no ERP{falta ? " · ao enviar, o ERP pergunta antes" : ""}</div>
                   {n && <div className="text-xs text-slate-500">CFOP {n.cfop} · ICMS CST {n.icms_situacao_tributaria}{Number(n.icms_valor) > 0 ? ` ${brl(n.icms_valor)}` : ""}{n.codigo_beneficio_fiscal ? ` · cBenef ${n.codigo_beneficio_fiscal}` : ""}{Number(n.ipi_valor) > 0 ? ` · IPI ${brl(n.ipi_valor)}` : ""}</div>}
                 </div>
                 <Field label="Qtd"><input className="input" type="number" min={1} step="any" value={i.quantidade} disabled={!editavel}
@@ -331,6 +350,14 @@ function TransfModal({ inicial, todasNotas, onClose, podeEditar }: { inicial: Pa
           <textarea className="input" rows={2} value={t.observacoes ?? ""} disabled={!editavel} onChange={(e) => setT({ ...t, observacoes: e.target.value })} />
         </Field>
 
+        {/* volumes e peso da NF-e: junto do botão de emitir (não ficam gravados na transferência; vão na nota) */}
+        {podeEditar && !notaValida && ["enviada", "recebida"].includes(t.status ?? "") && (!ultimaNota || ["erro", "cancelada"].includes(ultimaNota.status)) && (
+          <div>
+            <p className="mb-1 text-xs font-semibold text-slate-600">Volumes e peso (saem na NF-e)</p>
+            <CamposVolumes value={volumes} onChange={setVolumes} />
+          </div>
+        )}
+
         {falha ? <MotivoRecusa mensagem={falha} /> : ultimaNota?.mensagem && ultimaNota.status === "erro" && <MotivoRecusa mensagem={`NF-e não autorizada: ${ultimaNota.mensagem}`} />}
 
         {notaValida && destino && (
@@ -355,9 +382,17 @@ function TransfModal({ inicial, todasNotas, onClose, podeEditar }: { inicial: Pa
           {editavel && <Button type="button" variant="secondary" disabled={ocupado} onClick={() => acao(async () => { if (await salvar()) notify("Rascunho salvo"); })}>Salvar rascunho</Button>}
           {editavel && (
             <Button type="button" disabled={ocupado} onClick={() => acao(async () => {
+              // sem custo a NF-e não sai, e depois de enviada o custo não muda: confere antes de tirar do estoque
+              const semCusto = itens.filter((i) => !(Number(i.custo_unitario) > 0) && !(Number(produto(i.produto_id)?.preco_custo) > 0));
+              if (semCusto.length) { notify(`Preencha o custo (NF-e) de: ${semCusto.map((i) => i.descricao).join(", ")}. Sem custo a nota não sai.`, "erro"); return; }
               const id = await salvar();
               if (!id) return;
-              const { error } = await supabase.rpc("enviar_transferencia", { p_transf: id });
+              let { error } = await supabase.rpc("enviar_transferencia", { p_transf: id });
+              // estoque por empresa ainda não lançado no ERP: pergunta e envia assim mesmo (a origem fica negativa até a contagem)
+              if (error && /estoque insuficiente/i.test(error.message)) {
+                if (!(await confirmar(`O ERP não mostra estoque suficiente em ${nome(t.origem_id)} (${error.message.replace(/^.*origem:\s*/i, "")}). Se a mercadoria existe, envie assim mesmo: o estoque de ${nome(t.origem_id)} fica negativo até a contagem. Enviar e seguir para a NF-e?`))) return;
+                ({ error } = await supabase.rpc("enviar_transferencia", { p_transf: id, p_sem_estoque: true }));
+              }
               if (error) throw error;
               setT((x) => ({ ...x, id, status: "enviada" }));
               invalidar("transferencias", "produtos", "estoque_unidade");
@@ -366,6 +401,20 @@ function TransfModal({ inicial, todasNotas, onClose, podeEditar }: { inicial: Pa
           )}
           {t.status && ["enviada", "recebida"].includes(t.status) && podeEditar && (!ultimaNota || ["erro", "cancelada"].includes(ultimaNota.status)) && (
             <Button type="button" variant="secondary" disabled={ocupado} onClick={() => emitirNota()}><FileText size={16} /> Emitir NF-e de transferência</Button>
+          )}
+          {t.status === "enviada" && podeEditar && (!ultimaNota || ["erro", "cancelada"].includes(ultimaNota.status)) && (
+            <Button type="button" variant="ghost" disabled={ocupado} title="Volta para rascunho (o estoque da origem volta) para mudar itens, quantidades ou custo"
+              onClick={async () => (await confirmar("Voltar para alterar os itens? O que saiu volta para o estoque da origem; depois é só enviar de novo.")) && rpc("reabrir_transferencia", t.id!, "Voltou para rascunho: altere os itens e envie de novo", "rascunho")}>
+              <Pencil size={16} /> Alterar itens
+            </Button>
+          )}
+          {t.status && ["enviada", "recebida"].includes(t.status) && podeEditar && (!ultimaNota || ["erro", "cancelada"].includes(ultimaNota.status)) && (
+            <Button type="button" variant="secondary" disabled={ocupado} onClick={() => acao(async () => {
+              const volErro = problemaVolumes(volumes);
+              if (volErro) { notify(volErro, "erro"); return; }
+              await verPreviaDanfe({ transferencia_id: t.id, volumes: volumesParaNfe(volumes) }, `PREVIA-NF-transferencia-${t.numero ?? ""}.pdf`);
+              notify("Prévia do DANFE pronta (sem valor fiscal). A nota ainda não foi emitida.");
+            })}><Eye size={16} /> Ver prévia</Button>
           )}
           {ultimaNota?.danfe_url && <a href={ultimaNota.danfe_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold"><ExternalLink size={15} /> DANFE</a>}
           {podeEditar && notaValida && !entradaFeita && ["enviada", "recebida"].includes(t.status ?? "") && (

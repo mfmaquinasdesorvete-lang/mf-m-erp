@@ -118,11 +118,11 @@ export function VendasMercadoLivre({ conta }: { conta: ContaML | null }) {
     <div className="space-y-4">
       <Card className="flex flex-wrap items-center gap-3 p-4 text-sm">
         <div className="min-w-0 flex-1">
-          <div className="font-semibold text-fg">{emiteErp ? "O ERP manda a NF-e para cada venda do Mercado Livre" : "A NF-e das vendas do Mercado Livre não vai pelo ERP"}</div>
+          <div className="font-semibold text-fg">{emiteErp ? "O ERP manda a NF-e para cada venda do Mercado Livre" : "O Mercado Livre emite a NF-e das vendas dele"}</div>
           <p className="text-slate-600">
             {emiteErp
               ? "Assim que a nota do pedido é autorizada, o XML vai para a venda no Mercado Livre (a cada 10 minutos). No envio por conta própria, o rastreio da expedição também vai."
-              : "Enquanto outro sistema (ex.: Tiny) emite a nota das vendas do Mercado Livre, é ele quem manda. Ligue quando o ERP passar a emitir."}
+              : "A conta usa o emissor de nota do próprio Mercado Livre (decisão de 01/12): o ERP não emite nota para essas vendas, elas entram direto na Expedição e viram \"entregue\" quando o Mercado Livre entrega. Só ligue se a conta deixar de usar o emissor do Mercado Livre: com ele ligado, o Mercado Livre recusa a nota do ERP."}
           </p>
         </div>
         {papel === "admin" && (

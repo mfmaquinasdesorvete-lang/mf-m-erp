@@ -1,5 +1,5 @@
 # MEMORY — TEC (ERP Line – Técnicos)
-Atualizado em 27/10/2026.
+Atualizado em 30/10/2026.
 
 ## Estado agora
 Cadastros → Técnicos virou um guia de cartões enxutos, com foto, estado, Instagram e WhatsApp.
@@ -12,21 +12,27 @@ Os parceiros Dr. Frost têm a foto do anúncio. Não há pedido de técnicos em 
   ele já atendeu, contados por `clientes.tecnico_id`. O resto aparece ao abrir o técnico (25304a8).
 - Foto do anúncio Dr. Frost gravada em `tecnicos.logo_url` nos 108 parceiros; o cartão aproxima no círculo do
   banner. Ícone do Instagram com link (f1d6fb1); ícones de Instagram e WhatsApp menores, 32 px, a pedido dela.
+- Visão simplificada do técnico (fd6fd92, no ar no site 63df953): papel "tecnico" só com Ordens de serviço filtradas
+  nas dele e o app com "Minhas OS" e "Meu cadastro"; o teste do giga ficou com o papel "giga".
 - Linha do chat em `chats_claude` (ordem 34, cor laranja).
 
 ## Em andamento
-- Nada.
+- Banco (RLS) da visão do técnico: com o SEG (o técnico ler só as OS dele, sem preços, compras e clientes de fora).
 
 ## Esperando a usuária
-- Conferir no ERP no ar (computador e celular), em Cadastros → Técnicos:
-  1. os ícones de Instagram e WhatsApp do cartão estão menores;
-  2. no botão Lista, cada técnico mostra a etiqueta "desde" e as siglas dos estados em destaque.
-  Os dois pedidos estão como "precisa de você" no Sobre e viram "feito" quando ela confirmar.
+- Nada para conferir: em 29/10 ela testou no ar e confirmou os ícones menores, o "desde" e as siglas no modo Lista
+  e a visão do técnico.
+- Decidir se faz os achados do DSG no formulário do técnico (auditoria de 30/10, itens B1–B3): aviso de técnico
+  repetido ao cadastrar; formulário em blocos fechados (Contato, Região, Site Dr. Frost); "Logo" repetido e UF em
+  lista. Pela rodada de fechamento, só com o ok dela.
+- Para saber: 1 dos 2 usuários técnicos não tem cadastro em Técnicos com o mesmo nome (o "Meu cadastro" dele mostra
+  o aviso); quem for fazer o teste do giga precisa do papel "Giga".
 
 ## Decisões da usuária
 - O cartão mostra só o necessário: nome, estado, WhatsApp (só o ícone), Instagram (só o ícone) e quantos clientes
   já atendeu; descrição, máquinas, e-mail e anúncio ficam ao abrir.
 - A foto do parceiro vem do anúncio no site Dr. Frost.
+- O técnico da equipe (login) vê só as OS dele e o próprio cadastro; os parceiros continuam sem login (27/10).
 - Mensagem para técnico (WhatsApp, e-mail) só com o ok dela; mudança em lote (unificar, inativar, mudar região) só
   depois de mostrar e confirmar.
 

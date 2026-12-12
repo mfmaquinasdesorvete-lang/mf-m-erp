@@ -85,6 +85,11 @@ export async function desafioPkce(verificador: string): Promise<string> {
 /** Tudo o que a importação precisa de uma venda (o que não vier fica de fora sem travar a venda). */
 export async function buscarVenda(token: string, orderId: string | number) {
   const order = await chamarML(`/orders/${orderId}`, token);
+  // vendas recentes chegam sem shipping.id na venda (desde 24/11/2026): pega o envio pela própria venda
+  if (order && !order?.shipping?.id) {
+    const ship = await chamarML<any>(`/orders/${orderId}/shipments`, token, { cabecalhos: { "x-format-new": "true" } }).catch(() => null);
+    if (ship?.id) order.shipping = { ...(order.shipping ?? {}), id: ship.id };
+  }
   const [billing, envio] = await Promise.all([
     chamarML(`/orders/${orderId}/billing_info`, token, { cabecalhos: { "x-version": "2" } }).catch(() => null),
     order?.shipping?.id ? chamarML(`/shipments/${order.shipping.id}`, token, { cabecalhos: { "x-format-new": "true" } }).catch(() => null) : null,

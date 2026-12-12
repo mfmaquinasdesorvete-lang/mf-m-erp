@@ -18,10 +18,11 @@ import {
 } from "@/lib/auditoriaBusca";
 import { PainelAuditoria } from "@/components/auditoria/PainelAuditoria";
 import { HistoricoBusca } from "@/components/auditoria/HistoricoBusca";
-import { BarraFiltros } from "@/components/filtros/BarraFiltros";
+import { BarraFiltros, type FiltroLigado, type SugestaoFiltro } from "@/components/filtros/BarraFiltros";
 import { Destaque, FiltroAtivo, Pilula } from "@/components/auditoria/BuscaUi";
 import { useNomesRegistros, type Destino } from "@/components/auditoria/useAuditoria";
 import { HistoricoTratativa } from "@/components/auditoria/HistoricoTratativa";
+import { RodadaDiaria } from "@/components/auditoria/RodadaDiaria";
 
 export type Tratativa = { id?: string; chave: string; tipo: string; titulo?: string | null; situacao: "indicio" | "confirmado" | "resolvido" | "descartado"; impacto: string | null; responsavel: string | null; prazo: string | null; observacao: string | null; updated_at?: string };
 
@@ -44,6 +45,7 @@ export default function Auditoria() {
     <div>
       <PageHeader title="Auditoria financeira" subtitle="Painel, checklist do mês, exceções para conferir e o histórico de tudo o que foi alterado" />
       <div ref={topo} className="scroll-mt-4" />
+      <RodadaDiaria verAchado={(chave) => abrir({ aba: "excecoes", filtros: { chave, ver: "todas" } })} />
       <Tabs value={aba} onChange={(a) => { setAba(a); setInicial((x) => ({ n: x.n + 1 })); }} options={[
         { value: "painel", label: "Painel" }, { value: "checklist", label: "Checklist do mês" },
         { value: "excecoes", label: "Exceções" }, { value: "historico", label: "Histórico de alterações" },
@@ -76,15 +78,17 @@ const NENHUM: never[] = [];
 /** Exceções calculadas pelas regras + as registradas à mão pelo checklist, com a tratativa de cada uma. */
 function useExcecoes() {
   const { filtrar } = useUnidade();
-  const { data: receber = NENHUM } = useRows<any>("contas_receber");
-  const { data: pagar = NENHUM } = useRows<any>("contas_pagar");
-  const { data: lancamentos = NENHUM } = useRows<any>("extrato_lancamentos");
+  // só as colunas que as regras e a tela usam (as tabelas inteiras com select * pesavam alguns MB a cada abertura)
+  const { data: receber = NENHUM } = useRows<any>("contas_receber", { select: "id, descricao, valor, vencimento, status, data_pagamento, valor_pago, cliente_id, forma_pagamento, unidade_id, conta_bancaria_id, categoria, pedido_id, os_id, nota_fiscal_id, created_at" });
+  const { data: pagar = NENHUM } = useRows<any>("contas_pagar", { select: "id, descricao, valor, vencimento, status, data_pagamento, valor_pago, unidade_id, conta_bancaria_id, documento, nfe_recebida_id, fornecedor_id, categoria, created_at" });
+  const { data: lancamentos = NENHUM } = useRows<any>("extrato_lancamentos", { select: "id, conta_bancaria_id, data, valor, status, descricao, conta_receber_id, conta_pagar_id, par_transferencia_id, observacao, origem, importacao_id, created_at" });
   const { data: bancos = NENHUM } = useRows<any>("contas_bancarias", { order: "nome", ascending: true });
   const { data: importacoes = NENHUM } = useRows<any>("extrato_importacoes");
-  // as regras só olham o histórico das contas, dos produtos e das vendas (o resto do histórico não é baixado), e das
-  // contas e dos produtos só o que uma pessoa fez: o que o sistema gravou sozinho (~10 mil linhas) nenhuma regra usa
+  // só o histórico que alguma regra usa: contas alteradas por uma pessoa, produto alterado por uma pessoa e venda
+  // alterada com motivo (a criação de pedidos e de produtos e o que o sistema gravou sozinho nenhuma regra olha)
   const { data: auditoria = NENHUM } = useRows<any>("auditoria", {
-    filtro: (q) => q.in("tabela", ["contas_receber", "contas_pagar", "produtos", "pedidos"]).or("origem.eq.usuario,tabela.eq.pedidos"), key: ["excecoes"],
+    filtro: (q) => q.or("and(tabela.in.(contas_receber,contas_pagar),origem.eq.usuario),and(tabela.eq.produtos,acao.eq.update,origem.eq.usuario),and(tabela.eq.pedidos,acao.eq.update,motivo.not.is.null)"),
+    key: ["excecoes"],
   });
   const { data: documentos = NENHUM } = useRows<any>("documentos", { select: "entidade, entidade_id" });
   const { data: pedidos = NENHUM } = useRows<any>("pedidos", { select: "id, numero, numero_externo, status, unidade_id, valor_total, valor_produtos, desconto, vendedor_id, origem, nf_outra_numero, created_at, notas:notas_fiscais(status, ambiente)" });
@@ -202,13 +206,32 @@ function Excecoes({ dados, inicial, abrir }: { dados: DadosExcecoes; inicial?: P
           </div>
         </>}
         nFiltros={(f.ver !== FILTROS_EXCECOES.ver ? 1 : 0) + (f.gravidade ? 1 : 0) + (f.tipo ? 1 : 0)} onLimpar={limpar}
+        // barra nova (31/10): os tipos com a contagem viram a Visão (o tipo escolhido aparece no botão da Visão);
+        // "mostrar" e gravidade em pílulas, e a busca sugere tipos, gravidades e o que mostrar
+        visoes={{
+          lista: [
+            { id: "", nome: "Todas", n: contagem.reduce((s, c) => s + c.n, 0) },
+            ...contagem.filter((c) => c.n || f.tipo === c.k).map((c) => ({ id: c.k, nome: TIPOS[c.k].rotulo, n: c.n })),
+          ],
+          ativa: f.tipo, escolher: (v) => mudar({ tipo: v as TipoExcecao | "" }),
+          pagina: "auditoria-excecoes", estado: { tipo: f.tipo, ver: f.ver, gravidade: f.gravidade },
+          aplicar: (e) => setF({
+            ...FILTROS_EXCECOES,
+            tipo: (String(e.tipo ?? "") in TIPOS ? e.tipo : "") as TipoExcecao | "",
+            ver: VER_EXCECOES.some((v) => v.valor === e.ver) ? (e.ver as VerExcecoes) : FILTROS_EXCECOES.ver,
+            gravidade: GRAVIDADES.some(([g]) => g === e.gravidade) ? (e.gravidade as Excecao["gravidade"]) : "",
+          }),
+        }}
+        ligados={[
+          ...(f.ver !== FILTROS_EXCECOES.ver ? [{ rotulo: "Mostrar", valor: VER_EXCECOES.find((v) => v.valor === f.ver)?.rotulo ?? f.ver, tirar: () => mudar({ ver: FILTROS_EXCECOES.ver }) }] : []),
+          ...(f.gravidade ? [{ rotulo: "Gravidade", valor: GRAVIDADES.find(([g]) => g === f.gravidade)?.[1] ?? f.gravidade, tirar: () => mudar({ gravidade: "" }) }] : []),
+        ] satisfies FiltroLigado[]}
+        sugestoes={[
+          ...contagem.filter((c) => c.n).map((c) => ({ tipo: "Tipo", rotulo: TIPOS[c.k].rotulo, aplicar: () => mudar({ tipo: c.k }) })),
+          ...GRAVIDADES.map(([g, rotulo]) => ({ tipo: "Gravidade", rotulo, aplicar: () => mudar({ gravidade: g }) })),
+          ...VER_EXCECOES.map((v) => ({ tipo: "Mostrar", rotulo: v.rotulo, aplicar: () => mudar({ ver: v.valor }) })),
+        ] satisfies SugestaoFiltro[]}
         direita={<Button variant="secondary" onClick={exportar} disabled={!lista.length}>Exportar</Button>} />
-      <div className="mb-3 flex flex-wrap gap-1.5">
-        <Pilula ativo={!f.tipo} onClick={() => mudar({ tipo: "" })}>Todas ({contagem.reduce((s, c) => s + c.n, 0)})</Pilula>
-        {contagem.filter((c) => c.n || f.tipo === c.k).map((c) => (
-          <Pilula key={c.k} ativo={f.tipo === c.k} onClick={() => mudar({ tipo: c.k })} title={TIPOS[c.k].criterio}>{TIPOS[c.k].rotulo} ({c.n})</Pilula>
-        ))}
-      </div>
       {f.tipo && <p className="mb-2 text-xs text-slate-500"><b>Critério:</b> {TIPOS[f.tipo].criterio}</p>}
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <p className="text-sm text-slate-600" aria-live="polite"><b className="num text-fg">{lista.length}</b> {pl(lista.length, "exceção", "exceções")}</p>
@@ -242,7 +265,7 @@ function Excecoes({ dados, inicial, abrir }: { dados: DadosExcecoes; inicial?: P
                 </td>
                 <td className="td text-sm text-slate-600"><Destaque texto={e.detalhe} termos={termos} />{t.observacao && <div className="mt-1 text-xs text-slate-500">Obs.: <Destaque texto={t.observacao} termos={termos} /></div>}</td>
                 <td className={`td whitespace-nowrap text-right ${e.valor != null && e.valor < 0 ? "text-red-600" : ""}`}>{e.valor != null ? <Destaque texto={brl(e.valor)} termos={termos} /> : "—"}</td>
-                <td className="td"><Badge value={t.situacao} />{t.impacto && <div className="mt-1 text-xs text-slate-500">impacto {t.impacto}</div>}</td>
+                <td className="td"><Badge value={t.id ? t.situacao : "novo"} />{t.impacto && <div className="mt-1 text-xs text-slate-500">impacto {t.impacto}</div>}</td>
                 <td className="td text-sm">{t.responsavel ? <Destaque texto={t.responsavel} termos={termos} /> : <span className="text-slate-400">—</span>}{t.prazo && <div className={`text-xs ${atrasados(t) ? "font-semibold text-red-600" : "text-slate-500"}`}>até {dataBR(t.prazo)}</div>}</td>
                 <td className="td text-right"><Button variant="secondary" onClick={() => setEditar({ e, t })}>Tratar</Button></td>
               </tr>
@@ -278,7 +301,7 @@ function TratarExcecao({ e, t, onClose }: { e: Excecao; t: Tratativa; onClose: (
         </div>
         <Field label="Situação">
           <select className="input" value={f.situacao} onChange={(x) => setF({ ...f, situacao: x.target.value as Tratativa["situacao"] })}>
-            <option value="indicio">Indício (a conferir)</option><option value="confirmado">Erro confirmado</option>
+            <option value="indicio">Em análise</option><option value="confirmado">Erro confirmado</option>
             <option value="resolvido">Resolvido</option><option value="descartado">Descartado (estava certo)</option>
           </select>
         </Field>

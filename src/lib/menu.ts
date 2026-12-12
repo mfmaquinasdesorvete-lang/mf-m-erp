@@ -1,6 +1,6 @@
 // Menu do ERP por área de trabalho (usado pelo menu lateral e pela escolha do que cada perfil vê, em Usuários).
 import {
-  ArrowLeftRight, BadgeCheck, FolderOpen, BarChart3, Boxes, CalendarClock, Calculator, ClipboardCheck, CreditCard, Factory, FileText, FolderTree, Gauge, HandCoins, Handshake, IceCreamCone, IdCard, Inbox, Landmark, LayoutDashboard, PlugZap,
+  ArrowLeftRight, BadgeCheck, Columns3, FolderOpen, BarChart3, Boxes, CalendarClock, Calculator, ClipboardCheck, CreditCard, Factory, FileText, FolderTree, Gauge, HandCoins, Handshake, IceCreamCone, IdCard, Inbox, Landmark, LayoutDashboard, PlugZap,
   Package, PackageCheck, PackageSearch, Paperclip, PieChart, Receipt, Scale, ScanBarcode, Settings, ShieldAlert, ShieldCheck, ShoppingBag, ShoppingCart, SquareKanban, Store, Target, Truck,
   Upload, UserCog, Users, Wallet, Workflow, Wrench, Zap,
   ScanSearch, Tags,
@@ -36,6 +36,7 @@ export const grupos: Grupo[] = [
     acao: { label: "Venda", dica: "Nova venda ou orçamento", to: "/pedidos", state: { novo: true }, tela: "pedidos", pode: "editar_pedidos" },
     itens: [
       { to: "/painel/vendas", tela: "pedidos", label: "Painel de vendas", curto: "Painel", icon: LayoutDashboard, busca: "dashboard indicadores gráficos conversão funil canal vendedor" },
+      { to: "/oportunidades", tela: "pedidos", label: "Oportunidades (CRM)", curto: "CRM", icon: Columns3, busca: "crm oportunidade oportunidades funil kanban lead leads contato novo contato conversa proposta ganho perdido negociação prospecção follow-up" },
       { to: "/pedidos", tela: "pedidos", label: "Venda de Peças", curto: "Vendas", icon: ShoppingCart, busca: "pedido orçamento venda peça peças balcão whatsapp" },
       { to: "/vendas-maquinas", tela: "pedidos", label: "Venda de Máquinas", curto: "Venda máq.", icon: IceCreamCone, busca: "proposta comercial máquina máquinas tiny my frost op nota" },
       { to: "/mercado-livre", tela: "mercadolivre", label: "Loja online e marketplace", curto: "Loja online", icon: Handshake, busca: "loja online vitrine prontos para marketplace cadastros repetidos ean nomes fora do padrão mercado livre marketplace meli mlb anúncio anúncios estoque preço sincronizar conectar conta trava aprovação" },
@@ -52,6 +53,7 @@ export const grupos: Grupo[] = [
       { to: "/tecnicos", tela: "assistencia", label: "Técnicos", curto: "Técnicos", icon: UserCog, busca: "técnico parceiro assistência região cidade estado atende quem atendeu" },
       { to: "/fornecedores", tela: "fornecedores", label: "Fornecedores", curto: "Fornec.", icon: Store, busca: "fornecedor peças compra cotação" },
       { to: "/produtos/servicos", tela: "estoque", label: "Serviços", curto: "Serviços", icon: Wrench, busca: "serviço carga de gás limpeza lavagem troca de compressor reparo mecânica mão de obra visita" },
+      { to: "/produtos/maquinas", tela: "estoque", label: "Máquinas", curto: "Máquinas", icon: Factory, busca: "máquina sorvete milk shake produto acabado modelos ficha manuais garantia" },
     ],
   },
   {
@@ -73,7 +75,6 @@ export const grupos: Grupo[] = [
       { to: "/painel/posvenda", tela: "assistencia", label: "Painel da assistência", curto: "Painel", icon: LayoutDashboard, busca: "dashboard indicadores gráficos técnico conserto tempo garantia preventiva pós-venda" },
       { to: "/assistencia", tela: "assistencia", label: "Ordens de serviço", curto: "OS", icon: Wrench, busca: "os ordem de serviço conserto técnico assistência técnica" },
       { to: "/garantias", tela: "garantias", label: "Garantias e preventivas", curto: "Garantias", icon: ShieldCheck, busca: "preventiva manutenção equipamento" },
-      { to: "/produtos/maquinas", tela: "estoque", label: "Máquinas", curto: "Máquinas", icon: Factory, busca: "máquina sorvete milk shake produto acabado modelos ficha manuais garantia" },
       { to: "/teste-giga", tela: "testegiga", label: "Teste do giga (REG-006)", curto: "Giga", icon: PlugZap, busca: "teste do giga reg-006 reg 006 qualidade bancada aterramento continuidade tensão suportável rigidez dielétrica hipot funcional número de série ns reteste reprovada aprovada first pass yield manual hg371 gigateste programação do equipamento" },
     ],
   },
@@ -85,7 +86,7 @@ export const grupos: Grupo[] = [
       { to: "/producao", tela: "producao", label: "Produção", curto: "Produção", icon: Factory, busca: "ordem de produção op quadro montagem fábrica ficha técnica atrasada peça faltando" },
       { to: "/compras", tela: "producao", label: "Compras e cotações", curto: "Compras", icon: ShoppingBag, busca: "pedido de compra ordem de compra oc cotação fornecedor reposição de estoque necessidades de compra estoque virtual mínimo máximo whatsapp sc sp" },
       { to: "/acompanhamento-compras", tela: "producao", label: "Acompanhamento de compras", curto: "Chegando", icon: Truck, busca: "pedido de peças peça pedida ordem de compra oc nota do fornecedor transporte transportadora ct-e rastreio a caminho chegou atrasada" },
-      { to: "/transferencias", tela: "estoque", label: "Transferências SC ↔ SP", curto: "Transf.", icon: ArrowLeftRight, busca: "matriz filial" },
+      { to: "/transferencias", tela: "notas", label: "Transferências SC ↔ SP", curto: "Transf.", icon: ArrowLeftRight, busca: "matriz filial" },
     ],
   },
   {
@@ -220,11 +221,21 @@ export function soDaMaster(tela: Tela, to?: string) {
   return tela === "configuracoes" && !(to && LIVRES_FORA_DA_RETAGUARDA.includes(to));
 }
 
+/**
+ * O resto da Retaguarda (auditoria, bancos e integrações, importar dados): entre os administradores, só a master abre
+ * (pedido de 27/10). Quem tem o papel do dia a dia (financeiro com a auditoria e os bancos) continua abrindo.
+ */
+export const RETAGUARDA_SO_MASTER_ENTRE_ADMINS = ["/auditoria", "/configuracoes/bancos", "/importar"];
+export function soDaMasterParaAdmin(papel: string, to?: string) {
+  return papel === "admin" && !!to && RETAGUARDA_SO_MASTER_ENTRE_ADMINS.includes(to);
+}
+
 export function useVisivel() {
   const { papel, papeis_extras, master } = usePerfil();
   const { data: cfg } = useConfig();
   const oculto = (cfg?.menu_oculto ?? {}) as MenuOculto;
-  const ve = (tela: Tela, to?: string) => (master || !soDaMaster(tela, to))
-    && itemVisivel(papel, papeis_extras, tela, to && todosItens.some((i) => i.to === to) ? to : undefined, oculto);
+  // a conta master vê tudo; os outros, o que o papel abre e não foi escondido em Usuários → Perfis
+  const ve = (tela: Tela, to?: string) => master || (!soDaMaster(tela, to) && !soDaMasterParaAdmin(papel, to)
+    && itemVisivel(papel, papeis_extras, tela, to && todosItens.some((i) => i.to === to) ? to : undefined, oculto));
   return { ve, item: (i: { tela: Tela; to: string }) => ve(i.tela, i.to) };
 }

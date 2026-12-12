@@ -16,12 +16,12 @@ Situação: ✅ atende · 🟡 em parte · 🔴 falta.
 | 9 | Acessibilidade | 🟡 | 866 `aria-label`, foco visível, cores de texto entre 5,0 e 10,3:1. Corrigido hoje: título do menu (3,8 → 5,1:1). Falta: toque de 28 a 32 px nos botões de ícone, mini e chips (pede 44 px nas ações principais). |
 | 10 | Navegação | ✅ | Menu estável, Ctrl+K, trilha com Voltar, página "não encontrada", aviso depois das ações, "Ver como" para a master. |
 | 11 | Rapidez e segurança | 🟡 | 121 confirmações e "Desfazer" nos avisos. Só 23 botões usam a trava `carregando` (64 formulários com botão de enviar). Lentidão é com o chat Revisão. |
-| 12 | Governança | 🟡 | Dono, teste guarda, memória e histórico no git. Falta documentação de cada peça no mesmo lugar do código e um número de versão do design system. |
+| 12 | Governança | 🟡 → 30/10: manual `src/design/README.md` v1.0 com versão e contribuição; teste guarda conta também estados, selos e `window.confirm`. | Dono, teste guarda, memória e histórico no git. Falta documentação de cada peça no mesmo lugar do código e um número de versão do design system. |
 
 ## O que fazer, em ordem
 
 1. **Estados (regra 7):** trocar os 86 "Carregando…" e 20 "Nenhum … encontrado" pelas peças; erro com "Tentar de novo" nas listas que não são cadastro. (DSG)
-2. **Toque (regra 9):** botões de ícone, mini e chips com área de toque de 40 a 44 px no celular, sem aumentar o desenho (área invisível em volta). (DSG)
+2. ~~Toque (regra 9)~~: feito em 30/10: área invisível em volta de botões de ícone, mini e chips só em tela de toque (+12 px no alto, +6 px no lado), sem mudar o desenho. Junto: rolagem suave no site (some para quem pede menos movimento).
 3. **Trava de clique duplo (regra 11):** `carregando` em todo botão que grava. (DSG nas peças; cada chat nas suas telas)
 4. ~~Letras no celular (regra 4)~~: feito em 27/10 (texto 14 px, rótulos 12 px no celular), com o sim da usuária.
 5. **Botões feitos à mão (regra 1):** baixar de 356 aos poucos, começando pelas telas mais usadas. (DSG + chats donos)

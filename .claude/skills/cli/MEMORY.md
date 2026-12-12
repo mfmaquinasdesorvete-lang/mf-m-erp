@@ -26,17 +26,26 @@ Ficha 360 e lista de clientes mais coloridas e enxutas, com as redes de clientes
 
 ## Em andamento
 - Nada novo (rodada de fechamento: função nova só se ela pedir).
-- Falta gravar em Sobre → Pedidos o "feito" do pedido dos dados fiscais (id 23cf9fcf…): o Supabase pediu
-  confirmação e a chamada caiu por tempo em 27/10. Testado: fila zerada, 1.142 PJ com regime e abertura.
+- Pedido do FAZ e do ELO (27/10): 22 pedidos testados e com "Testado em 27/10: …" gravado no detalhe (um update só),
+  incluindo 7e3b667c, cd15f506, bef6b62e e o 23cf9fcf (dados fiscais), que virou "feito". a681f43c (licença e comodato
+  da Yozzy Natal) é do SOR.
 
-- Pedido do CNF (27/10): os 19 "feito" sem teste no detalhe. Testados em 27/10 (todos passaram): dados por select
-  (unificação 63 de 26/10 sem pedido/máquina no arquivado e 17 grupos deixados separados; IE baixada contribuinte 0;
-  marcadores do Tiny 8; Deiviti em clientes e fornecedores; compra da máquina 0 vazias; 44 inativos e 0 "vendeu" ativos;
-  207 anexos em link; agendamentos com tem_pendente; Yozzy Natal 837 unificado, 838 com 4 máquinas com série) e telas
-  no modo demonstração com o código no ar (ec5fd29): lista (só WhatsApp, e-mail ícone, selos USADA/assinatura, rede
-  com fundo), botão Inativos e ação Inativar, Ficha 360 e abas coloridas, Tudo do cliente com "Imprimir tudo (PDF)",
-  Área do cliente clara com "Imprimir tudo". Falta GRAVAR o detalhe em pedidos_checklist (o Supabase pediu confirmação
-  e caiu por tempo). a681f43c (licença/comodato Yozzy Natal) é do SOR.
+- Desfeita a unificação 590 ← 300 (27/10, com o ok dela): o 300 era filial diferente (já recriada como 2176 pelo
+  Tiny). Não há botão de desfazer; à mão: tirar de `enderecos_extras` e `unificacoes` do que ficou o que tem origem
+  "cadastro nº X", levar a pessoa de contato "Cadastro unificado nº X" e conferir de quem são pedidos e notas pelo CNPJ
+  do destinatário (`unificar_clientes` não registra o que moveu).
+
+- Achados do DSG (auditorias de 30/10): ficha pelo link (FichaPublica) itens 1–5 e 8 consertados (redes sociais
+  com teclado de letras e "@suaempresa", "Não foi possível abrir" com Tentar de novo, todos os erros da assinatura de
+  uma vez, botão "Falar com a MF" no 1º passo, aviso de CEP não encontrado, erro do servidor em frase simples);
+  ClienteForm: nome vazio fica vermelho com foco, exemplo do CPF/CNPJ conforme o tipo. Publicado em 30/10 (6e68b1b); "feito" em 06/11 (decisão dela de 05/11: tela já testada na demonstração vira feito).
+  Itens 6, 7, 9, 10, 11 da ficha ficam para depois.
+
+- Menus (30/10, pedido dela): lista com ícones de enviar a ficha e ver como o cliente vê; Ficha 360 com 6 abas
+  (Máquinas só máquinas e notas; Compras com o que compra) e atalhos iguais no alto; página do cliente com a ficha em
+  "Meus dados" (assinada, Conferir e assinar, ou pedir o link) e "Cliente desde" pela data mais antiga
+  (`cliente_desde`, 20261101000200); fim da assinatura com "Ver minha página" (20261101000201).
+  Auditoria: `.claude/skills/cli/auditoria-2026-10-30-menus.md`.
 
 ## Esperando a usuária
 - Anexos sem dono (~50 do ZapSign e ~40 arquivos genéricos do Drive): ligar à mão se ela quiser.

@@ -55,6 +55,11 @@ Cuido das transportadoras e dos fretes: do cadastro e da cotação até a entreg
 - Mercado Envios na cotação (frete-cotar): GET /users/{id}/shipping_options?zip_code&dimensions=AxLxC,gramas com o token da conta do ML (ml_segredos; a rotina do MKT renova a cada 5 min). /items/{id}/shipping_options falha sem estoque. É o preço do ML para o comprador; a entrega de um pedido da loja não sai pelo Mercado Envios (só venda do ML), vai por outra transportadora.
 - São Miguel não tem API pública de cotação (só app de rastreio e CT-e); a cotação depende de a São Miguel liberar o acesso ou mandar a tabela.
 - Rodonaves: os secrets já existem, mas a Rodonaves responde "Login ou senha inválidos" (24/10): a usuária precisa conferir o usuário da API (não é o do site).
+- Rodonaves (28/10): cada API tem o seu token; a cotação usa https://quotation-apigateway.rte.com.br/token. O 01wapi foi desligado ("EoF 01wapi", 10/10/2025). O token pedido no servidor errado dá "Login ou senha inválidos" mesmo com o acesso certo.
+- O usuário de API da Rodonaves não é o login do site: é pedido à unidade de vínculo, dizendo os recursos (Cotação, Rastreio, Comprovante de entrega). Login do site na rota de token dá 400 invalid_grant.
+- O Gmail conectado nesta sessão é o da My Frost (empresa anterior), ligado só para buscar coisas antigas. Não criar rascunho nem mandar nada da MF por ele; e-mail da MF sai pela conta da MF (28/10).
+- Envio antigo gravado em lote: não pôr codigo_rastreio (o gatilho copia para o pedido e o trg_aviso_pedido manda "pedido enviado" ao cliente). Código vai nas observações. As recargas do Olist Envios são créditos pré-pagos: o gasto real é o das etiquetas.
+- Rastreio da São Miguel: não está no SSW e o portal público pede captcha (não automatizar por ele). Entrega entra pela planilha CSV do portal (Importar planilha de CT-e) ou, no futuro, por EDI OCOREN/API da São Miguel.
 - Tabelas de frete (Fretes → Tabelas de frete; frete_tabelas e frete_tabela_destinos; conta em _shared/frete-tabela.ts): para as transportadoras sem API. Destino pela faixa de CEP, depois cidade, depois estado; peso taxado = maior entre real e cubado (300 kg/m³). A São Miguel manda a tabela em PDF ("fatores mínimos, frete kg, generalidades, % de nota fiscal"): passar para a planilha modelo antes de importar.
 - Cidade do CEP: o ViaCEP às vezes não responde (24/10); frete-cotar tenta a BrasilAPI e, sem nenhum, usa o estado pelo começo do CEP (ufDoCep).
 - Acesso de API é por CNPJ: o da Braspress de 2022 é de outro CNPJ (38.047.231), não serve para a MF (46.942.855).
@@ -67,7 +72,7 @@ Cuido das transportadoras e dos fretes: do cadastro e da cotação até a entreg
 - Zebra: PDF pelo driver funciona em qualquer uma; direto (ZPL) só com o Browser Print instalado.
 - A São Miguel não usa o SSW (tem sistema próprio); Aceville, MIR e Norte Brasil responderam no SSW.
 - Rodonaves e Olist Envios são empresas diferentes (corrigido pela usuária em 23/10): a Rodonaves é contratada direto,
-  com API própria (usuário e senha da MF). Chamada nova à API do Tiny passa pelo chat TIN.
+  com API própria (usuário e senha da MF). Chamada nova à API do Tiny passa pelo chat GER.
 - Braspress: cotação e rastreio pela API própria (Basic com usuário e senha da Braspress); o rastreio grava nos mesmos
   campos `rastreio_*` do envio com a fonte "Braspress".
 - Cotação por CEP e produtos (`frete-cotar`): volumes saem do peso do produto e das medidas da embalagem (ou do

@@ -10,6 +10,8 @@ export type Unidade = {
   razao_social: string | null; cnpj: string | null; inscricao_estadual: string | null; inscricao_municipal: string | null;
   logradouro: string | null; numero: string | null; complemento: string | null; bairro: string | null;
   municipio: string | null; uf: string | null; cep: string | null; telefone: string | null; whatsapp: string | null; email: string | null;
+  /** data de abertura (cartão CNPJ): início do Dossiê da empresa */
+  aberta_em?: string | null;
   /** atividade principal e secundárias (CNAE), como no cartão CNPJ */
   cnae_principal?: string | null; cnae_principal_descricao?: string | null;
   cnaes_secundarios?: import("../../supabase/functions/_shared/receita").Atividade[] | null;
@@ -84,6 +86,11 @@ export function useUnidade() {
   const c = useContext(UnidadeCtx);
   if (!c) throw new Error("useUnidade fora do UnidadeProvider");
   return c;
+}
+
+/** Unidades da MF sem exigir o provedor (campos usados fora do ERP, como o portal, recebem lista vazia). */
+export function useUnidadesOpcional(): Unidade[] {
+  return useContext(UnidadeCtx)?.unidades ?? [];
 }
 
 /** Etiqueta curta da unidade (SC / SP), para listas. */

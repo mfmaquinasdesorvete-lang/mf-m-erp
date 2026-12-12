@@ -58,6 +58,7 @@ const AcompanhamentoCompras = lazy(() => import("@/pages/AcompanhamentoCompras")
 const Email = lazy(() => import("@/pages/Email"));
 const Comissoes = lazy(() => import("@/pages/Comissoes"));
 const Metas = lazy(() => import("@/pages/Metas"));
+const Oportunidades = lazy(() => import("@/pages/Oportunidades"));
 const Fluxo = lazy(() => import("@/pages/Fluxo"));
 const PainelExpedicao = lazy(() => import("@/pages/paineis/PainelExpedicao"));
 const Margem = lazy(() => import("@/pages/Margem"));
@@ -157,10 +158,12 @@ const ROTAS: { path: string; tela: Tela; element: ReactNode }[] = [
   { path: "producao", tela: "producao", element: <Producao key="producao" area="producao" /> },
   { path: "compras", tela: "producao", element: <Producao key="compras" area="compras" /> },
   { path: "acompanhamento-compras", tela: "producao", element: <AcompanhamentoCompras /> },
-  { path: "transferencias", tela: "estoque", element: <Transferencias /> },
+  { path: "transferencias", tela: "notas", element: <Transferencias /> },
   { path: "email", tela: "email", element: <Email /> },
   { path: "comissoes", tela: "comissoes", element: <Comissoes /> },
   { path: "metas", tela: "metas", element: <Metas /> },
+  // CRM: oportunidades antes do orçamento (pedido de 30/10), para quem vê Vendas
+  { path: "oportunidades", tela: "pedidos", element: <Oportunidades /> },
   { path: "fluxo", tela: "fluxo", element: <Fluxo /> },
   { path: "expedicao", tela: "expedicao", element: <PainelExpedicao /> },
   { path: "margem", tela: "margem", element: <Margem /> },
@@ -335,7 +338,7 @@ function comoVisto(perfil: Perfil): Perfil {
 const INICIO_DO_PAPEL: Partial<Record<string, { to: string; tela: Tela }>> = {
   vendas: { to: "/painel/vendas", tela: "pedidos" },
   financeiro: { to: "/painel/financeiro", tela: "financeiro" },
-  tecnico: { to: "/painel/posvenda", tela: "assistencia" },
+  tecnico: { to: "/app/assistencia", tela: "assistencia" },
   compras: { to: "/compras", tela: "producao" },
 };
 let inicioFeitoPara: string | null = null; // quem já foi levado à tela inicial nesta aba

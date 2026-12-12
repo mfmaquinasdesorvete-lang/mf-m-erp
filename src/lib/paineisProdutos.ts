@@ -4,7 +4,7 @@ import type { Venda } from "./gerencial";
 import { chavesDescricao } from "./qualidadeProdutos";
 
 // os mesmos selects do Painel gerencial (com a mesma chave): o que um painel carregou serve aos outros
-export const SELECT_PEDIDOS_VENDAS = "id, numero, status, valor_total, created_at, aprovado_em, cliente_id, unidade_id, proposta_status, " +
+export const SELECT_PEDIDOS_VENDAS = "id, numero, status, valor_total, created_at, aprovado_em, cliente_id, unidade_id, proposta_status, origem, " +
   "itens:pedido_itens(produto_id, descricao, quantidade, valor_unitario, produto:produtos(sku)), notas:notas_fiscais(status, ambiente)";
 export const SELECT_CLIENTES_VENDAS = "id, codigo, tipo_pessoa, nome, nome_fantasia, cpf_cnpj, whatsapp, telefone, email, municipio, uf, observacoes, preferencias, contribuinte_icms, inscricao_estadual";
 export const SELECT_NOTAS_VENDAS = "id, numero, status, ambiente, finalidade, tipo_operacao, pedido_id, valor_total, created_at, payload, cliente_id, destinatario_nome, destinatario_doc, unidade_id";

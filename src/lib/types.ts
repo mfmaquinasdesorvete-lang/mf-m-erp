@@ -77,6 +77,11 @@ export type Produto = {
   etapas_producao?: string[] | null;
   /** como o item chega: comprado pronto, fabricado aqui ou fabricado com etapa em terceiro (ex.: injeção da pá) */
   origem_producao?: "comprado" | "fabricado" | "terceirizado" | null;
+  /** material cortado em peças: barra, tubo ou chapa, com as medidas do inteiro (mm) */
+  material_formato?: string | null;
+  material_comprimento_mm?: number | null;
+  material_largura_mm?: number | null;
+  material_espessura_mm?: number | null;
   /** etapas com detalhe (a OP usa só os nomes, em etapas_producao) */
   etapas?: EtapaProducao[] | null;
   dicas_manutencao?: string | null; video_url?: string | null;
@@ -164,6 +169,9 @@ export type Config = {
   textos?: Record<string, string> | null;
   orcamento_prazo_entrega?: string | null; orcamento_observacoes?: string | null; garantia_servico_dias?: number; os_armazenagem_dias?: number;
   impressora_etiqueta?: ImpressoraEtiqueta;
+  /** IAs do ERP (Configurações → Inteligência artificial) */
+  ia_ligada?: boolean; ia_desligada_em?: string | null; ia_desligada_por?: string | null; ia_desligada_motivo?: string | null;
+  ia_modelo_leve?: boolean;
 };
 
 /** Impressora de etiquetas (Configurações → Pedidos e expedição). */

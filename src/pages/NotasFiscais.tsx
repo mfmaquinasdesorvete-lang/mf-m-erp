@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { type Destaque, lerDestaque } from "@/lib/destaque";
 import { FaixaDestaque } from "@/components/FaixaDestaque";
-import { ArrowLeft, Ban, CalendarClock, FileDown, FlaskConical, Lightbulb, ListChecks, RefreshCw, Scale, Search, Send, Settings2, ShieldCheck, Tags, Undo2, Upload } from "lucide-react";
+import { ArrowLeft, Ban, CalendarClock, Download, FileDown, FlaskConical, Lightbulb, ListChecks, RefreshCw, Scale, Search, Send, Settings2, ShieldCheck, Tags, Undo2, Upload } from "lucide-react";
 import { AcoesNoTopo, Button, CelulaAbrir, chip, MaisAcoes, PageHeader, Table, Tabs } from "@/components/ui";
 import { useInvalidate, useRows } from "@/lib/data";
 import { useUnidade, EtiquetaUnidade } from "@/lib/unidade";
@@ -11,6 +11,7 @@ import { notify, notifyError } from "@/lib/notify";
 import { baixarPlanilha } from "@/lib/exportar";
 import { callFunction, supabase } from "@/lib/supabase";
 import { usePerfil } from "@/lib/auth";
+import { juntarXmls, LIMITE_XML_LOTE, salvarArquivo, salvarZipXml, xmlDaEmitida, xmlDaRecebida } from "@/lib/xmlNotas";
 import { InutilizarModal, RegrasTributacao } from "@/components/FiscalAvancado";
 import { ComplianceFiscal } from "@/components/ComplianceFiscal";
 import { EmitirNfeModal } from "@/components/EmitirNfe";
@@ -34,7 +35,7 @@ import { operacaoNota } from "../../supabase/functions/_shared/nfe-operacoes";
 import { buscaDaAba, useAbaUrl } from "@/lib/abaUrl";
 import { CamposNota, camposEmUso, CartoesNotas, useFiltrosNotas } from "@/components/nfe/FiltrosNotas";
 import { partesDaSaida } from "@/lib/analistaFiscal";
-import { BarraFiltros } from "@/components/filtros/BarraFiltros";
+import { BarraFiltros, type FiltroLigado, type SugestaoFiltro } from "@/components/filtros/BarraFiltros";
 import { noPeriodoOuPendente } from "@/lib/filtroLista";
 import { FILTRO_VAZIO, passaFiltro } from "@/lib/filtroNotas";
 import { useComprasMarketplace } from "@/lib/comprasMarketplace";
@@ -110,11 +111,36 @@ function useSelecao(ids: string[]) {
   return { sel, setSel, alternar, caixaTodos };
 }
 
-function BarraSelecao({ n, onMarcadores, onLimpar }: { n: number; onMarcadores: () => void; onLimpar: () => void }) {
+/** Baixa o XML das notas marcadas num .zip (as que não vierem ficam listadas num .txt dentro dele). */
+function useBaixarXmlLote<T extends { id: string; chave: string | null; numero?: string | number | null }>(buscar: (n: T) => Promise<string>, prefixo: string) {
+  const [andamento, setAndamento] = useState<string | null>(null);
+  /** `semXml`: as marcadas que não têm XML (rejeitada, em processamento, de teste fora da aba Teste): entram na lista das que não vieram. */
+  async function baixar(notas: T[], semXml: { nota: T; erro: string }[] = []) {
+    if (andamento) return;
+    if (!notas.length) return notifyError(new Error(semXml.length ? `Nenhuma das notas marcadas tem XML (${semXml[0].erro.toLowerCase()})` : "Marque as notas"));
+    if (notas.length > LIMITE_XML_LOTE) return notifyError(new Error(`Marque até ${LIMITE_XML_LOTE} notas por vez`));
+    setAndamento(`0/${notas.length}`);
+    try {
+      const juntos = await juntarXmls(notas, buscar, (f, t) => setAndamento(`${f}/${t}`));
+      const { arquivos } = juntos;
+      const falhas = [...semXml, ...juntos.falhas];
+      const ok = Object.keys(arquivos).length;
+      if (!ok) throw new Error(falhas[0]?.erro ?? "Nenhum XML disponível");
+      if (ok === 1 && !falhas.length) { const [nome, xml] = Object.entries(arquivos)[0]; await salvarArquivo(nome, xml); }
+      else await salvarZipXml(`${prefixo}-${new Date().toISOString().slice(0, 10)}.zip`, arquivos, falhas);
+      if (falhas.length) notifyError(new Error(`${ok} XML ${pl(ok, "baixado", "baixados")}; ${falhas.length} sem XML (a lista está no arquivo NOTAS-SEM-XML.txt do .zip)`));
+      else notify(`${ok} XML ${pl(ok, "baixado", "baixados")}`);
+    } catch (e) { notifyError(e); } finally { setAndamento(null); }
+  }
+  return { baixar, andamento };
+}
+
+function BarraSelecao({ n, onMarcadores, onLimpar, onXml, xmlAndamento }: { n: number; onMarcadores: () => void; onLimpar: () => void; onXml?: () => void; xmlAndamento?: string | null }) {
   if (!n) return null;
   return (
     <div className="sticky top-2 z-10 mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-brand/40 bg-surface p-2 text-sm shadow-card">
       <b className="px-1">{n} {pl(n, "selecionada", "selecionadas")}</b>
+      {onXml && <Button type="button" variant="secondary" disabled={!!xmlAndamento} onClick={onXml} title="Salvar o XML das notas marcadas (várias vão num .zip)"><Download size={15} /> {xmlAndamento ? `Baixando ${xmlAndamento}…` : "Baixar XML"}</Button>}
       <Button type="button" variant="secondary" onClick={onMarcadores}><Tags size={15} /> Marcadores</Button>
       <Button type="button" variant="ghost" onClick={onLimpar}>Limpar seleção</Button>
     </div>
@@ -198,6 +224,9 @@ function Emitidas({ leitura = false, irPara, emitirAgora = false, onEmitirAberto
   // raiz do CNPJ das unidades da MF: nota para outra unidade é transferência
   const raizesUnidades = useMemo(() => new Set(unidades.map((u) => digitos(u.cnpj).slice(0, 8)).filter((r) => r.length === 8)), [unidades]);
   const { data: dataTodos = [], isLoading } = useRows<NotaEmitida & { excluida_em?: string | null }>("notas_fiscais", { select: "*, pedido:pedidos(numero, cliente:clientes(nome, nome_fantasia)), transferencia:transferencias(numero, destino_id)" });
+  // chaves das saídas anuladas por NF de estorno (entrada de ajuste autorizada que as referencia)
+  const estornadas = useMemo(() => new Set(dataTodos.filter((n) => n.tipo_operacao === "entrada" && n.finalidade === "ajuste" && n.status === "autorizada" && !n.excluida_em && n.chave_referenciada)
+    .map((n) => String(n.chave_referenciada))), [dataTodos]);
   // tentativas recusadas do mesmo pedido viram uma linha só (a mais recente, com o número de tentativas);
   // se o pedido já tem nota autorizada/em processamento depois, as recusas antigas somem da lista
   const data = useMemo(() => juntarTentativas(filtrar(dataTodos).filter((n) => !n.excluida_em)), [dataTodos, filtrar]);
@@ -205,7 +234,7 @@ function Emitidas({ leitura = false, irPara, emitirAgora = false, onEmitirAberto
   const validacoes = useValidacoes();
   const eventosNfe = useEventosNfe();
   const [validarXml, setValidarXml] = useState(false);
-  const { pode } = usePerfil();
+  const { pode, master } = usePerfil();
   const podeFin = !leitura && pode("nfe_recebidas");
   const [aba, setAba] = useState(() => (filtroInicial && ABAS_EMITIDAS.some((a) => a.valor === filtroInicial) ? filtroInicial : "todas"));
   const [marcador, setMarcador] = useState("");
@@ -227,6 +256,7 @@ function Emitidas({ leitura = false, irPara, emitirAgora = false, onEmitirAberto
       && noPeriodoOuPendente(n.created_at, filtros.f, pendenteEmitida(n)));
   const { filtrada, limite, mais, busca, buscar } = useBusca(daAba, (n) => [n.numero, n.chave, n.pedido?.numero, n.pedido?.cliente?.nome, n.pedido?.cliente?.nome_fantasia, n.destinatario_nome, n.destinatario_doc, n.payload?.natureza_operacao, situacaoEmitida(n).rotulo, ...(n.marcadores ?? []).map((id) => marcadores.find((m) => m.id === id)?.nome)].join(" "));
   const { sel, setSel, alternar, caixaTodos } = useSelecao(filtrada.map((n) => n.id));
+  const xmlLote = useBaixarXmlLote<NotaEmitida>(xmlDaEmitida, "XML-notas-emitidas");
   const [aberta, setAberta] = useState<NotaEmitida | null>(null);
   // uma nota só em destaque (ex.: vinda da busca do menu): já abre
   const [destaqueAberto, setDestaqueAberto] = useState<string | null>(null);
@@ -259,13 +289,44 @@ function Emitidas({ leitura = false, irPara, emitirAgora = false, onEmitirAberto
     ...(podeFin ? [{ valor: "excluidas", rotulo: "Excluídas", n: excluidas.length }] : []),
   ].filter((a) => a.n > 0 || ["todas", "pendentes", "autorizadas", "canceladas"].includes(a.valor) || a.valor === aba);
 
+  // barra de filtros nova (31/10): situação vira "Visão", o que está ligado vira pílula e a busca sugere filtros
+  const f = filtros.f;
+  const nomeMarcador = (id: string) => marcadores.find((m) => m.id === id)?.nome ?? "marcador";
+  const ligados: FiltroLigado[] = [
+    ...(marcador ? [{ rotulo: "Marcador", valor: nomeMarcador(marcador), tirar: () => setMarcador("") }] : []),
+    ...(etapa ? [{ rotulo: "Etapa", valor: FILTROS_EMITIDAS.find((x) => x.valor === etapa)?.rotulo ?? etapa, tirar: () => setEtapa("") }] : []),
+    ...(f.numDe || f.numAte ? [{ rotulo: "Nº", valor: `${f.numDe || "…"} a ${f.numAte || "…"}`, tirar: () => filtros.setF({ ...f, numDe: "", numAte: "" }) }] : []),
+    ...(f.valorMin || f.valorMax ? [{ rotulo: "Valor", valor: `${f.valorMin ? `de R$ ${f.valorMin}` : ""}${f.valorMin && f.valorMax ? " " : ""}${f.valorMax ? `até R$ ${f.valorMax}` : ""}`, tirar: () => filtros.setF({ ...f, valorMin: "", valorMax: "" }) }] : []),
+    ...(f.uf ? [{ rotulo: "UF", valor: f.uf, tirar: () => filtros.setF({ ...f, uf: "" }) }] : []),
+  ];
+  const ufsDaLista = [...new Set(data.map((n) => String(n.payload?.uf_destinatario ?? "")).filter(Boolean))].sort();
+  const sugestoes: SugestaoFiltro[] = [
+    ...abas.map((a) => ({ tipo: "Situação", rotulo: a.rotulo, aplicar: () => { setAba(a.valor); setSel(new Set()); } })),
+    ...FILTROS_EMITIDAS.map((x) => ({ tipo: "Etapa", rotulo: x.rotulo, aplicar: () => setEtapa(x.valor) })),
+    ...marcadores.map((m) => ({ tipo: "Marcador", rotulo: m.nome, aplicar: () => setMarcador(m.id) })),
+    ...ufsDaLista.map((u) => ({ tipo: "UF", rotulo: u, aplicar: () => filtros.setF({ ...f, uf: u }) })),
+  ];
+  // mesma regra dos cartões: só a autorizada de produção vale (rejeitada, denegada, pendente e teste não somam)
+  const totalLista = filtrada.filter((n) => situacaoEmitida(n).chave === "autorizada" && n.ambiente !== "homologacao").reduce((t, n) => t + Number(n.valor_total ?? 0), 0);
+  const COR_VISAO: Record<string, string> = { pendentes: "bg-amber-500", autorizadas: "bg-emerald-500", canceladas: "bg-slate-400", teste: "bg-sky-500" };
+
   return (
     <>
       <BarraFiltros busca={busca} onBusca={buscar} placeholder="Buscar nº, nome, CNPJ ou chave"
         periodo={aba === "excluidas" ? undefined : filtros.f} onPeriodo={aba === "excluidas" ? undefined : (p) => filtros.setF({ ...filtros.f, ...p })} rotuloData="Emissão"
-        filtros={aba === "excluidas" ? undefined : <><FiltroMarcador valor={marcador} onChange={setMarcador} /><FiltroEtapa valor={etapa} onChange={setEtapa} opcoes={FILTROS_EMITIDAS} /><CamposNota f={filtros.f} onChange={filtros.setF} comUf /></>}
+        filtros={aba === "excluidas" ? undefined : <><label className="text-xs font-semibold text-slate-600">Marcador<FiltroMarcador valor={marcador} onChange={setMarcador} /></label><label className="text-xs font-semibold text-slate-600">Etapa<FiltroEtapa valor={etapa} onChange={setEtapa} opcoes={FILTROS_EMITIDAS} /></label><CamposNota f={filtros.f} onChange={filtros.setF} comUf /></>}
         nFiltros={(marcador ? 1 : 0) + (etapa ? 1 : 0) + camposEmUso(filtros.f)}
-        onLimpar={() => { buscar(""); setMarcador(""); setEtapa(""); filtros.setF(FILTRO_VAZIO); }} />
+        onLimpar={() => { buscar(""); setMarcador(""); setEtapa(""); filtros.setF(FILTRO_VAZIO); }}
+        visoes={{
+          lista: abas.map((a) => ({ id: a.valor, nome: a.rotulo, n: a.n, cor: COR_VISAO[a.valor] })),
+          ativa: aba, escolher: (v) => { setAba(v); setSel(new Set()); },
+          pagina: "notas-emitidas",
+          estado: { aba, marcador, etapa, numDe: f.numDe, numAte: f.numAte, valorMin: f.valorMin, valorMax: f.valorMax, uf: f.uf },
+          aplicar: (e) => { setAba(String(e.aba ?? "todas")); setMarcador(String(e.marcador ?? "")); setEtapa(String(e.etapa ?? "")); setSel(new Set());
+            filtros.setF({ ...f, numDe: String(e.numDe ?? ""), numAte: String(e.numAte ?? ""), valorMin: String(e.valorMin ?? ""), valorMax: String(e.valorMax ?? ""), uf: String(e.uf ?? "") }); },
+        }}
+        ligados={aba === "excluidas" ? [] : ligados} sugestoes={sugestoes}
+        resultado={aba === "excluidas" ? undefined : <><b className="num text-fg">{filtrada.length}</b> {pl(filtrada.length, "nota", "notas")} · <b className="num text-fg">{brl(totalLista)}</b> autorizadas</>} />
       {/* Emitir NF-e e o "Mais" ao lado do título da página (no celular a busca fica numa linha só) */}
       <AcoesNoTopo>
           {!leitura && pode("emitir_nfe") && <Button className="md:order-last" onClick={() => setJanela("emitir")}><Send size={16} /> Emitir NF-e</Button>}
@@ -279,7 +340,8 @@ function Emitidas({ leitura = false, irPara, emitirAgora = false, onEmitirAberto
               Chave: n.chave ?? "", Marcadores: (n.marcadores ?? []).map((id) => marcadores.find((m) => m.id === id)?.nome).filter(Boolean).join(", "),
             })))}><FileDown size={16} /> Exportar</Button>
             {!leitura && <Button variant="ghost" onClick={() => setJanela("gerenciar")}><Settings2 size={16} /> Marcadores</Button>}
-            {podeFin && <BotaoImportar tipo="emitidas" rotulo="Importar do Tiny (XML)" />}
+            {/* importações do Tiny: só a conta master, para implantar o ERP em outras empresas (pedido de 02/12) */}
+            {podeFin && master && <BotaoImportar tipo="emitidas" rotulo="Importar do Tiny (XML)" />}
             {podeFin && <Button variant="secondary" onClick={() => setJanela("inutilizar")}><Ban size={16} /> Inutilizar numeração</Button>}
             {irPara && <>
               <Button variant="ghost" onClick={() => irPara("config")}><Settings2 size={16} /> Configurações da NF-e</Button>
@@ -289,8 +351,7 @@ function Emitidas({ leitura = false, irPara, emitirAgora = false, onEmitirAberto
           </MaisAcoes>
         </AcoesNoTopo>
       {destaque && onLimparDestaque && <FaixaDestaque destaque={destaque} mostrando={daAba.length} onLimpar={onLimparDestaque} />}
-      <AbasContagem abas={abas} valor={aba} onChange={(v) => { setAba(v); setSel(new Set()); }} />
-      <CartoesNotas tipo="emitidas" ativo={aba !== "excluidas"} periodo={filtros.f} notas={filtrada.map((n) => { const p = partesDaSaida(n, { paraOutraUnidade: n.destinatario_doc ? raizesUnidades.has(digitos(n.destinatario_doc).slice(0, 8)) : null }); return { valor: Number(n.valor_total ?? 0), situacao: situacaoEmitida(n).chave, venda: p.venda, transferencia: p.transferencia }; })} />
+      <CartoesNotas tipo="emitidas" ativo={aba !== "excluidas"} periodo={filtros.f} notas={filtrada.map((n) => { const p = partesDaSaida(n, { paraOutraUnidade: n.destinatario_doc ? raizesUnidades.has(digitos(n.destinatario_doc).slice(0, 8)) : null, estornada: !!n.chave && estornadas.has(n.chave) }); return { valor: Number(n.valor_total ?? 0), situacao: situacaoEmitida(n).chave, venda: p.venda, transferencia: p.transferencia, teste: n.ambiente === "homologacao" }; })} />
       <div className="mb-2"><LegendaEvolucao tipo="emitidas" /></div>
       {data.some((n) => n.status === "contingencia") && (
         <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
@@ -300,7 +361,14 @@ function Emitidas({ leitura = false, irPara, emitirAgora = false, onEmitirAberto
       )}
       {aba === "excluidas" ? <Excluidas tabela="notas_fiscais" /> : (
         <>
-          <BarraSelecao n={sel.size} onMarcadores={() => setJanela("marcadores")} onLimpar={() => setSel(new Set())} />
+          <BarraSelecao n={sel.size} onMarcadores={() => setJanela("marcadores")} onLimpar={() => setSel(new Set())}
+            onXml={() => {
+              // só a autorizada tem XML; a de teste (homologação, sem valor fiscal) só vai quando a aba é a Teste
+              const marcadas = data.filter((n) => sel.has(n.id));
+              const motivo = (n: NotaEmitida) => !(n.origem === "importada" || n.xml_url) ? "Nota sem XML (só a autorizada tem)"
+                : n.ambiente === "homologacao" && aba !== "teste" ? "Nota de teste (sem valor fiscal): baixe pela aba Teste" : null;
+              xmlLote.baixar(marcadas.filter((n) => !motivo(n)), marcadas.filter((n) => motivo(n)).map((n) => ({ nota: n, erro: motivo(n)! })));
+            }} xmlAndamento={xmlLote.andamento} />
           <div className="tabela-leve"><Table
             limite={limite}
             empty={!isLoading && daAba.length === 0}
@@ -378,6 +446,7 @@ function Recebidas({ leitura = false, filtroInicial, destaque, onLimparDestaque 
       && noPeriodoOuPendente(n.data_emissao, filtros.f, pendenteRecebida(n)));
   const { filtrada, limite, mais, busca, buscar } = useBusca(daAba, (n) => [numeroDaChave(n.chave), n.chave, n.emitente_nome, n.emitente_cnpj, marketplaceDe.has(n.id) ? `marketplace ${NOME_MARKETPLACE[marketplaceDe.get(n.id)!]}` : "", n.processamento, situacaoRecebida(n).rotulo, ...(n.marcadores ?? []).map((id) => marcadores.find((m) => m.id === id)?.nome)].join(" "));
   const { sel, setSel, alternar, caixaTodos } = useSelecao(filtrada.map((n) => n.id));
+  const xmlLote = useBaixarXmlLote<Recebida>(xmlDaRecebida, "XML-notas-recebidas");
   const [aberta, setAberta] = useState<Recebida | null>(null);
   const [janela, setJanela] = useState<"marcadores" | "gerenciar" | null>(null);
   const [buscando, setBuscando] = useState(false);
@@ -448,7 +517,11 @@ function Recebidas({ leitura = false, filtroInicial, destaque, onLimparDestaque 
       <div className="mb-2"><LegendaEvolucao tipo="recebidas" /></div>
       {aba === "excluidas" ? <Excluidas tabela="nfe_recebidas" /> : (
         <>
-          <BarraSelecao n={sel.size} onMarcadores={() => setJanela("marcadores")} onLimpar={() => setSel(new Set())} />
+          <BarraSelecao n={sel.size} onMarcadores={() => setJanela("marcadores")} onLimpar={() => setSel(new Set())}
+            onXml={() => {
+              const marcadas = data.filter((n) => sel.has(n.id));
+              xmlLote.baixar(marcadas.filter((n) => n.chave), marcadas.filter((n) => !n.chave).map((n) => ({ nota: n, erro: "Nota sem chave de acesso" })));
+            }} xmlAndamento={xmlLote.andamento} />
           <div className="tabela-leve"><Table
             limite={limite}
             empty={!isLoading && daAba.length === 0}

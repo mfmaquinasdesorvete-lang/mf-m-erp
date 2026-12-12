@@ -41,10 +41,9 @@ export const FIBONACCI = [0, 1, 2, 3, 5, 8, 13, 21] as const;
 export const COLUNAS: { id: StatusItem; titulo: string; dica: string }[] = [
   { id: "a_fazer", titulo: "A fazer", dica: "combinado na sprint, ninguém pegou" },
   { id: "fazendo", titulo: "Fazendo", dica: "alguém está trabalhando" },
-  { id: "revisao", titulo: "Revisão", dica: "pronto, falta conferir o critério de aceite" },
-  { id: "feito", titulo: "Feito", dica: "atende ao critério de aceite" },
+  { id: "feito", titulo: "Concluído", dica: "atende ao critério de aceite" },
 ];
-export const ROTULO_STATUS: Record<StatusItem, string> = { a_fazer: "A fazer", fazendo: "Fazendo", revisao: "Revisão", feito: "Feito" };
+export const ROTULO_STATUS: Record<StatusItem, string> = { a_fazer: "A fazer", fazendo: "Fazendo", revisao: "Revisão", feito: "Concluído" };
 export const ROTULO_TIPO: Record<TipoItem, string> = { historia: "História", tarefa: "Tarefa", bug: "Problema", melhoria: "Melhoria" };
 export const ROTULO_SPRINT: Record<StatusSprint, string> = { planejada: "Planejada", ativa: "Em andamento", encerrada: "Encerrada" };
 
