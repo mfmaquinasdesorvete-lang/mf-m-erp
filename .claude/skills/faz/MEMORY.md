@@ -224,3 +224,4 @@ Todos os 22 chats têm MEMORY.md (conferido em 27/10).
 - 10/12 08:41 Conferência silenciosa: nada mudou (IA sem chamada nova desde 04/12; nfe_inutilizacoes = 0). Sem aviso. Próximo 11/12 08:40.
 - 11/12 08:41 Conferência silenciosa: nada mudou (IA sem chamada nova desde 04/12; nfe_inutilizacoes = 0). Sem aviso. Próximo 12/12 08:40.
 - 12/12 08:41 Conferência silenciosa: nada mudou (IA sem chamada nova desde 04/12; nfe_inutilizacoes = 0). Sem aviso. Próximo 13/12 08:40; segunda 14/12 lembrete semanal.
+- 13/12 08:41 Conferência silenciosa (domingo): nada mudou (IA sem chamada nova desde 04/12; nfe_inutilizacoes = 0). Sem aviso. Amanhã, segunda 14/12, lembrete semanal.
