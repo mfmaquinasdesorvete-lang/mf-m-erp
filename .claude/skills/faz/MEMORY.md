@@ -227,3 +227,4 @@ Todos os 22 chats têm MEMORY.md (conferido em 27/10).
 - 13/12 08:41 Conferência silenciosa (domingo): nada mudou (IA sem chamada nova desde 04/12; nfe_inutilizacoes = 0). Sem aviso. Amanhã, segunda 14/12, lembrete semanal.
 - 14/12 08:41 Segunda: lembrete semanal (aviso + celular + botões). Nada mudou (IA sem chamada nova desde 04/12; nfe_inutilizacoes = 0). Próximo 15/12 08:40 agendado antes dos botões; próxima segunda 21/12.
 - 15/12 08:41 Conferência silenciosa: nada mudou (IA sem chamada nova desde 04/12; nfe_inutilizacoes = 0). Os botões do lembrete de 14/12 ficaram sem resposta (a sessão reiniciou). Sem aviso. Próximo 16/12 08:40; segunda 21/12 lembrete semanal.
+- 16/12 08:41 Conferência silenciosa: nada mudou (IA sem chamada nova desde 04/12; nfe_inutilizacoes = 0). Sem aviso. Próximo 17/12 08:40; segunda 21/12 lembrete semanal.
