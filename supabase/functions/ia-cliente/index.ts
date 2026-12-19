@@ -2,15 +2,18 @@
 // cartão de visita (ver _shared/ia-cliente.ts) e procura cadastros parecidos (mesmo CPF/CNPJ, telefone ou e-mail),
 // para não cadastrar repetido. Só sugere: quem cadastra escolhe o que usar e salva. Confere o "IA desligada" e grava o uso.
 // POST { texto?, imagem?: { tipo, base64 } } -> { dados, avisos, repetidos: { id, nome, codigo, motivo }[], modelo }
-import Anthropic from "npm:@anthropic-ai/sdk@0.130.0";
+import Anthropic from "npm:@anthropic-ai/sdk@1.9.0";
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { adminClient, HttpError, requireErpUser } from "../_shared/supabase.ts";
-import { conferirIaLigada, mensagemPedidoRecusado, registrarIa } from "../_shared/ia-controle.ts";
+import { conferirIaLigada, registrarIa } from "../_shared/ia-controle.ts";
+import { erroDaIa, MODELO_LEVE, MODELO_PADRAO, opcoesModelo } from "../_shared/ia-anthropic.ts";
+import { usoDaIa } from "../_shared/ia-custo.ts";
 import {
   digitos, ESQUEMA_CLIENTE, INSTRUCOES_CLIENTE, LIMITE_TEXTO_CLIENTE, montarPedidoCliente, normalizarCliente, TIPOS_IMAGEM_CLIENTE, type DadosClienteIA,
 } from "../_shared/ia-cliente.ts";
 
-const MODELO = "claude-opus-5-5";
+// modelo econômico quando o interruptor de Configurações → IA está ligado (só lê e preenche; a pessoa confere)
+const modeloDe = (leve: boolean) => (leve ? MODELO_LEVE : MODELO_PADRAO);
 const LIMITE_FOTO = 6 * 1024 * 1024;
 type Db = ReturnType<typeof adminClient>;
 type Repetido = { id: string; nome: string; codigo: number | null; motivo: string };
@@ -46,7 +49,7 @@ Deno.serve(async (req) => {
     if (img && !TIPOS_IMAGEM_CLIENTE.includes(img.tipo)) throw new HttpError(400, "A foto precisa ser JPG, PNG, WEBP ou GIF.");
     if (img && img.base64.length * 0.75 > LIMITE_FOTO) throw new HttpError(400, "Foto maior que 6 MB: tire outra mais perto do cartão.");
     if (texto.length < 8 && !img) throw new HttpError(400, "Cole a conversa do WhatsApp ou mande a foto do cartão de visita.");
-    await conferirIaLigada(db);
+    const { modeloLeve } = await conferirIaLigada(db);
     uso = { acao: img ? "cartao" : "conversa", resumo: img ? "Foto do cartão de visita" : texto.slice(0, 120) };
 
     const conteudo: Anthropic.Beta.BetaContentBlockParam[] = [];
@@ -56,20 +59,14 @@ Deno.serve(async (req) => {
     let resposta: Anthropic.Beta.BetaMessage;
     try {
       resposta = await client.beta.messages.create({
-        model: MODELO,
+        ...opcoesModelo(modeloDe(modeloLeve)),
         max_tokens: 4000,
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
         output_config: { effort: "low", format: { type: "json_schema", schema: ESQUEMA_CLIENTE as unknown as Record<string, unknown> } },
         system: [{ type: "text", text: INSTRUCOES_CLIENTE, cache_control: { type: "ephemeral" } }],
         messages: [{ role: "user", content: conteudo }],
       });
     } catch (e) {
-      if (e instanceof Anthropic.AuthenticationError) throw new HttpError(503, "A chave da IA (ANTHROPIC_API_KEY) foi recusada: confira o secret no Supabase.");
-      if (e instanceof Anthropic.RateLimitError) throw new HttpError(429, "A IA está ocupada agora: tente de novo em um minuto.");
-      if (e instanceof Anthropic.BadRequestError) throw new HttpError(400, mensagemPedidoRecusado(e.message));
-      if (e instanceof Anthropic.APIError) throw new HttpError(502, `A IA não respondeu (erro ${e.status}): tente de novo.`);
-      throw e;
+      throw erroDaIa(e);
     }
     if (resposta.stop_reason === "refusal") throw new HttpError(422, "A IA não quis ler isso: preencha à mão.");
     if (resposta.stop_reason === "max_tokens") throw new HttpError(502, "A resposta da IA ficou incompleta: tente de novo.");
@@ -78,7 +75,7 @@ Deno.serve(async (req) => {
     try { lido = JSON.parse(bruto); } catch { throw new HttpError(502, "A resposta da IA veio num formato inesperado: tente de novo."); }
     const { dados, avisos } = normalizarCliente(lido);
     const rep = await repetidos(db, dados);
-    await registrarIa(db, userId, { funcao: "ia-cliente", ...uso, resumo: `${uso.resumo} → ${dados.nome_fantasia || dados.nome || "sem nome"}`, modelo: resposta.model, ok: true });
+    await registrarIa(db, userId, { funcao: "ia-cliente", ...uso, resumo: `${uso.resumo} → ${dados.nome_fantasia || dados.nome || "sem nome"}`, modelo: resposta.model, ...usoDaIa(resposta), ok: true });
     return json({ dados, avisos, repetidos: rep, modelo: resposta.model });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);

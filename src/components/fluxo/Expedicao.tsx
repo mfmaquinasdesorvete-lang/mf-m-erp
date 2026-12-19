@@ -1,6 +1,7 @@
 // Expedição de um pedido (separar, conferir, embalar, despachar, entregar): as chamadas ao banco e a janela com cada etapa.
 // Usadas no Fluxo de pedidos e no painel de Separação e embalagem.
 import { useState, type FormEvent } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Barcode, CheckCircle2, ClipboardCheck, ExternalLink, FileText, PackageCheck, Printer, Send, Truck } from "lucide-react";
 import { Badge, Button, Field, Modal } from "@/components/ui";
 import { useInvalidate, useRows } from "@/lib/data";
@@ -59,6 +60,16 @@ export function ExpedicaoModal({ pedido: p, exp, onClose }: { pedido: P; exp: Ex
   // venda por cartão ou link com risco no limite: o despacho espera a conferência (o banco também trava)
   const { data: risco } = useRiscoPedido(p.id);
   const travado = !!risco?.travar;
+  // venda do Mercado Livre com o emissor dele: a nota é do Mercado Livre e o ERP não emite (decisão de 01/12)
+  const { data: notaPeloML = false } = useQuery({
+    queryKey: ["ml_nota_pelo_ml", p.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("ml_nota_pelo_ml", { p_pedido: p.id });
+      if (error) throw error;
+      return data === true;
+    },
+  });
+  const liberado = !!nota || notaPeloML;
   const prod = (id: string) => produtos.find((x) => x.id === id);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const atual = PASSOS.indexOf(exp.status);
@@ -88,10 +99,10 @@ export function ExpedicaoModal({ pedido: p, exp, onClose }: { pedido: P; exp: Ex
         ))}
       </ol>
       <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 p-3 text-sm">
-        <FileText size={18} className={nota ? "text-emerald-600" : "text-amber-600"} />
-        {nota ? <span>NF-e <b>{nota.numero}</b> autorizada</span> : <span className="text-amber-800">Sem NF-e autorizada: a mercadoria só pode sair com a nota.</span>}
+        <FileText size={18} className={liberado ? "text-emerald-600" : "text-amber-600"} />
+        {nota ? <span>NF-e <b>{nota.numero}</b> autorizada</span> : notaPeloML ? <span>Venda do Mercado Livre: a nota é emitida pelo próprio Mercado Livre.</span> : <span className="text-amber-800">Sem NF-e autorizada: a mercadoria só pode sair com a nota.</span>}
         {nota?.danfe_url && <a href={nota.danfe_url} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 font-semibold text-fg hover:border-brand"><ExternalLink size={15} /> DANFE</a>}
-        {!nota && pode("emitir_nfe") && !p.notas?.some((n) => ["processando", "contingencia"].includes(n.status)) && <Button type="button" variant="secondary" disabled={ocupado} onClick={emitirNota}><FileText size={15} /> Emitir NF-e</Button>}
+        {!nota && !notaPeloML && pode("emitir_nfe") && !p.notas?.some((n) => ["processando", "contingencia"].includes(n.status)) && <Button type="button" variant="secondary" disabled={ocupado} onClick={emitirNota}><FileText size={15} /> Emitir NF-e</Button>}
         {!nota && p.notas?.some((n) => ["processando", "contingencia"].includes(n.status)) && <Badge value={p.notas.find((n) => ["processando", "contingencia"].includes(n.status))!.status} />}
       </div>
       <QuadroRisco pedidoId={p.id} numero={p.numero} />
@@ -151,7 +162,7 @@ export function ExpedicaoModal({ pedido: p, exp, onClose }: { pedido: P; exp: Ex
             <Button type="button" variant="secondary" onClick={etiquetas} title="Conferir, editar e imprimir as etiquetas"><Printer size={16} /> Etiquetas</Button>
             {exp.status === "conferido"
               ? <Button type="button" disabled={ocupado} onClick={() => avancar("embalado", { volumes: Number(f.volumes), peso_kg: f.peso_kg ? Number(f.peso_kg.replace(",", ".")) : null, transportadora_id: f.transportadora_id || null })}><PackageCheck size={16} /> Embalado</Button>
-              : <Button type="button" disabled={ocupado || !nota || travado} title={!nota ? "emita a NF-e antes" : travado ? "confira o risco antes (quadro acima)" : ""} onClick={() => avancar("despachado", { transportadora_id: f.transportadora_id || null, codigo_rastreio: f.codigo_rastreio })}><Send size={16} /> Despachar</Button>}
+              : <Button type="button" disabled={ocupado || !liberado || travado} title={!liberado ? "emita a NF-e antes" : travado ? "confira o risco antes (quadro acima)" : ""} onClick={() => avancar("despachado", { transportadora_id: f.transportadora_id || null, codigo_rastreio: f.codigo_rastreio })}><Send size={16} /> Despachar</Button>}
           </div>
         </div>
       )}

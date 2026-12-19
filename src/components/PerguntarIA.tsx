@@ -2,6 +2,8 @@
 // vencida") e a função ia-busca devolve como a IA entendeu, os filtros e o que achou, com o login de quem perguntou.
 // Tocar num resultado abre o registro na tela dele; "Exportar" baixa a lista em Excel.
 // Perguntas prontas (vendido hoje e na semana, saldo, peças faltando, frete demorando): respondem na hora, sem a IA.
+// Conversa em fio (novidade da Anthropic de 11/2026): depois de uma resposta, dá para emendar ("e em SP?", "só do mês
+// passado") sem começar do zero; a função guarda o id da resposta anterior (mensagem_id) e manda em continuar_de.
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { FileDown, Sparkles } from "lucide-react";
@@ -17,7 +19,8 @@ import { PedirAcaoIA } from "./PedirAcaoIA";
 import { useUnidade } from "@/lib/unidade";
 
 type Achado = { tipo: string; id: string; titulo: string; sub: string | null; valor: number | null; data: string | null };
-type Resposta = { filtros: { entendi: string; nao_deu: string | null; entidade: string }; etiquetas: string[]; resultados: Achado[] };
+type Resposta = { filtros: { entendi: string; nao_deu: string | null; entidade: string }; etiquetas: string[]; resultados: Achado[]; mensagem_id?: string | null; continuou?: boolean };
+const EMENDAS = ["e em SP?", "só do mês passado", "só as de valor acima de 5 mil", "e as da outra unidade?"];
 
 // para onde cada tipo leva (abrir = a tela abre o registro; senão ele vem em destaque na lista)
 const DESTINO: Record<string, { to: string; rotulo: string; abrir?: boolean }> = {
@@ -53,8 +56,10 @@ export function PerguntarIA({ inicial, onClose }: { inicial: string; onClose: ()
   const [pronta, setPronta] = useState<Pronta | null>(null);
   const [manutencao, setManutencao] = useState(false);
   const [acao, setAcao] = useState(false);
+  // id da última resposta da IA, para a próxima pergunta continuar dela (null = começa do zero)
+  const [fio, setFio] = useState<string | null>(null);
 
-  async function perguntar(texto = pergunta) {
+  async function perguntar(texto = pergunta, continuar = true) {
     if (texto.trim().length < 4) return;
     // pergunta que o ERP já sabe responder: na hora, sem chamar a IA
     const conhecida = reconhecer(texto);
@@ -62,7 +67,10 @@ export function PerguntarIA({ inicial, onClose }: { inicial: string; onClose: ()
     if (conhecida) { setResposta(null); setErro(null); return; }
     setOcupado(true); setErro(null);
     try {
-      setResposta(await callFunction<Resposta>("ia-busca", { pergunta: texto, unidade_id: unidadeAtual }));
+      const r = await callFunction<Resposta>("ia-busca", { pergunta: texto, unidade_id: unidadeAtual, continuar_de: continuar ? fio : null });
+      setResposta(r);
+      setFio(r.mensagem_id ?? null);
+      if (r.mensagem_id) setPergunta(""); // o campo fica livre para a emenda
     } catch (e) {
       setResposta(null);
       setErro((e as Error).message);
@@ -73,6 +81,7 @@ export function PerguntarIA({ inicial, onClose }: { inicial: string; onClose: ()
   // já pergunta ao abrir com o que estava escrito na busca
   useEffect(() => { if (inicial.trim().length >= 4) perguntar(inicial); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const enviar = (e: FormEvent) => { e.preventDefault(); perguntar(); };
+  const doZero = () => { setFio(null); setResposta(null); setErro(null); setPergunta(""); };
 
   const ir = (a: Achado) => {
     const d = DESTINO[a.tipo];
@@ -88,7 +97,7 @@ export function PerguntarIA({ inicial, onClose }: { inicial: string; onClose: ()
     <Modal open onClose={onClose} title="Perguntar à IA" wide>
       <form onSubmit={enviar} className="flex flex-wrap gap-2">
         <input className="input min-w-0 flex-1" value={pergunta} onChange={(e) => setPergunta(e.target.value)} maxLength={500} autoFocus
-          placeholder="Ex.: máquinas vendidas em SP com a preventiva vencida" aria-label="Pergunta" />
+          placeholder={fio ? "Emende: e em SP? só do mês passado…" : "Ex.: máquinas vendidas em SP com a preventiva vencida"} aria-label="Pergunta" />
         <Button type="submit" disabled={ocupado || pergunta.trim().length < 4}><Sparkles size={16} aria-hidden /> {ocupado ? "Procurando…" : "Perguntar"}</Button>
       </form>
       {!resposta && !erro && !ocupado && (
@@ -108,7 +117,7 @@ export function PerguntarIA({ inicial, onClose }: { inicial: string; onClose: ()
       {!pronta && !resposta && !erro && !ocupado && (
         <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
           <span className="text-slate-500">Exemplos:</span>
-          {EXEMPLOS.map((x) => <Button key={x} type="button" tamanho="mini" variant="secondary" onClick={() => { setPergunta(x); perguntar(x); }}>{x}</Button>)}
+          {EXEMPLOS.map((x) => <Button key={x} type="button" tamanho="mini" variant="secondary" onClick={() => { setPergunta(x); perguntar(x, false); }}>{x}</Button>)}
         </div>
       )}
       {!pronta && !resposta && <p className="mt-2 text-xs text-slate-500">No celular dá para perguntar falando: toque no campo e use o 🎤 do teclado.</p>}
@@ -121,6 +130,13 @@ export function PerguntarIA({ inicial, onClose }: { inicial: string; onClose: ()
             {resposta.etiquetas.length > 0 && <div className="mt-1.5 flex flex-wrap gap-1">{resposta.etiquetas.map((e) => <span key={e} className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-sky-800 ring-1 ring-sky-200">{e}</span>)}</div>}
             {resposta.filtros.nao_deu && <p className="mt-1 text-xs text-amber-800">Não deu para filtrar: {resposta.filtros.nao_deu}</p>}
           </div>
+          {fio && !ocupado && (
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="text-slate-500">Emendar:</span>
+              {EMENDAS.map((x) => <Button key={x} type="button" tamanho="mini" variant="secondary" onClick={() => { setPergunta(x); perguntar(x); }}>{x}</Button>)}
+              <Button type="button" tamanho="mini" variant="secondary" onClick={doZero}>↺ Começar do zero</Button>
+            </div>
+          )}
           <div className="flex items-center justify-between gap-2 text-sm">
             <span className="text-slate-600">{resposta.resultados.length ? `${resposta.resultados.length}${resposta.resultados.length >= 50 ? " (os 50 primeiros)" : ""} ${resposta.resultados.length === 1 ? "resultado" : "resultados"}` : "Nada encontrado com esses filtros."}</span>
             {resposta.resultados.length > 0 && <Button variant="secondary" onClick={exportar} title="Baixa só o que está na tela (até 50 linhas)"><FileDown size={16} aria-hidden /> Exportar</Button>}

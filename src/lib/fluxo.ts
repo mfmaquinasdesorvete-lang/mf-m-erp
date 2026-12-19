@@ -79,6 +79,9 @@ export function haQuanto(iso: string, agora = Date.now()) {
 
 /** NF-e que vale para a mercadoria sair (autorizada e não de teste). */
 export const notaValida = (p: PedidoFluxo) => p.notas?.find((n) => n.status === "autorizada" && n.ambiente !== "homologacao");
+/** Venda de marketplace (Mercado Livre): a nota é emitida pelo próprio canal (decisão de 01/12), então não se cobra NF-e do
+ *  ERP para despachar. O banco confere pela conta (ml_nota_pelo_ml) na hora de despachar. */
+export const notaPeloCanal = (p: PedidoFluxo) => p.origem === "marketplace";
 export const notaNaSefaz = (p: PedidoFluxo) => p.notas?.find((n) => ["processando", "contingencia"].includes(n.status));
 /** Última tentativa recusada pela SEFAZ (só conta se não há outra válida ou em andamento). */
 function notaRecusada(p: PedidoFluxo) {
@@ -159,6 +162,7 @@ export function situacao(p: PedidoFluxo, e: Exp | undefined, envio: EnvioFluxo |
         return s(desde, "aprovado", { passo: "Corrigir o cadastro e emitir a nota de novo.", detalhe: recusada.mensagem ?? undefined, acao: "corrigir_nfe",
           nivel: 2, alerta: "nfe_rejeitada", motivo: "NF-e rejeitada pela SEFAZ" });
       }
+      if (notaPeloCanal(p)) return s(desde, "aprovado", { passo: "Venda do Mercado Livre: a nota é dele; o pedido entra na expedição.", acao: "abrir_pedido" });
       return s(desde, "aprovado", { passo: "Emitir a nota fiscal.", acao: "emitir_nfe", nivel: dias(desde) > 2 ? 2 : 1, alerta: "sem_nfe", motivo: "Sem NF-e" });
     }
 
@@ -181,8 +185,8 @@ export function situacao(p: PedidoFluxo, e: Exp | undefined, envio: EnvioFluxo |
       }
       const desde = e.embalado_em ?? e.created_at;
       const volumes = e.volumes ? `${e.volumes} ${plural(e.volumes, "volume", "volumes")}${e.peso_kg ? ` · ${Number(e.peso_kg).toLocaleString("pt-BR")} kg` : ""}` : undefined;
-      if (!notaValida(p) && notaNaSefaz(p)) return s(desde, "embalado", { passo: "NF-e na SEFAZ: despache assim que autorizar.", detalhe: volumes });
-      if (!notaValida(p)) {
+      if (!notaValida(p) && !notaPeloCanal(p) && notaNaSefaz(p)) return s(desde, "embalado", { passo: "NF-e na SEFAZ: despache assim que autorizar.", detalhe: volumes });
+      if (!notaValida(p) && !notaPeloCanal(p)) {
         return s(desde, "embalado", { passo: "Emitir a NF-e: sem ela a mercadoria não sai.", acao: "emitir_nfe", detalhe: volumes, nivel: dias(desde) > 1 ? 2 : 1, alerta: "sem_nfe", motivo: "Embalado sem NF-e" });
       }
       return s(desde, "embalado", { passo: "Despachar: transportadora e rastreio.", acao: "despachar", detalhe: volumes,

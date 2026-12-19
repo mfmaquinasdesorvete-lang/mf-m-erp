@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import { useQuery } from "@tanstack/react-query";
 import { ModuloContext, type Modulo } from "@/lib/modulo";
 import {
-  ArrowLeftRight, BarChart3, Bell, Boxes, Inbox, Paperclip, HandCoins, Workflow, PieChart, Calculator, Check, Factory, Palette, FileText, KeyRound, LayoutDashboard, LogOut, Menu, Moon, Settings, ShieldCheck, ShoppingCart, Sun,
+  ArrowLeftRight, Download, BarChart3, Bell, Boxes, Inbox, Paperclip, HandCoins, Workflow, PieChart, Calculator, Check, Factory, Palette, FileText, KeyRound, LayoutDashboard, LogOut, Menu, Moon, Settings, ShieldCheck, ShoppingCart, Sun,
   Truck, UserCog, Users, Wallet, IceCreamCone, Lock, Wrench, X, ChevronDown, Landmark, ShieldAlert, Search, Gauge,
   Store, PackageSearch, CreditCard, Package, ScanBarcode, Scale, IdCard, Plus,
   ScanFace, Sparkles, Eye,
@@ -21,7 +21,6 @@ import { corValida, useAparencia } from "@/lib/aparencia";
 import { useConfig } from "@/lib/useConfig";
 import { corDoDegrade, IconeArea } from "@/components/IconeArea";
 import { Button, Field, Modal, useFecharComEsc } from "./ui";
-import { MeusAvisos } from "./Avisos";
 import { MeuRosto } from "./Rosto";
 import { EscolherVerComo } from "./VerComo";
 import { usaRosto } from "@/lib/rosto";
@@ -33,10 +32,14 @@ import { NotificacoesProvider, Sino } from "./Notificacoes";
 import { useUnidade } from "@/lib/unidade";
 import { AvisoVersao, ErroTela } from "./ErroTela";
 import { Trilha } from "@/components/Trilha";
+import { carregarGsap } from "@/components/Animar";
+import { InstalarApp } from "@/components/InstalarApp";
+import { useInstalarApp } from "@/lib/instalarApp";
 // carregados só para quem usa (contador e financeiro, conta master, quem pergunta à IA): fora do pacote que todos baixam ao entrar
 const AlertaObrigacoes = lazy(() => import("@/components/contador/CalendarioObrigacoes").then((m) => ({ default: m.AlertaObrigacoes })));
 const AlertaContasDoMes = lazy(() => import("@/components/pessoal/ContasDoMes").then((m) => ({ default: m.AlertaContasDoMes })));
 const PerguntarIA = lazy(() => import("./PerguntarIA").then((m) => ({ default: m.PerguntarIA })));
+const MeusAvisos = lazy(() => import("./Avisos").then((m) => ({ default: m.MeusAvisos })));
 
 // versão gravada na montagem do site (vite.config.ts); na prévia sem git fica vazia
 const VERSAO = typeof __ERP_VERSAO__ !== "undefined" ? __ERP_VERSAO__ : null;
@@ -116,7 +119,9 @@ export function Layout() {
   const vis = useVisivel();
   const location = useLocation();
   // trocou de tela (ex.: tocou num aviso do painel): começa do alto, e não no meio da página de antes
-  useEffect(() => { window.scrollTo({ top: 0 }); document.querySelector("main")?.scrollTo?.({ top: 0 }); }, [location.pathname]);
+  // GSAP (animações) baixa à parte, quando a tela fica livre: não pesa a abertura
+  useEffect(() => { const ric = window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 1500)); ric(() => { void carregarGsap(); }); }, []);
+  useEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }); document.querySelector("main")?.scrollTo?.({ top: 0, behavior: "instant" }); }, [location.pathname]);
   const [aberto, setAberto] = useState(false);
   const [criar, setCriar] = useState(false);
   const [busca, setBusca] = useState("");
@@ -142,6 +147,8 @@ export function Layout() {
   useEffect(() => { const g = grupoDaRota(location.pathname); if (g) setAreaAberta(g); }, [location.pathname]);
   const [trocarSenha, setTrocarSenha] = useState(false);
   const [aparencia, setAparencia] = useState(false);
+  const [instalarApp, setInstalarApp] = useState(false);
+  const { como: comoInstalar } = useInstalarApp();
   const [meusAvisos, setMeusAvisos] = useState(false);
   const [cotarFrete, setCotarFrete] = useState(false);
   const [meuRosto, setMeuRosto] = useState(false);
@@ -423,6 +430,13 @@ export function Layout() {
               </button>
             ))}
           </div>
+          {/* instalar como app: só aparece onde dá para instalar e enquanto não está aberto como app */}
+          {comoInstalar !== "instalado" && comoInstalar !== "nao-da" && (
+            <button type="button" onClick={() => setInstalarApp(true)}
+              className="mt-1.5 flex h-9 w-full items-center gap-2 rounded-lg px-2 text-sm font-semibold text-nav-fraco hover:bg-ink-soft hover:text-white">
+              <Download size={16} aria-hidden /> Instalar o app
+            </button>
+          )}
           {/* versão em uso, com data e hora: abre o Sobre no Resumo (com as atualizações dia a dia) */}
           <div className="mt-1 flex items-center justify-between gap-2 px-1 text-2xs leading-tight text-nav-fraco">
             <Link to="/sobre" onClick={() => setAberto(false)} title="Sobre o ERP Line: o resumo, com as atualizações dia a dia" className="min-w-0 truncate hover:text-white">
@@ -500,7 +514,8 @@ export function Layout() {
 
       {trocarSenha && <AlterarSenha onClose={() => setTrocarSenha(false)} />}
       {aparencia && <Aparencia onClose={() => setAparencia(false)} />}
-      {meusAvisos && <MeusAvisos onClose={() => setMeusAvisos(false)} />}
+      {instalarApp && <Modal open onClose={() => setInstalarApp(false)} title="Instalar o ERP Line como app"><InstalarApp aparencia="erp" /></Modal>}
+      {meusAvisos && <Suspense fallback={null}><MeusAvisos onClose={() => setMeusAvisos(false)} /></Suspense>}
       {cotarFrete && (
         <Modal open title="Cotação rápida de frete" onClose={() => setCotarFrete(false)} wide>
           <Suspense fallback={<p className="text-sm text-slate-500">Carregando…</p>}><CotacaoRapida /></Suspense>

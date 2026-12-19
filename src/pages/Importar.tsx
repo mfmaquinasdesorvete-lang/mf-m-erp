@@ -19,23 +19,26 @@ type Id = "nfe_emitidas" | "nfe_recebidas" | "clientes" | "fornecedores" | "tran
 type Cartao = { id: Id; grupo: string; titulo: string; resumo: string; vaiPara: string; icone: LucideIcon; cor: string; pode: boolean };
 
 export default function Importar() {
-  const { papel, tem, pode } = usePerfil();
+  const { papel, tem, pode, master } = usePerfil();
   const [aberto, setAberto] = useState<Id | null>(null);
   const fechar = () => setAberto(null);
   const admin = papel === "admin";
+  // tudo o que vem do Tiny (e da base antiga) fica só com a conta master, para implantar o ERP em outras empresas
+  // (pedido de 02/12); XML de fornecedor e extrato do banco continuam com quem já podia
+  const soMaster = !!master;
   const cartoes: Cartao[] = [
-    { id: "nfe_emitidas", grupo: "Notas fiscais", titulo: "Notas emitidas no Tiny", resumo: "XML ou .zip das NF-e de venda emitidas no sistema anterior (histórico)", vaiPara: "Notas fiscais → emitidas", icone: FileText, cor: "bg-fixo-blue-600", pode: pode("nfe_recebidas") },
+    { id: "nfe_emitidas", grupo: "Notas fiscais", titulo: "Notas emitidas no Tiny", resumo: "XML ou .zip das NF-e de venda emitidas no sistema anterior (histórico)", vaiPara: "Notas fiscais → emitidas", icone: FileText, cor: "bg-fixo-blue-600", pode: soMaster },
     { id: "nfe_recebidas", grupo: "Notas fiscais", titulo: "Notas de fornecedores", resumo: "XML ou .zip que o fornecedor mandou (quando a nota não veio pela SEFAZ)", vaiPara: "Notas fiscais → recebidas", icone: FileUp, cor: "bg-fixo-cyan-700", pode: pode("nfe_recebidas") },
-    { id: "clientes", grupo: "Cadastros", titulo: "Clientes", resumo: "Planilha de contatos exportada do Tiny", vaiPara: "Vendas → Clientes", icone: Users, cor: "bg-fixo-emerald-600", pode: tem("financeiro") },
-    { id: "fornecedores", grupo: "Cadastros", titulo: "Fornecedores", resumo: "Planilha de contatos exportada do Tiny", vaiPara: "Fábrica e estoque → Fornecedores", icone: Building2, cor: "bg-fixo-red-600", pode: tem("financeiro") },
-    { id: "transportadoras", grupo: "Cadastros", titulo: "Transportadoras", resumo: "Planilha de contatos exportada do Tiny", vaiPara: "Logística → Transportadoras", icone: Truck, cor: "bg-fixo-violet-700", pode: tem("financeiro") },
-    { id: "produtos", grupo: "Produtos", titulo: "Produtos do Tiny", resumo: "Planilha de produtos (descrição, códigos, NCM, preços)", vaiPara: "Fábrica e estoque → Produtos e estoque", icone: Package, cor: "bg-fixo-amber-700", pode: pode("editar_produtos") },
-    { id: "kits", grupo: "Produtos", titulo: "Kits do Tiny", resumo: "Composição dos kits (o que vai dentro de cada um)", vaiPara: "Produtos e estoque → kits", icone: Boxes, cor: "bg-fixo-pink-700", pode: pode("editar_produtos") },
-    { id: "propostas", grupo: "Vendas", titulo: "Propostas do Tiny", resumo: "Planilhas de propostas comerciais (histórico de MF e My Frost)", vaiPara: "Venda de Máquinas → Propostas do Tiny", icone: ScrollText, cor: "bg-fixo-emerald-700", pode: admin },
-    { id: "pedidos_tiny", grupo: "Vendas", titulo: "Pedidos de venda do Tiny", resumo: "Todos os pedidos de venda, com itens, direto da API do Tiny (histórico completo, ligado às notas)", vaiPara: "Venda de Peças e Venda de Máquinas", icone: Cloud, cor: "bg-fixo-emerald-700", pode: admin },
+    { id: "clientes", grupo: "Cadastros", titulo: "Clientes", resumo: "Planilha de contatos exportada do Tiny", vaiPara: "Vendas → Clientes", icone: Users, cor: "bg-fixo-emerald-600", pode: soMaster },
+    { id: "fornecedores", grupo: "Cadastros", titulo: "Fornecedores", resumo: "Planilha de contatos exportada do Tiny", vaiPara: "Fábrica e estoque → Fornecedores", icone: Building2, cor: "bg-fixo-red-600", pode: soMaster },
+    { id: "transportadoras", grupo: "Cadastros", titulo: "Transportadoras", resumo: "Planilha de contatos exportada do Tiny", vaiPara: "Logística → Transportadoras", icone: Truck, cor: "bg-fixo-violet-700", pode: soMaster },
+    { id: "produtos", grupo: "Produtos", titulo: "Produtos do Tiny", resumo: "Planilha de produtos (descrição, códigos, NCM, preços)", vaiPara: "Fábrica e estoque → Produtos e estoque", icone: Package, cor: "bg-fixo-amber-700", pode: soMaster },
+    { id: "kits", grupo: "Produtos", titulo: "Kits do Tiny", resumo: "Composição dos kits (o que vai dentro de cada um)", vaiPara: "Produtos e estoque → kits", icone: Boxes, cor: "bg-fixo-pink-700", pode: soMaster },
+    { id: "propostas", grupo: "Vendas", titulo: "Propostas do Tiny", resumo: "Planilhas de propostas comerciais (histórico de MF e My Frost)", vaiPara: "Venda de Máquinas → Propostas do Tiny", icone: ScrollText, cor: "bg-fixo-emerald-700", pode: soMaster },
+    { id: "pedidos_tiny", grupo: "Vendas", titulo: "Pedidos de venda do Tiny", resumo: "Todos os pedidos de venda, com itens, direto da API do Tiny (histórico completo, ligado às notas)", vaiPara: "Venda de Peças e Venda de Máquinas", icone: Cloud, cor: "bg-fixo-emerald-700", pode: soMaster },
     { id: "extrato", grupo: "Bancos", titulo: "Extrato do banco", resumo: "Arquivo OFX ou CSV do banco para conferir com as contas", vaiPara: "Financeiro → Bancos e conciliação", icone: Landmark, cor: "bg-fixo-orange-600", pode: pode("editar_financeiro") },
-    { id: "myfrost", grupo: "Bases antigas", titulo: "Base da My Frost", resumo: "Clientes, máquinas e peças da empresa anterior, do backup do Tiny", vaiPara: "Clientes (com etiqueta da máquina)", icone: Archive, cor: "bg-fixo-slate-700", pode: admin },
-    { id: "tiny_api", grupo: "Bases antigas", titulo: "Tiny pela API", resumo: "Cadastros, produtos com estoque e contas em aberto direto da API do Tiny (precisa do token nos segredos do Supabase)", vaiPara: "Vários cadastros", icone: Cloud, cor: "bg-fixo-slate-900", pode: admin },
+    { id: "myfrost", grupo: "Bases antigas", titulo: "Base da My Frost", resumo: "Clientes, máquinas e peças da empresa anterior, do backup do Tiny", vaiPara: "Clientes (com etiqueta da máquina)", icone: Archive, cor: "bg-fixo-slate-700", pode: soMaster },
+    { id: "tiny_api", grupo: "Bases antigas", titulo: "Tiny pela API", resumo: "Cadastros, produtos com estoque e contas em aberto direto da API do Tiny (precisa do token nos segredos do Supabase)", vaiPara: "Vários cadastros", icone: Cloud, cor: "bg-fixo-slate-900", pode: soMaster },
   ];
   const visiveis = cartoes.filter((c) => c.pode);
   const grupos = [...new Set(visiveis.map((c) => c.grupo))];

@@ -2,16 +2,18 @@
 // cliente (últimos pedidos, contas em aberto, OS em andamento) e o Claude escreve a mensagem (ver _shared/ia-texto.ts).
 // Só escreve: quem manda confere e envia. Confere o "IA desligada" e grava o uso.
 // POST { cliente_id, pedido, mensagem_cliente?, tom? } -> { texto, avisos, modelo }
-import Anthropic from "npm:@anthropic-ai/sdk@0.130.0";
+import Anthropic from "npm:@anthropic-ai/sdk@1.9.0";
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { adminClient, HttpError, requireErpUser } from "../_shared/supabase.ts";
-import { conferirIaLigada, mensagemPedidoRecusado, registrarIa } from "../_shared/ia-controle.ts";
+import { conferirIaLigada, registrarIa } from "../_shared/ia-controle.ts";
+import { erroDaIa, MODELO_PADRAO, opcoesModelo } from "../_shared/ia-anthropic.ts";
+import { usoDaIa } from "../_shared/ia-custo.ts";
 import {
   ESQUEMA_TEXTO, INSTRUCOES_TEXTO, LIMITE_MENSAGEM_CLIENTE, LIMITE_PEDIDO_TEXTO, montarPedidoTexto, normalizarTexto, TONS,
   type ContextoTexto, type Tom,
 } from "../_shared/ia-texto.ts";
 
-const MODELO = "claude-opus-5-5";
+const MODELO = MODELO_PADRAO;
 type Db = ReturnType<typeof adminClient>;
 const hojeBR = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 const dataBR = (d: string | null | undefined) => (d ? d.slice(0, 10).split("-").reverse().join("/") : null);
@@ -66,20 +68,14 @@ Deno.serve(async (req) => {
     let resposta: Anthropic.Beta.BetaMessage;
     try {
       resposta = await client.beta.messages.create({
-        model: MODELO,
+        ...opcoesModelo(MODELO),
         max_tokens: 3000,
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
         output_config: { effort: "low", format: { type: "json_schema", schema: ESQUEMA_TEXTO as unknown as Record<string, unknown> } },
         system: [{ type: "text", text: INSTRUCOES_TEXTO, cache_control: { type: "ephemeral" } }],
         messages: [{ role: "user", content: montarPedidoTexto(pedido, msgCliente || null, tom, ctx, dataBR(hoje)!) }],
       });
     } catch (e) {
-      if (e instanceof Anthropic.AuthenticationError) throw new HttpError(503, "A chave da IA (ANTHROPIC_API_KEY) foi recusada: confira o secret no Supabase.");
-      if (e instanceof Anthropic.RateLimitError) throw new HttpError(429, "A IA está ocupada agora: tente de novo em um minuto.");
-      if (e instanceof Anthropic.BadRequestError) throw new HttpError(400, mensagemPedidoRecusado(e.message));
-      if (e instanceof Anthropic.APIError) throw new HttpError(502, `A IA não respondeu (erro ${e.status}): tente de novo.`);
-      throw e;
+      throw erroDaIa(e);
     }
     if (resposta.stop_reason === "refusal") throw new HttpError(422, "A IA não quis escrever isso: escreva à mão.");
     if (resposta.stop_reason === "max_tokens") throw new HttpError(502, "A resposta da IA ficou incompleta: tente de novo.");
@@ -88,7 +84,7 @@ Deno.serve(async (req) => {
     try { lido = JSON.parse(bruto); } catch { throw new HttpError(502, "A resposta da IA veio num formato inesperado: tente de novo."); }
     const r = normalizarTexto(lido);
     if (!r.texto) throw new HttpError(502, "A IA não escreveu a mensagem: tente de novo.");
-    await registrarIa(db, userId, { funcao: "ia-texto", ...uso, modelo: resposta.model, ok: true });
+    await registrarIa(db, userId, { funcao: "ia-texto", ...uso, modelo: resposta.model, ...usoDaIa(resposta), ok: true });
     return json({ ...r, modelo: resposta.model });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);

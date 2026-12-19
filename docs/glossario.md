@@ -3,7 +3,7 @@
 > Documento gerado a partir do código do ERP com o comando `npx tsx scripts/gerar-docs.mjs`. Não edite à mão: mude o texto
 > na fonte (as definições ficam em scripts/docs/glossario.mjs; o "Aparece em" sai de src/lib/modulos.ts e src/lib/modulosDetalhe.ts) e gere de novo.
 
-**Atualizado em:** 27/10/2026 · **53 termos**.
+**Atualizado em:** 01/12/2026 · **53 termos**.
 
 As siglas e palavras que aparecem no ERP, explicadas em palavras simples. Em cada termo, "Aparece em" mostra as telas que usam a palavra (toque para ver a tela no documento [Módulos do ERP Line](modulos.md)).
 
@@ -141,7 +141,7 @@ _Aparece em: [Painel do financeiro](modulos.md#painel-do-financeiro) · [Contas 
 
 O prazo em que o conserto da máquina vendida é por conta da empresa. Começa na venda e depende do modelo.
 
-_Aparece em: [Início](modulos.md#início-1) · [Venda de Máquinas](modulos.md#venda-de-máquinas) · [Clientes](modulos.md#clientes) · [Painel da assistência](modulos.md#painel-da-assistência) · [Ordens de serviço](modulos.md#ordens-de-serviço) · [Garantias e preventivas](modulos.md#garantias-e-preventivas) e mais 5._
+_Aparece em: [Início](modulos.md#início-1) · [Venda de Máquinas](modulos.md#venda-de-máquinas) · [Clientes](modulos.md#clientes) · [Máquinas](modulos.md#máquinas) · [Painel da assistência](modulos.md#painel-da-assistência) · [Ordens de serviço](modulos.md#ordens-de-serviço) e mais 5._
 
 ### GNRE
 
@@ -203,7 +203,7 @@ _Aparece em: [Painel do financeiro](modulos.md#painel-do-financeiro) · [Painel 
 
 Etiqueta colorida para organizar cadastros, vendas, OS e contas. Marcadores só somam: importações e correções não tiram os que já existem.
 
-_Aparece em: [Venda de Peças](modulos.md#venda-de-peças) · [Venda de Máquinas](modulos.md#venda-de-máquinas) · [Clientes](modulos.md#clientes) · [Fornecedores](modulos.md#fornecedores) · [Serviços](modulos.md#serviços) · [Transportadoras](modulos.md#transportadoras) e mais 11._
+_Aparece em: [Oportunidades (CRM)](modulos.md#oportunidades-crm) · [Venda de Peças](modulos.md#venda-de-peças) · [Venda de Máquinas](modulos.md#venda-de-máquinas) · [Clientes](modulos.md#clientes) · [Fornecedores](modulos.md#fornecedores) · [Serviços](modulos.md#serviços) e mais 12._
 
 ### Margem de contribuição
 
@@ -305,7 +305,7 @@ _Aparece em: [Início](modulos.md#início-1) · [Venda de Máquinas](modulos.md#
 
 O orçamento bonito que vai para o cliente por link, com fotos, garantia e condições, para ele aprovar ou recusar.
 
-_Aparece em: [Painel de vendas](modulos.md#painel-de-vendas) · [Venda de Peças](modulos.md#venda-de-peças) · [Venda de Máquinas](modulos.md#venda-de-máquinas) · [Painel dos clientes](modulos.md#painel-dos-clientes) · [Tudo do cliente](modulos.md#tudo-do-cliente) · [Fluxo de pedidos](modulos.md#fluxo-de-pedidos) e mais 6._
+_Aparece em: [Painel de vendas](modulos.md#painel-de-vendas) · [Oportunidades (CRM)](modulos.md#oportunidades-crm) · [Venda de Peças](modulos.md#venda-de-peças) · [Venda de Máquinas](modulos.md#venda-de-máquinas) · [Painel dos clientes](modulos.md#painel-dos-clientes) · [Tudo do cliente](modulos.md#tudo-do-cliente) e mais 7._
 
 ## R
 

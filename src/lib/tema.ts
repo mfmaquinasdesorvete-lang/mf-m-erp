@@ -1,5 +1,7 @@
+import { useEffect } from "react";
 import { aparenciaAtual, corValida } from "./aparencia";
 import { aplicarOrdensDoPerfil } from "./ordemSecoes";
+import { aplicarVisoesDoPerfil } from "./visoesSalvas";
 
 export type Tema = "escuro" | "claro";
 const CHAVE = "mf-erp-tema";
@@ -10,6 +12,19 @@ export function lerTema(): Tema {
   } catch {
     return "escuro";
   }
+}
+
+/** Página do cliente (ficha, proposta, cotação, área do cliente): sempre clara, seja qual for o tema do ERP.
+ *  O "publica" faz o aplicarTema das preferências (que roda depois, no App) manter o claro; sem ele a ficha
+ *  abria com as letras e os campos do tema escuro sobre o cartão branco (30/10). */
+export function usePaginaClara() {
+  useEffect(() => {
+    const raiz = document.documentElement;
+    const antes = raiz.dataset.theme;
+    raiz.dataset.publica = "1";
+    raiz.dataset.theme = "light";
+    return () => { delete raiz.dataset.publica; if (antes) raiz.dataset.theme = antes; };
+  }, []);
 }
 
 export function aplicarTema(t: Tema) {
@@ -77,6 +92,7 @@ export function aplicarDestaque(d: Destaque) {
 /** Aplica a aparência salva no perfil do usuário (vale em qualquer aparelho). */
 export function aplicarPreferencias(p: { tema?: string; destaque?: string; fundo?: string } | null | undefined) {
   aplicarOrdensDoPerfil(p as Record<string, unknown> | null | undefined);
+  aplicarVisoesDoPerfil(p as Record<string, unknown> | null | undefined);
   // fundo4: a escolha feita depois do escuro liso (fundo3 era a do Aurora, fundo2 a do visual de aplicativo)
   const f = (p as { fundo4?: string } | null | undefined)?.fundo4;
   if (f && FUNDOS.includes(f as Fundo)) aplicarFundo(f as Fundo);

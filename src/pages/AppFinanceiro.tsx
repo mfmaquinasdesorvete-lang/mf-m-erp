@@ -181,7 +181,7 @@ export default function AppFinanceiro() {
                     {l.tipo === "pagar" && (l as { c: Pagar }).c.fornecedor?.bloqueado && <p className="mt-1 text-xs font-bold text-fixo-rose-400">Fornecedor marcado como golpe: não aprove.</p>}
                     <div className="mt-3 grid grid-cols-2 gap-2">
                       <button type="button" disabled={ocupado === l.c.id} onClick={() => decidir(l, "devolver")}
-                        className="flex items-center justify-center gap-1.5 rounded-xl border border-fixo-amber-400/40 py-3 font-semibold text-fixo-amber-300 disabled:opacity-50"><Undo2 size={17} /> Devolver</button>
+                        className="flex items-center justify-center gap-1.5 rounded-xl border border-white/15 py-3 font-semibold text-noite-texto disabled:opacity-50"><Undo2 size={17} className="text-fixo-amber-300" aria-hidden /> Devolver</button>
                       <button type="button" disabled={ocupado === l.c.id} onClick={() => decidir(l, "aprovar")}
                         className="flex items-center justify-center gap-1.5 rounded-xl bg-fixo-emerald-500 py-3 font-bold text-noite-tinta disabled:opacity-50"><Check size={18} /> Aprovar</button>
                     </div>

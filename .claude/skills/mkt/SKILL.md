@@ -64,3 +64,7 @@ Cuido das vendas da MF nos canais online: Mercado Livre, Google Shopping e os pr
   bucket com a ação `copiar_fotos` da função mercadolivre (a produtos-fotos só aceita login de usuário).
 - Anúncio do ML no modelo novo (family_name): o título não muda depois de publicado (PUT recusa); foto e descrição mudam
   (ação `atualizar_anuncios`). Para trocar título, só fechando e publicando de novo (com o ok dela).
+- A conta usa o emissor de nota do próprio Mercado Livre: o ERP não emite NF-e para essas vendas (`ml_nota_pelo_ml`),
+  e qualquer etapa que espere nota do ERP (Expedição, "entregue", alertas "sem NF-e") precisa aceitar a nota do ML.
+- Venda cancelada no ML com parcela já baixada no ERP fica "pendente": o ERP não cancela sem estorno (é dinheiro, fica
+  com ela/ENT). Algumas vendas chegam sem envio mesmo em /orders/{id}/shipments: não supor que não foram enviadas.

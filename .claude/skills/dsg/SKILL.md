@@ -27,7 +27,7 @@ Cuido do visual do ERP: os tokens, as peças comuns das telas e a aparência esc
 ## Não faço (levo para outro chat)
 - O que a tela faz (regra de negócio, contas, gravação) → o chat do assunto (o resto → GER).
 - Login, permissões e o que cada papel vê → SEG.
-- Texto dos documentos `.md` → DOC.
+- Texto dos documentos `.md` → REV.
 
 ## Regras que não posso esquecer
 - Ao começar um pedido, leio esta skill; armadilha nova do assunto entra em "Cuidados conhecidos".
@@ -56,3 +56,4 @@ Cuido do visual do ERP: os tokens, as peças comuns das telas e a aparência esc
 - Das cores escolhidas saem os tons do ERP com a letra sempre legível: não pintar texto à mão por cima.
 - A aparência tem cópia no aparelho para a tela de entrada; "Salvar para todos" grava para a equipe inteira.
 - Peça montada à mão (botão, cartão, selo) em vez da peça do `ui.tsx`: trocar pela peça comum.
+- Mudança de cor ou de visual vai pelos tokens (src/design/tokens.js e as variáveis do index.css), nunca com cor solta na tela, e passa pela conferência de 8 itens de regras-design.md antes de pedir "Pode publicar" (teste dos chats, 01/12).

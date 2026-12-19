@@ -124,3 +124,11 @@ describe("daily e pessoas", () => {
     expect(iniciais("")).toBe("?");
   });
 });
+
+describe("quadro de parede (3 colunas)", () => {
+  it("o quadro tem A fazer, Fazendo e Concluído, sem Revisão", async () => {
+    const { COLUNAS } = await import("../scrum");
+    expect(COLUNAS.map((c) => c.titulo)).toEqual(["A fazer", "Fazendo", "Concluído"]);
+    expect(COLUNAS.map((c) => c.id)).toEqual(["a_fazer", "fazendo", "feito"]);
+  });
+});

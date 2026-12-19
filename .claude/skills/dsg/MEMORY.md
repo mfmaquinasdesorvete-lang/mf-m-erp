@@ -23,15 +23,76 @@ degradê nem brilho decorativo, escuro liso como padrão. Celular repaginado no 
 - Cartão do cliente no celular: selos numa fila, contato só em ícones no rodapé, sem marcador repetido (c05d1a2).
 - Design System "ERP Line" no Claude (artifact) atualizado com o visual de 24/10 (antes do escuro liso).
 
+- Topo da Venda de Peças compacto no celular: Relatório, Exportar e quadro/lista no "Mais", "Novo" curto, Pagamento
+  numa fila só, "Marcar todos" só com algo marcado, "Limpar" some sem busca nem filtro (27/10, no ar 28/10).
+
+- Nota fiscal: caixa da rejeição e da GNRE legíveis no escuro; tons rose e 950 seguem o tema (28/10, no ar).
+
+- Clean Code (28/10): avisos (`JanelaAviso`, `ItemHistorico`, `acaoDoHistorico`, `dicaDoSom`, `linhaRemetente`) e
+  `CampoMascara` (`atalhoDoCampo`, `tecladoDoCampo`) separados, com teste; mesma tela (montado).
+
+- Largura no Organizar (29/10): cada seção com meia tela ou tela toda no computador; vai na lista da ordem
+  ("id|largo" / "id|meia", só quando difere do código), então vale no perfil e no "Usar para toda a equipe".
+
+- Páginas do cliente (ficha, proposta, cotação, área do cliente) sempre claras pela peça `usePaginaClara` (marca
+  "publica"): a ficha abria com as cores do escuro quando quem abria estava logado no tema escuro (30/10).
+
+- Área de toque no celular (botões de ícone, mini e chips) e rolagem suave no site, com troca de tela e setas
+  do teclado instantâneas (30/10).
+
+- Manual do design system `src/design/README.md` v1.0 (30/10): inventário, fundamentos, estados, acessibilidade,
+  fichas das peças, padrões, nomes, quando criar peça, divergências D1–D11 e governança. Teste guarda com 3 limites
+  novos (estados soltos 87/64, selos à mão 124, window.confirm 5).
+
+- Cadastros (CrudPage, 30/10): obrigatório com `*`, erro no campo com foco, um jeito só de avisar (noValidate),
+  título "Nova peça" / "Editar · Nome" (`tituloCadastro`), vazio com "Limpar busca e filtros" (Table aceita o vazio).
+
+- GSAP (30/10): `Animar.tsx` com `Contagem` (números sobem até o valor) e `useEntrada` (blocos em sequência nas
+  Secoes); baixa à parte quando a tela fica livre; desliga com reduzir movimento. Cuidado: o React monta duas vezes
+  em modo de desenvolvimento, e a limpeza da animação precisa deixar a próxima montagem animar.
+
+- Barra de filtros nova (31/10, aprovada na proposta YBkemVWvgNHmoW1XEGfJxV): Visão (prontas com contagem + salvas no
+  perfil "visoes:<página>"), busca que sugere filtros, período, Filtros em painel lateral/de baixo, pílulas e resultado.
+  Ligada em Notas emitidas, Vendas (lista) e OS; as outras 37 telas ganharam só o painel novo e passam às partes novas aos poucos.
+
+- Barra nova no site todo (31/10): CrudPage (todos os cadastros: filtros no painel com rótulo, pílulas, busca que
+  sugere opções, visões salvas "cadastro-<tabela>") e as 37 telas com BarraFiltros. Onde os cartões de cima já escolhem a
+  situação (Garantias, Códigos EAN, Acompanhamento de compras), sem Visão repetida: a escolha vira pílula.
+
+- Material 3 (02/11, pedido "analise m3.material.io e aprimore"): camada de estado única (película 8/12/16% em
+  `.camada-estado` e nas peças de botão, sem hover:bg nas peças) e tokens de movimento (MOVIMENTO, ease-padrao). O site
+  m3.material.io não abre neste ambiente (rede); valores tirados do pacote oficial @material/web 2.2.0. Manual v1.1.
+
+- Instalar o app refeito (01/12): regra por aparelho em `lib/instalarApp.ts` (testada), um bloco só `InstalarApp`
+  (aparência "noite" nos 5 apps do celular, "erp" na janela "Instalar o app" do rodapé do menu, que some quando já
+  está instalado ou o navegador não instala). Manifesto e tela offline com o fundo #0a0b1a; sw.js v3 com limite de 300
+  arquivos guardados. Fotos de instalação no manifesto: não (a demonstração sai com a faixa "Prévia").
+  Conferência de 8 itens (regras-design.md): peças e tokens (Button, Modal, noite-*, brand, sem cor solta) ✓ · uma ação
+  principal ✓ · celular (iPhone e Android) ✓ · estados (instalado, não dá, desistiu) ✓ · fechar com X/Esc ✓ · leitor de
+  tela (passos numerados com sr-only, role=status) ✓ · todos os papéis ✓ · tarefa real na demonstração e manifesto no ar ✓.
+
+- Vendas no celular e pé do pedido (02/12): cartão da venda sem a linha "Abrir" (o cartão abre; pagamento, envio,
+  marcadores e "…" numa linha só); rodapé da lista com valores curtos no celular; ações do pedido em `AcoesAgrupadas`
+  (Enviar ao cliente · Nota fiscal · Entrega e serviço · Mais; principal: Aprovar / Salvar alterações / Emitir NF-e;
+  Reabrir e Cancelar como texto no fim). Conferência de 8 itens feita; testado na demonstração (celular e computador).
+
+- `AcoesAgrupadas` também na OS, na nota emitida, na nota recebida, no pedido de compra e na OP (02/12); nomes
+  compridos quebram em 2 linhas no celular. Transferência ficou como estava (até 4 botões, já com Cancelar à esquerda).
+
+- Apps do celular (02/12): pedido e OS abertos pelos apps já caem nas fichas com `AcoesAgrupadas`; nos cartões dos
+  apps a mesma regra (uma ação cheia; WhatsApp, Ligar e Devolver com contorno e a cor só no ícone). Expedição já tem
+  uma ação por etapa, ficou igual.
+
+- Listas no celular (02/12): cartões do CrudPage (clientes, fornecedores, produtos, funcionários, técnicos) sem o
+  "Editar" repetido (o cartão abre); `CelulaAbrir` vira só a seta na borda direita do cartão (OS, notas, produção,
+  compras, transferências; CSS `.cel-abrir`, com `grid-column: auto` senão a posição conta da área da grade);
+  Propostas do Tiny sem a linha "Ver"; Garantias com botões de contorno e cor no ícone.
+
 ## Em andamento
-- Nada aberto.
+- Rodada de fechamento: testar a janela de avisos com um aviso de verdade (pedido aec3838c).
 
 ## Esperando a usuária
-- Testar no ERP no ar (com login) o Organizar: Início → Organizar → mover uma seção → Pronto (e, se quiser, "Usar para
-  toda a equipe"). Testado só no modo demonstração.
-- Olhar no celular, no ERP no ar, uma lista (ex.: Clientes) com as letras novas (texto 14 px, rótulos 12 px).
-- Pendente: no Sobre → Pedidos, mudar esses dois de "feito" para "precisa de você" com o que foi testado (o Supabase
-  não respondeu em 27/10).
+- Nada (08/11): os dois últimos (avisos do meio da tela e nota rejeitada no escuro) foram testados na demonstração e estão em "feito".
 
 ## Decisões da usuária
 - Cor primária: o ciano de sempre (cada pessoa pode trocar em Aparência).

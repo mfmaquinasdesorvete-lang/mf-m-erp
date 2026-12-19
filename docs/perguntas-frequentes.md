@@ -3,7 +3,7 @@
 > Documento gerado a partir do código do ERP com o comando `npx tsx scripts/gerar-docs.mjs`. Não edite à mão: mude o texto
 > na fonte (a lista de perguntas fica em scripts/docs/perguntas-frequentes.mjs; as respostas vêm de src/lib/esquemas.ts e src/lib/modulosDetalhe.ts) e gere de novo.
 
-**Atualizado em:** 27/10/2026 · **37 perguntas**.
+**Atualizado em:** 01/12/2026 · **37 perguntas**.
 
 As dúvidas mais comuns do dia a dia, com a resposta curta: o passo a passo, quem faz cada passo e em qual tela. Toque no nome de uma tela para ver tudo o que ela faz no documento [Módulos do ERP Line](modulos.md).
 
@@ -73,7 +73,7 @@ O cliente recebe a proposta, abre, aprova e o pedido já fica aprovado no ERP. P
 - **Proposta:** envio por WhatsApp ou e-mail com link; o ERP avisa quando o cliente abre, aprova ou recusa (com o motivo).
 - **PDF e WhatsApp:** proposta ou pedido em PDF com o nome do cliente; no Pix, vão o QR Code e o copia e cola.
 
-_Tela [Venda de Peças](modulos.md#venda-de-peças): menu Vendas → Venda de Peças. Quem pode abrir: Administrador, Vendas e Financeiro._
+_Tela [Venda de Peças](modulos.md#venda-de-peças): menu Vendas → Venda de Peças. Quem pode abrir: Administrador e Vendas._
 
 ### Como aprovo a venda e recebo o pagamento?
 
@@ -81,7 +81,7 @@ _Tela [Venda de Peças](modulos.md#venda-de-peças): menu Vendas → Venda de Pe
 - **Pagamento:** filtro por recebidas, a receber, recebidas em parte, vencidas e sem conta a receber, pelas contas do financeiro.
 - **Link de pagamento:** InfinitePay (Pix ou cartão) ou Mercado Pago (cartão); quando o cliente paga, a conta é baixada sozinha.
 
-_Tela [Venda de Peças](modulos.md#venda-de-peças): menu Vendas → Venda de Peças. Quem pode abrir: Administrador, Vendas e Financeiro._
+_Tela [Venda de Peças](modulos.md#venda-de-peças): menu Vendas → Venda de Peças. Quem pode abrir: Administrador e Vendas._
 
 ### Como emito a NF-e de uma venda?
 
@@ -89,7 +89,7 @@ _Tela [Venda de Peças](modulos.md#venda-de-peças): menu Vendas → Venda de Pe
 - **Emitir NF-e:** nota de um pedido aprovado ou nota direta, de saída ou de entrada (conserto, garantia, máquina usada, comodato).
 - **Conferência antes de enviar:** o ERP confere cliente, produtos e unidade e avisa se a nota sai valendo ou só como teste.
 
-_Tela [Venda de Peças](modulos.md#venda-de-peças): menu Vendas → Venda de Peças. Quem pode abrir: Administrador, Vendas e Financeiro._
+_Tela [Venda de Peças](modulos.md#venda-de-peças): menu Vendas → Venda de Peças. Quem pode abrir: Administrador e Vendas._
 
 _Tela [Notas fiscais](modulos.md#notas-fiscais): menu Fiscal → Notas fiscais. Quem pode abrir: Administrador, Vendas, Financeiro, Contador e Compras._
 
@@ -108,7 +108,7 @@ O cliente chega na loja, compra a peça e sai com o comprovante. Passo a passo:
 - **Finalizar (F2):** a venda fica entregue, o estoque da loja baixa e a conta entra recebida; se algo não fechar, nada é gravado.
 - **Atalhos de teclado:** F8 cliente, F9 vendedor e F2 finaliza; no computador o cursor já fica pronto para o leitor.
 
-_Tela [PDV (venda de balcão)](modulos.md#pdv-venda-de-balcão): Cartão rosa "PDV" no alto do menu (abre em outra aba); também pela busca do menu. Quem pode abrir: Administrador, Vendas e Financeiro._
+_Tela [PDV (venda de balcão)](modulos.md#pdv-venda-de-balcão): Cartão rosa "PDV" no alto do menu (abre em outra aba); também pela busca do menu. Quem pode abrir: Administrador e Vendas._
 
 ### Como vendo uma máquina?
 
@@ -140,7 +140,7 @@ A venda paga entra sozinha, a nota e o rastreio voltam para o Mercado Livre e o 
 - **Vendas automáticas:** cada venda paga no Mercado Livre entra sozinha no ERP como pedido, pelo aviso que o Mercado Livre manda.
 - **Envio do estoque:** o anúncio mostra o estoque da unidade e muda em até 5 minutos; kit conta o que dá para montar.
 
-_Tela [Loja online e marketplace](modulos.md#loja-online-e-marketplace): menu Vendas → Loja online e marketplace. Quem pode abrir: Administrador, Vendas, Financeiro e Marketplaces._
+_Tela [Loja online e marketplace](modulos.md#loja-online-e-marketplace): menu Vendas → Loja online e marketplace. Quem pode abrir: Administrador, Vendas e Marketplaces._
 
 ### Como funciona a comissão do vendedor?
 
@@ -157,7 +157,7 @@ Da venda com vendedor à comissão paga, calculada sozinha e sem planilha. Passo
 - **Comissão automática:** escolhido o vendedor no pedido, a comissão sai sozinha, item a item, pelas regras dele.
 - **Quando sai:** no recebimento (a cada parcela paga), no faturamento (na aprovação) ou misto (uma parte na aprovação e o resto nas parcelas).
 
-_Tela [Comissões](modulos.md#comissões): menu Gestão → Comissões. Quem pode abrir: Administrador, Vendas e Financeiro._
+_Tela [Comissões](modulos.md#comissões): menu Gestão → Comissões. Quem pode abrir: Administrador e Vendas._
 
 ## Clientes
 
@@ -175,7 +175,7 @@ O cadastro passo a passo, conferido na Receita, sem repetir quem já existe. Pas
 - **Cliente novo passo a passo:** quem é (com a Receita e o aviso de já cadastrado), contato, endereço, venda e revisão.
 - **Receita:** o CNPJ preenche nome, inscrição estadual e endereço e mostra situação, Simples ou MEI, atividade e porte.
 
-_Tela [Clientes](modulos.md#clientes): menu Cadastros → Clientes. Quem pode abrir: Administrador, Vendas, Financeiro e Técnico._
+_Tela [Clientes](modulos.md#clientes): menu Cadastros → Clientes. Quem pode abrir: Administrador e Vendas._
 
 ### Como peço para o cliente conferir e assinar a ficha?
 
@@ -188,7 +188,7 @@ Pela página **Ficha cadastral**, que abre por um link, sem entrar no ERP. O cli
 
 [Tudo do cliente](modulos.md#tudo-do-cliente): Busca pelo CNPJ, CPF ou nome, confirma quem é e junta numa página só tudo do cliente: vendas, propostas, notas, contas, extrato dos bancos, recibos, OS, máquinas e fretes.
 
-_Tela [Tudo do cliente](modulos.md#tudo-do-cliente): menu Cadastros → Tudo do cliente. Quem pode abrir: Administrador, Vendas, Financeiro e Técnico._
+_Tela [Tudo do cliente](modulos.md#tudo-do-cliente): menu Cadastros → Tudo do cliente. Quem pode abrir: Administrador e Vendas._
 
 ### Como o cliente paga uma conta em aberto sozinho?
 
@@ -206,7 +206,7 @@ Pela página **Página do cliente**, que abre por um link, sem entrar no ERP. Co
 - **Embalar:** informa volumes, peso e transportadora (ou retirada / entrega própria) e abre o editor de etiquetas.
 - **Despachar:** exige a NF-e autorizada; grava a transportadora e o rastreio, e o cliente recebe o aviso por e-mail com o código.
 
-_Tela [Separação e embalagem](modulos.md#separação-e-embalagem): menu Logística → Separação e embalagem. Quem pode abrir: Administrador, Vendas, Financeiro e Expedição._
+_Tela [Separação e embalagem](modulos.md#separação-e-embalagem): menu Logística → Separação e embalagem. Quem pode abrir: Administrador, Vendas e Expedição._
 
 ### Como cotar o frete?
 
@@ -214,7 +214,7 @@ _Tela [Separação e embalagem](modulos.md#separação-e-embalagem): menu Logís
 - **Cotações lado a lado:** valor, prazo, validade, versão da tabela e adicionais (TDE, TRT, GRIS, pedágio…); escolher a mais cara pede justificativa.
 - **Agendar a coleta:** dias de coleta da transportadora em botões, manhã ou tarde, urgência, nº da coleta e o pedido pronto para o WhatsApp.
 
-_Tela [Fretes e envios](modulos.md#fretes-e-envios): menu Logística → Fretes e envios. Quem pode abrir: Administrador, Vendas e Financeiro._
+_Tela [Fretes e envios](modulos.md#fretes-e-envios): menu Logística → Fretes e envios. Quem pode abrir: Administrador e Vendas._
 
 ### Como mando o código de rastreio ao cliente?
 
@@ -229,7 +229,7 @@ O cliente sabe onde está o pedido sem precisar perguntar. Passo a passo:
 
 - **Mandar pelo WhatsApp:** mensagem pronta com o nome do cliente, nº do pedido, transportadora, código, previsão e o link de rastreio.
 
-_Tela [Rastreio das entregas](modulos.md#rastreio-das-entregas): menu Logística → Rastreio das entregas. Quem pode abrir: Administrador, Vendas e Financeiro._
+_Tela [Rastreio das entregas](modulos.md#rastreio-das-entregas): menu Logística → Rastreio das entregas. Quem pode abrir: Administrador e Vendas._
 
 ## Assistência
 
@@ -250,14 +250,14 @@ Do chamado do cliente à máquina de volta e à próxima preventiva. Passo a pas
 - **Garantia na hora:** mostra as máquinas do cliente (cadastro e notas emitidas) e se estão na garantia; fora dela, lança a taxa do diagnóstico por vídeo.
 - **Checklist de recepção:** cabo, torneiras, bandeja, tampa, painel, batedor, limpeza e acessórios, com OK ou Atenção e observação.
 
-_Tela [Ordens de serviço](modulos.md#ordens-de-serviço): menu Assistência → Ordens de serviço. Quem pode abrir: Administrador, Vendas, Financeiro e Técnico._
+_Tela [Ordens de serviço](modulos.md#ordens-de-serviço): menu Assistência → Ordens de serviço. Quem pode abrir: Administrador e Técnico._
 
 ### Como sei se a máquina do cliente está na garantia?
 
 - **Máquinas vendidas:** cada máquina de pedido aprovado entra sozinha, uma linha por máquina, com o nº de série, a garantia e a próxima preventiva calculadas.
 - **Cartões que filtram:** em garantia, garantia vence em 30 dias, fora da garantia, preventiva atrasada e preventiva nos próximos 30 dias.
 
-_Tela [Garantias e preventivas](modulos.md#garantias-e-preventivas): menu Assistência → Garantias e preventivas. Quem pode abrir: Administrador, Vendas, Financeiro e Técnico._
+_Tela [Garantias e preventivas](modulos.md#garantias-e-preventivas): menu Assistência → Garantias e preventivas. Quem pode abrir: Só administrador._
 
 ### Como lembro os clientes da preventiva?
 
@@ -273,7 +273,7 @@ Depois da venda: o ERP lembra a preventiva e cuida da garantia de cada máquina.
 - **Lembrar clientes:** fila do dia com as preventivas vencidas ou dos próximos 15 dias; enviar o lembrete tira a máquina da fila por 7 dias.
 - **WhatsApp com mensagem pronta:** lembra a preventiva, avisa que a garantia está acabando ou pergunta se está tudo certo com a máquina.
 
-_Tela [Garantias e preventivas](modulos.md#garantias-e-preventivas): menu Assistência → Garantias e preventivas. Quem pode abrir: Administrador, Vendas, Financeiro e Técnico._
+_Tela [Garantias e preventivas](modulos.md#garantias-e-preventivas): menu Assistência → Garantias e preventivas. Quem pode abrir: Só administrador._
 
 ### Como emito a nota de serviço (NFS-e) da OS?
 
@@ -306,7 +306,7 @@ Da falta no estoque ao pagamento aprovado e conciliado. Passo a passo:
 - **Cotação por e-mail e WhatsApp:** cada fornecedor recebe o seu link e responde preço, prazo, frete e condições online, sem login, ou avisa que não cota.
 - **Mapa comparativo:** preços lado a lado por item, com o vencedor marcado; os vencedores viram ordens de compra com um clique.
 
-_Tela [Compras e cotações](modulos.md#compras-e-cotações): menu Fábrica e estoque → Compras e cotações. Quem pode abrir: Administrador, Vendas, Financeiro, Técnico e Compras._
+_Tela [Compras e cotações](modulos.md#compras-e-cotações): menu Fábrica e estoque → Compras e cotações. Quem pode abrir: Administrador e Compras._
 
 ### Como abro uma ordem de produção (OP)?
 
@@ -324,14 +324,14 @@ Da necessidade (venda ou estoque) à máquina testada e pronta no estoque. Passo
 - **Peças necessárias:** para cada peça, quanto precisa, quanto há no estoque, o reservado em outras OPs, o que está a caminho e quanto falta.
 - **Pedir as peças que faltam:** cria uma ordem de compra em cotação por fornecedor preferido, já com as quantidades.
 
-_Tela [Produção](modulos.md#produção): menu Fábrica e estoque → Produção. Quem pode abrir: Administrador, Vendas, Financeiro e Técnico._
+_Tela [Produção](modulos.md#produção): menu Fábrica e estoque → Produção. Quem pode abrir: Só administrador._
 
 ### Como registro o teste do giga de uma máquina?
 
 - **Lançar teste na bancada:** máquina, número de série (sugere os das OPs), OP, operador, giga usada e unidade, pensado para celular e tablet.
 - **Resultado em botões grandes:** Aprovado ou Reprovado em cada teste; as medidas são opcionais e o ERP sugere o resultado pelo limite.
 
-_Tela [Teste do giga (REG-006)](modulos.md#teste-do-giga-reg-006): menu Assistência → Teste do giga (REG-006). Quem pode abrir: Administrador, Financeiro, Técnico e Só o giga._
+_Tela [Teste do giga (REG-006)](modulos.md#teste-do-giga-reg-006): menu Assistência → Teste do giga (REG-006). Quem pode abrir: Administrador e Só o giga._
 
 ### Como mando mercadoria de SC para SP?
 
@@ -348,7 +348,7 @@ Mercadoria que sai da matriz para a filial, com a nota certa nas duas pontas. Pa
 - **Aba Contagem:** inventário às cegas (o saldo fica escondido), mostra as divergências, pede justificativa e só então ajusta o estoque.
 - **Movimentar estoque:** entrada ou ajuste por unidade, com motivo; saída que não é venda vai pela baixa com motivo fiscal (perda, quebra, uso interno…).
 
-_Tela [Produtos e estoque](modulos.md#produtos-e-estoque): menu Fábrica e estoque → Produtos e estoque. Quem pode abrir: Administrador, Vendas, Financeiro, Técnico, Marketplaces e Compras._
+_Tela [Produtos e estoque](modulos.md#produtos-e-estoque): menu Fábrica e estoque → Produtos e estoque. Quem pode abrir: Administrador, Vendas, Marketplaces e Compras._
 
 ## Financeiro
 
@@ -367,14 +367,14 @@ Do boleto ou da nota do fornecedor ao pagamento aprovado e conferido no extrato.
 - **Boleto lido:** colar a linha digitável preenche valor e vencimento, confere se o boleto já foi pago e calcula multa e juros do atraso.
 - **Trava contra golpe:** fornecedor marcado como golpe aparece com aviso e a conta dele não pode ser paga.
 
-_Tela [Contas a pagar e receber](modulos.md#contas-a-pagar-e-receber): menu Financeiro → Contas a pagar e receber. Quem pode abrir: Administrador, Vendas, Financeiro e Contador._
+_Tela [Contas a pagar e receber](modulos.md#contas-a-pagar-e-receber): menu Financeiro → Contas a pagar e receber. Quem pode abrir: Administrador, Financeiro e Contador._
 
 ### Por que a conta ainda não pode ser paga?
 
 - **Trava no pagamento:** conta a pagar só é paga depois de aprovada; o mês só fecha com tudo aprovado e validado, ou com a justificativa escrita.
 - **1ª e 2ª revisão:** quem lançou não faz a 1ª; o administrador pode fazer qualquer uma, mas nunca as duas na mesma conta.
 
-_Tela [Aprovações](modulos.md#aprovações): menu Financeiro → Aprovações. Quem pode abrir: Administrador, Vendas, Financeiro e Contador._
+_Tela [Aprovações](modulos.md#aprovações): menu Financeiro → Aprovações. Quem pode abrir: Administrador, Financeiro e Contador._
 
 ### Como cobro um cliente atrasado?
 
@@ -391,7 +391,7 @@ Da conta a receber ao dinheiro no banco, com lembretes automáticos. Passo a pas
 - **Cobrar no WhatsApp:** mensagem pronta com valor, vencimento, Pix copia e cola e o link da página do cliente com a segunda via.
 - **Régua de cobrança automática:** os e-mails saem sozinhos às 8h e o WhatsApp oficial manda sem clique; o que sai e quando se ajusta em Configurações.
 
-_Tela [Contas a pagar e receber](modulos.md#contas-a-pagar-e-receber): menu Financeiro → Contas a pagar e receber. Quem pode abrir: Administrador, Vendas, Financeiro e Contador._
+_Tela [Contas a pagar e receber](modulos.md#contas-a-pagar-e-receber): menu Financeiro → Contas a pagar e receber. Quem pode abrir: Administrador, Financeiro e Contador._
 
 ### Como importo o extrato do banco e concilio?
 
@@ -473,7 +473,7 @@ O que precisa estar certo para o contador fechar o mês sem pedir nada de volta.
 - **Baixar pacote:** XML das notas emitidas, canceladas e recebidas, cartas, inutilizações e planilhas por CFOP, de notas e de contas.
 - **Fechar o mês:** contador ou administrador trava pagamentos e recebimentos do mês; com pendência, só fecha com justificativa escrita.
 
-_Tela [Painel do contador](modulos.md#painel-do-contador): menu Fiscal → Painel do contador. Quem pode abrir: Administrador, Financeiro e Contador._
+_Tela [Painel do contador](modulos.md#painel-do-contador): menu Fiscal → Painel do contador. Quem pode abrir: Administrador e Contador._
 
 ### Como acompanho um parcelamento de imposto?
 

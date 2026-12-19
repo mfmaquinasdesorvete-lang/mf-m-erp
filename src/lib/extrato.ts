@@ -13,6 +13,9 @@ export type ResultadoExtrato = {
   saldoData?: string | null;
   banco?: string | null;
   conta?: string | null;
+  /** só OFX: o período que o arquivo cobre, mesmo sem lançamento */
+  periodoInicio?: string | null;
+  periodoFim?: string | null;
   /** só CSV: cabeçalho e o mapeamento das colunas usado (pode ser trocado na tela) */
   csv?: { cabecalho: string[]; registros: string[][]; mapa: MapaCsv };
 };
@@ -120,4 +123,58 @@ function hash(s: string) {
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
   return (h >>> 0).toString(16).padStart(8, "0");
+}
+
+/* ------------------------------ Conta do arquivo ------------------------------ */
+
+type ContaParaReconhecer = { id: string; nome: string; numero?: string | null; banco?: string | null; etiqueta?: string | null };
+const so = (s: string | null | undefined) => String(s ?? "").replace(/\D/g, "");
+/** Mesmo número de conta: um termina no outro, com ou sem o dígito verificador (o OFX da InfinitePay vem sem ele). */
+function mesmaConta(a: string, b: string): boolean {
+  if (a.length < 4 || b.length < 4) return false;
+  return [a, a.slice(0, -1)].some((x) => [b, b.slice(0, -1)].some((y) => x.length >= 4 && y.length >= 4 && (x.endsWith(y) || y.endsWith(x))));
+}
+const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+// palavras que não ajudam a achar a conta ("banco", "conta", a sigla da unidade…)
+const GENERICAS = new Set(["banco", "conta", "extrato", "cartao", "pagamento", "pagamentos", "sc", "sp", "mf"]);
+
+/**
+ * Conta bancária de um extrato importado (pedido de 28/10: o OFX "Infinit fa" caiu na primeira conta da lista).
+ * 1º o número da conta que vem no OFX; 2º as palavras do nome da conta no nome do arquivo ("infinit" vale por
+ * "infinite"/"infinitepay", "fabiano" acha "Infinite SP - FABIANO"). Só devolve quando uma conta ganha sozinha;
+ * empate ou nada encontrado = null, e a tela obriga a escolher.
+ */
+export function contaDoArquivo(nomeArquivo: string, numeroOfx: string | null | undefined, contas: ContaParaReconhecer[]): string | null {
+  const n = so(numeroOfx);
+  if (n.length >= 4) {
+    const porNumero = contas.filter((c) => mesmaConta(n, so(c.numero)));
+    if (porNumero.length === 1) return porNumero[0].id;
+  }
+  const arq = semAcento(nomeArquivo).replace(/infinit(e|epay)?/g, "infinite");
+  const pontos = contas.map((c) => {
+    const palavras = semAcento(`${c.nome} ${c.etiqueta ?? ""} ${c.banco === "infinitepay" ? "infinite" : c.banco ?? ""}`)
+      .replace(/infinit(e|epay)?/g, "infinite").split(/[^a-z0-9]+/).filter((p) => p.length >= 3 && !GENERICAS.has(p));
+    return { id: c.id, pontos: new Set(palavras.filter((p) => arq.includes(p))).size };
+  }).filter((x) => x.pontos > 0).sort((a, b) => b.pontos - a.pontos);
+  if (!pontos.length || (pontos.length > 1 && pontos[0].pontos === pontos[1].pontos)) return null;
+  return pontos[0].id;
+}
+
+/** Trava de conta errada antes de importar (28/10, "isso não pode acontecer"): bloqueio = não deixa importar;
+ * avisos = pede confirmação. */
+export function conferirContaDoExtrato(
+  r: { conta?: string | null; linhas: { descricao: string }[] },
+  conta: { nome: string; numero?: string | null; banco?: string | null } | null | undefined,
+): { bloqueio: string | null; avisos: string[] } {
+  if (!conta) return { bloqueio: "Escolha a conta deste extrato.", avisos: [] };
+  const avisos: string[] = [];
+  const doArquivo = so(r.conta), daConta = so(conta.numero);
+  if (doArquivo.length >= 4 && daConta.length >= 4 && !mesmaConta(doArquivo, daConta)) {
+    return { bloqueio: `Este arquivo é da conta ${r.conta}, não da “${conta.nome}” (${conta.numero}). Escolha a conta certa.`, avisos };
+  }
+  if (doArquivo.length >= 4 && daConta.length < 4) avisos.push(`O arquivo é da conta ${r.conta} e a “${conta.nome}” não tem o número cadastrado para conferir.`);
+  if (conta.banco === "inter") avisos.push(`A “${conta.nome}” recebe o extrato sozinha pela ligação com o Inter: importar arquivo nela é estranho.`);
+  const cartaoInfinite = r.linhas.filter((l) => /·\s*mfmaquinas\s*$/i.test(l.descricao)).length;
+  if (cartaoInfinite && conta.banco !== "infinitepay") avisos.push(`${cartaoInfinite} ${cartaoInfinite === 1 ? "lançamento é" : "lançamentos são"} do cartão InfinitePay (“· mfmaquinas”), mas a conta escolhida não é InfinitePay.`);
+  return { bloqueio: null, avisos };
 }

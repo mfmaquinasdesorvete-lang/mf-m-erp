@@ -22,6 +22,8 @@ type Resultado = "enviados" | "em_dia" | "aguardando" | "erros";
 
 /** Limite de tempo de uma execução (a função tem uns 150 s; o agendamento chama de novo em 5 minutos). */
 const LIMITE_MS = 100_000;
+/** Lê de novo o anúncio no Mercado Livre quando a última leitura passou disso. */
+const RELER_MS = 20 * 60 * 60 * 1000;
 const pausa = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 400);
 
@@ -109,14 +111,16 @@ async function falhou(db: SupabaseClient, f: ItemFila, e: unknown): Promise<Resu
 async function enviarUm(db: SupabaseClient, cfg: ConfigEnvio, d: Dados | undefined, f: ItemFila, token: string): Promise<Resultado> {
   if (!d || !d.produto_id) { await tirarDaFila(db, f); return "em_dia"; }
 
-  // primeira vez: lê o anúncio (o preço de lá vale de referência para a trava; Full e variações)
-  if (!d.lido_em) {
+  // lê o anúncio na primeira vez e depois uma vez por dia (a conferência diária passa por todos): o preço de lá vale de
+  // referência para a trava; a situação, o motivo da pausa e o estoque de lá mostram o anúncio como está hoje
+  if (!d.lido_em || Date.now() - Date.parse(d.lido_em) > RELER_MS) {
     try {
       const item = await comEspera(() => chamarML(`/items/${encodeURIComponent(d.ml_item_id)}?include_attributes=all`, token));
       const linha = anunciosDoItem(item).find((x) => x.variation_id === (d.variation_id ?? "")) ?? null;
       const lido = {
         preco_ml: linha?.preco ?? null, estoque_ml: linha?.estoque ?? null,
         status_ml: item?.status ?? null, logistica: item?.shipping?.logistic_type ?? null, lido_em: new Date().toISOString(),
+        status_motivo: Array.isArray(item?.sub_status) && item.sub_status.length ? item.sub_status.join(", ") : null,
       };
       await gravar(db, d.anuncio_id, lido);
       Object.assign(d, lido);
@@ -135,6 +139,8 @@ async function enviarUm(db: SupabaseClient, cfg: ConfigEnvio, d: Dados | undefin
   }
 
   const plano = planejarEnvio(cfg, d, { forcar: f.forcar });
+  // o anúncio está com outro estoque (ex.: vendeu a última unidade e o Mercado Livre pausou): manda de novo
+  if (plano.estoque !== null && !plano.enviarEstoque && d.estoque_ml != null && Number(d.estoque_ml) !== plano.estoque) plano.enviarEstoque = true;
   const erros: string[] = plano.erro ? [plano.erro] : [];
   const corpo: Record<string, number> = {};
   if (plano.enviarEstoque && plano.estoque !== null) corpo.available_quantity = plano.estoque;
@@ -174,7 +180,7 @@ async function enviarUm(db: SupabaseClient, cfg: ConfigEnvio, d: Dados | undefin
     preco_pendente_de: plano.travado?.de ?? null,
     erro: erros.length ? erros.join(" · ").slice(0, 500) : null,
     erro_em: erros.length ? agora : null,
-    ...(foiEstoque ? { ultimo_estoque: plano.estoque, estoque_enviado_em: agora } : {}),
+    ...(foiEstoque ? { ultimo_estoque: plano.estoque, estoque_ml: plano.estoque, estoque_enviado_em: agora } : {}),
     ...(foiPreco ? { ultimo_preco: plano.preco, preco_enviado_em: agora, preco_aprovado: null } : {}),
   });
   await tirarDaFila(db, f);

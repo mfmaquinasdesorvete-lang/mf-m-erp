@@ -241,7 +241,7 @@ export function estoqueParado(produtos: ProdutoG[], vendas: Venda[], hoje: strin
 
 export type Gargalo = { chave: string; titulo: string; qtd: number; valor?: number; detalhe: string; rota: string; nivel: "erro" | "alerta" | "info" };
 type DadosGargalo = {
-  pedidos: { id: string; numero: number; status: string; valor_total: number; created_at: string; aprovado_em?: string | null; proposta_status?: string | null; notas?: { status: string; ambiente?: string | null }[] }[];
+  pedidos: { id: string; numero: number; status: string; valor_total: number; created_at: string; aprovado_em?: string | null; proposta_status?: string | null; origem?: string | null; notas?: { status: string; ambiente?: string | null }[] }[];
   expedicoes: { status: string; created_at: string }[];
   oss: { status: string; data_entrada: string }[];
   compras: { status: string; created_at: string; previsao_entrega?: string | null; valor_total?: number }[];
@@ -265,7 +265,8 @@ export function gargalos(d: DadosGargalo, hoje: string): Gargalo[] {
     detalhe: "Sem resposta do cliente: ligue ou mande mensagem antes que esfriem." });
 
   const notaValida = (p: DadosGargalo["pedidos"][number]) => (p.notas ?? []).some((n) => n.status === "autorizada" && n.ambiente !== "homologacao");
-  const semNf = d.pedidos.filter((p) => p.status === "aprovado" && !notaValida(p) && dias(p.aprovado_em ?? p.created_at, hoje) > 2);
+  // venda do Mercado Livre: a nota é emitida por ele (decisão de 01/12), não pelo ERP
+  const semNf = d.pedidos.filter((p) => p.status === "aprovado" && p.origem !== "marketplace" && !notaValida(p) && dias(p.aprovado_em ?? p.created_at, hoje) > 2);
   add({ chave: "sem_nf", titulo: "Vendas aprovadas sem nota fiscal há mais de 2 dias", qtd: semNf.length, valor: total(semNf), rota: "/fluxo", nivel: "erro",
     detalhe: "Venda parada antes do faturamento: emita a NF-e ou veja o que está faltando." });
 

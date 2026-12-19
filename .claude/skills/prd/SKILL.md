@@ -25,7 +25,7 @@ Cuido do cadastro de produtos da MF: dados completos e certos, sem repetidos, co
   `historico_custos`, `itens_notas_fornecedor`, `ligar_itens_fornecedor`.
 
 ## Não faço (levo para outro chat)
-- Importação do Tiny (planilha `src/components/ImportarProdutos.tsx`, `importar_produtos`, kits do Tiny) → TIN.
+- Importação do Tiny (planilha `src/components/ImportarProdutos.tsx`, `importar_produtos`, kits do Tiny) → GER.
 - Anúncios, Mercado Livre, loja online e preço por canal → MKT.
 - Regras fiscais, notas e NCM para imposto → FIS (aqui o NCM é cadastro; quem confirma o imposto é o FIS).
 - Estoque, contagem, compras, produção, vendas e máquinas vendidas → GER.
@@ -72,3 +72,18 @@ Cuido do cadastro de produtos da MF: dados completos e certos, sem repetidos, co
   não reativar em massa.
 - Custo de peça feita aqui (chave extratora, vedações, pás) não vem de nota de fornecedor: pedir à usuária ou à ficha técnica.
 - SKU novo: próximo número livre contando `produtos.sku`, `produto_skus` e `codigos_alternativos` (SKU nunca se reaproveita).
+- Prefixos de insumo: CP-ELE, CP-EST, CP-REF, CP-MEC, CP-CIL, CP-PLA, CP-CON (consumíveis) e CP-MAT (matéria-prima
+  de metal, ex.: barras de inox e ferro chato).
+- Item "sem cadastro" pode já existir nas compras: cruzar com `pedido_compra_itens` (muitas linhas sem `produto_id`) e
+  `nfe_recebida_itens` antes de dizer que falta ou de criar produto (descrição do fornecedor, ex.: "CABO FLEXIVEL 750V" = fio).
+- Gatilho `ab_produto_componente_venda`: insumo não vendável fica com preço de venda = custo. Peça que se vende
+  (ex.: chave extratora) tem de ser tipo peça e vendável, senão o preço some.
+- O DRE usa o custo do cadastro no dia da venda; kit precisa do custo gravado (soma das peças), senão entra como zero.
+- Custo de kit gravado (soma das peças) fica velho quando o custo de uma peça muda: depois de mexer em custo de peça,
+  recalcular os kits que a usam (update com soma de kit_componentes x preco_custo).
+- A inativação da base antiga (24/10) pegou peças que ainda estão nas fichas das máquinas: antes de inativar, ver se o
+  produto está em `produto_componentes` ou `kit_componentes` de produto ativo.
+- Custo de peça antiga sem nota no ERP: procurar as NF da My Frost no Gmail (XML anexo; ler com get_message RAW, que
+  salva em arquivo quando é grande, e tirar cProd/xProd/vUnCom do XML). Não colar o RAW na conversa: gasta muito.
+- Código do fornecedor ligado ao produto errado dá custo errado (ex.: AON005 da BMD é o-ring 26 x 3,53, não o anel branco
+  chato). Antes de usar o preço de uma nota como custo, comparar a descrição da nota com o produto.

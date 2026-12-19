@@ -3,7 +3,7 @@
 > Documento gerado a partir do código do ERP com o comando `npx tsx scripts/gerar-docs.mjs`. Não edite à mão: mude o texto
 > na fonte (src/lib/permissoes.ts, src/lib/menu.ts, src/lib/modulosDetalhe.ts e src/lib/esquemas.ts) e gere de novo.
 
-**Atualizado em:** 27/10/2026 · **9 perfis**.
+**Atualizado em:** 01/12/2026 · **9 perfis**.
 
 Um guia curto para cada função da empresa: as telas que a pessoa abre, o que ela pode criar ou alterar, os atalhos do celular e os processos em que ela entra. Para saber tudo o que uma tela faz, toque no nome dela: abre o documento [Módulos do ERP Line](modulos.md).
 
@@ -60,7 +60,7 @@ _Pedidos, PDV, clientes, cobranças e NF-e das vendas._
   - Cotar e aprovar frete
   - Separar, conferir, embalar e despachar pedidos
 
-### Telas que abre (47)
+### Telas que abre (32)
 
 **Início**
 
@@ -70,6 +70,7 @@ _Pedidos, PDV, clientes, cobranças e NF-e das vendas._
 **Vendas**
 
 - [Painel de vendas](modulos.md#painel-de-vendas): Quanto vendeu, de onde veio e o que está parado no caminho.
+- [Oportunidades (CRM)](modulos.md#oportunidades-crm): Acompanhar cada contato até virar venda, sem esquecer ninguém.
 - [Venda de Peças](modulos.md#venda-de-peças): Do orçamento à entrega, sem perder nenhuma venda.
 - [Venda de Máquinas](modulos.md#venda-de-máquinas): Cada máquina vendida acompanhada da proposta até a nota.
 - [Loja online e marketplace](modulos.md#loja-online-e-marketplace): Cadastros prontos para anunciar e o Mercado Livre em dia.
@@ -81,9 +82,8 @@ _Pedidos, PDV, clientes, cobranças e NF-e das vendas._
 - [Painel dos clientes](modulos.md#painel-dos-clientes): Quem são os clientes, quem sumiu e o que falta nos cadastros.
 - [Clientes](modulos.md#clientes): Cada cliente completo, conferido e com todo o histórico à mão.
 - [Tudo do cliente](modulos.md#tudo-do-cliente): Tudo de um cliente numa página só, a partir do CNPJ, CPF ou nome.
-- [Técnicos](modulos.md#técnicos): Saber na hora quem atende o cliente em cada cidade.
-- [Fornecedores](modulos.md#fornecedores): Fornecedores conferidos e protegidos contra pagamento a golpista.
 - [Serviços](modulos.md#serviços): Preço de cada serviço padronizado para a OS e para a venda.
+- [Máquinas](modulos.md#máquinas): Cada modelo de máquina completo: peças, custo, manuais e clientes.
 
 **Logística**
 
@@ -91,23 +91,11 @@ _Pedidos, PDV, clientes, cobranças e NF-e das vendas._
 - [Separação e embalagem](modulos.md#separação-e-embalagem): Separe, confira e despache sem erro, direto no tablet do galpão.
 - [Fretes e envios](modulos.md#fretes-e-envios): Pague o frete certo e saiba onde está cada carga.
 - [Rastreio das entregas](modulos.md#rastreio-das-entregas): O cliente sabe onde está o pedido sem precisar perguntar.
-- [Transportadoras](modulos.md#transportadoras): Transportadoras e contatos num lugar só, prontos para cotar.
 - [Embalagens](modulos.md#embalagens): Cadastre as caixas uma vez e cote o frete sem medir de novo.
-
-**Assistência**
-
-- [Painel da assistência](modulos.md#painel-da-assistência): Saiba na hora o que está parado na oficina e por quê.
-- [Ordens de serviço](modulos.md#ordens-de-serviço): Da recepção à entrega, cada conserto registrado e cobrado.
-- [Garantias e preventivas](modulos.md#garantias-e-preventivas): Nenhuma garantia ou preventiva esquecida: o cliente é lembrado.
-- [Máquinas](modulos.md#máquinas): Cada modelo de máquina completo: peças, custo, manuais e clientes.
 
 **Fábrica e estoque**
 
-- [Painel da fábrica](modulos.md#painel-da-fábrica): Veja a fábrica de relance: o que monta, o que falta e o que comprar.
 - [Produtos e estoque](modulos.md#produtos-e-estoque): Cadastro limpo, estoque certo em SC e SP e preço com margem.
-- [Produção](modulos.md#produção): Monte as máquinas no prazo, sem parar por falta de peça.
-- [Compras e cotações](modulos.md#compras-e-cotações): Compre certo, no preço certo, para SC ou SP.
-- [Acompanhamento de compras](modulos.md#acompanhamento-de-compras): Cada peça pedida: ordem de compra, nota, transporte e chegada.
 - [Transferências SC ↔ SP](modulos.md#transferências-sc--sp): Mande máquinas e peças entre SC e SP com nota e estoque certos.
 - [Painel das máquinas](modulos.md#painel-das-máquinas): Saiba quais máquinas produzir antes de faltar para vender.
 - [Painel dos produtos](modulos.md#painel-dos-produtos): Descubra o que vende, o que dá lucro e o que vai faltar.
@@ -115,19 +103,10 @@ _Pedidos, PDV, clientes, cobranças e NF-e das vendas._
 - [Tornearia (usinadas)](modulos.md#tornearia-usinadas): As peças usinadas na tornearia, numa lista só.
 - [Insumos](modulos.md#insumos): O que vai dentro das máquinas, separado do que se vende.
 
-**Financeiro**
-
-- [Painel do financeiro](modulos.md#painel-do-financeiro): Quanto tem, quanto entrou e saiu e quem deve, numa tela só.
-- [Contas a pagar e receber](modulos.md#contas-a-pagar-e-receber): Todas as contas da empresa em ordem, do lançamento ao pagamento.
-- [Aprovações](modulos.md#aprovações): Nenhuma conta é paga sem passar por quem confere.
-- [Gastos separados](modulos.md#gastos-separados): Cada tipo de gasto separado, somando todas as contas da empresa.
-- [Formas de pagamento](modulos.md#formas-de-pagamento): Condições e taxas de pagamento num lugar só, iguais em todo o ERP.
-
 **Fiscal**
 
 - [Painel fiscal](modulos.md#painel-fiscal): As notas e os impostos do período num só olhar.
 - [Notas fiscais](modulos.md#notas-fiscais): Toda nota emitida e recebida num lugar só.
-- [Impostos pagos](modulos.md#impostos-pagos): Todo imposto pago, de todas as contas, num lugar só.
 
 **Gestão**
 
@@ -156,7 +135,7 @@ Nos esquemas, este perfil é **Vendas**. Os passos dele em cada processo (só os
 
 ## Financeiro
 
-_Contas a pagar/receber, notas fiscais, estoque, compras e fornecedores._
+_Contas a pagar/receber, bancos, notas fiscais, fornecedores, relatórios e salários._
 
 - **Atalhos na barra do celular:** Início · Contas a pagar e receber · Bancos e conciliação · Notas fiscais
 - **O que pode criar ou alterar:**
@@ -176,61 +155,15 @@ _Contas a pagar/receber, notas fiscais, estoque, compras e fornecedores._
   - Configurar a NFS-e
   - Separar, conferir, embalar e despachar pedidos
 
-### Telas que abre (65)
-
-**Início**
-
-- [Início](modulos.md#início-1): O dia da empresa num olhar, com o que pede atenção primeiro.
-- [Caixa de e-mail](modulos.md#caixa-de-e-mail): O e-mail da empresa dentro do ERP, já ligado a clientes e notas.
-
-**Vendas**
-
-- [Painel de vendas](modulos.md#painel-de-vendas): Quanto vendeu, de onde veio e o que está parado no caminho.
-- [Venda de Peças](modulos.md#venda-de-peças): Do orçamento à entrega, sem perder nenhuma venda.
-- [Venda de Máquinas](modulos.md#venda-de-máquinas): Cada máquina vendida acompanhada da proposta até a nota.
-- [Loja online e marketplace](modulos.md#loja-online-e-marketplace): Cadastros prontos para anunciar e o Mercado Livre em dia.
-- [Gestão de preços](modulos.md#gestão-de-preços): Os preços num lugar só: o que revisar, as regras e as tabelas.
-- [PDV (venda de balcão)](modulos.md#pdv-venda-de-balcão): Venda de balcão rápida, com leitor de código e comprovante na hora.
+### Telas que abre (22)
 
 **Cadastros**
 
-- [Painel dos clientes](modulos.md#painel-dos-clientes): Quem são os clientes, quem sumiu e o que falta nos cadastros.
-- [Clientes](modulos.md#clientes): Cada cliente completo, conferido e com todo o histórico à mão.
-- [Tudo do cliente](modulos.md#tudo-do-cliente): Tudo de um cliente numa página só, a partir do CNPJ, CPF ou nome.
-- [Técnicos](modulos.md#técnicos): Saber na hora quem atende o cliente em cada cidade.
 - [Fornecedores](modulos.md#fornecedores): Fornecedores conferidos e protegidos contra pagamento a golpista.
-- [Serviços](modulos.md#serviços): Preço de cada serviço padronizado para a OS e para a venda.
 
 **Logística**
 
-- [Fluxo de pedidos](modulos.md#fluxo-de-pedidos): Veja cada venda do orçamento à entrega, com o próximo passo.
-- [Separação e embalagem](modulos.md#separação-e-embalagem): Separe, confira e despache sem erro, direto no tablet do galpão.
-- [Fretes e envios](modulos.md#fretes-e-envios): Pague o frete certo e saiba onde está cada carga.
-- [Rastreio das entregas](modulos.md#rastreio-das-entregas): O cliente sabe onde está o pedido sem precisar perguntar.
 - [Transportadoras](modulos.md#transportadoras): Transportadoras e contatos num lugar só, prontos para cotar.
-- [Embalagens](modulos.md#embalagens): Cadastre as caixas uma vez e cote o frete sem medir de novo.
-
-**Assistência**
-
-- [Painel da assistência](modulos.md#painel-da-assistência): Saiba na hora o que está parado na oficina e por quê.
-- [Ordens de serviço](modulos.md#ordens-de-serviço): Da recepção à entrega, cada conserto registrado e cobrado.
-- [Garantias e preventivas](modulos.md#garantias-e-preventivas): Nenhuma garantia ou preventiva esquecida: o cliente é lembrado.
-- [Máquinas](modulos.md#máquinas): Cada modelo de máquina completo: peças, custo, manuais e clientes.
-- [Teste do giga (REG-006)](modulos.md#teste-do-giga-reg-006): Toda máquina testada e registrada antes de sair da fábrica.
-
-**Fábrica e estoque**
-
-- [Painel da fábrica](modulos.md#painel-da-fábrica): Veja a fábrica de relance: o que monta, o que falta e o que comprar.
-- [Produtos e estoque](modulos.md#produtos-e-estoque): Cadastro limpo, estoque certo em SC e SP e preço com margem.
-- [Produção](modulos.md#produção): Monte as máquinas no prazo, sem parar por falta de peça.
-- [Compras e cotações](modulos.md#compras-e-cotações): Compre certo, no preço certo, para SC ou SP.
-- [Acompanhamento de compras](modulos.md#acompanhamento-de-compras): Cada peça pedida: ordem de compra, nota, transporte e chegada.
-- [Transferências SC ↔ SP](modulos.md#transferências-sc--sp): Mande máquinas e peças entre SC e SP com nota e estoque certos.
-- [Painel das máquinas](modulos.md#painel-das-máquinas): Saiba quais máquinas produzir antes de faltar para vender.
-- [Painel dos produtos](modulos.md#painel-dos-produtos): Descubra o que vende, o que dá lucro e o que vai faltar.
-- [Peças à venda](modulos.md#peças-à-venda): As peças que o cliente compra, prontas para vender em todo canal.
-- [Tornearia (usinadas)](modulos.md#tornearia-usinadas): As peças usinadas na tornearia, numa lista só.
-- [Insumos](modulos.md#insumos): O que vai dentro das máquinas, separado do que se vende.
 
 **Financeiro**
 
@@ -247,18 +180,13 @@ _Contas a pagar/receber, notas fiscais, estoque, compras e fornecedores._
 
 - [Painel fiscal](modulos.md#painel-fiscal): As notas e os impostos do período num só olhar.
 - [Notas fiscais](modulos.md#notas-fiscais): Toda nota emitida e recebida num lugar só.
-- [Painel do contador](modulos.md#painel-do-contador): O fechamento do mês pronto para o contador, sem papelada.
-- [Analista fiscal](modulos.md#analista-fiscal): Ache erros e formas legais de pagar menos imposto.
 - [Impostos pagos](modulos.md#impostos-pagos): Todo imposto pago, de todas as contas, num lugar só.
-- [Parcelamentos de impostos](modulos.md#parcelamentos-de-impostos): Nenhuma parcela de imposto esquecida, nenhum parcelamento perdido.
 - [Relatórios](modulos.md#relatórios): Os números do período prontos para ver e exportar.
 - [Margem de contribuição](modulos.md#margem-de-contribuição): Saiba quanto sobra de verdade em cada venda.
 
 **Gestão**
 
 - [Painel gerencial](modulos.md#painel-gerencial): Veja onde a empresa cresce, onde trava e o que fazer.
-- [Comissões](modulos.md#comissões): Comissão certa, calculada sozinha e paga sem planilha.
-- [Metas de vendas](modulos.md#metas-de-vendas): Saber cedo se a meta do mês vai ser batida e quanto falta.
 
 **Funcionários**
 
@@ -269,20 +197,12 @@ _Contas a pagar/receber, notas fiscais, estoque, compras e fornecedores._
 - [Recibos da equipe](modulos.md#recibos-da-equipe): Os recibos dos funcionários, separados do Financeiro.
 - [Pagamentos da equipe](modulos.md#pagamentos-da-equipe): O que foi pago a cada funcionário, em todas as contas.
 
-**Configurações**
-
-- [Documentos](modulos.md#documentos): Todo arquivo da empresa achado em segundos, num lugar só.
-- [Importar dados](modulos.md#importar-dados): Traga dados do Tiny, planilhas e extratos sem digitar.
-- [Troca do Tiny](modulos.md#troca-do-tiny): Troque o Tiny pelo ERP com plano, prazos e progresso medido.
-- [Scrum das equipes](modulos.md#scrum-das-equipes): Cada equipe entrega um pouco toda semana, sem perder o foco.
-
 ### Processos em que entra
 
 Nos esquemas, este perfil é **Financeiro** e **Fiscal**. Os passos dele em cada processo (só os que acontecem numa tela que ele abre):
 
 - **Venda do começo ao fim:** 4. NF-e emitida · Notas fiscais; 8. Pagamento recebido · Contas a pagar e receber; 9. Conciliado no banco · Bancos e conciliação
 - **Compra de peças e insumos:** 4. NF do fornecedor chega · Notas fiscais; 6. Conta a pagar · Contas a pagar e receber; 8. Pagamento · Contas a pagar e receber; 9. Conciliado no banco · Bancos e conciliação
-- **Máquina na assistência:** 6. NFS-e e cobrança · Ordens de serviço
 - **Venda de máquina:** 6. NF-e emitida · Notas fiscais
 - **Venda com NF de outra empresa:** 2. Outra empresa emite
 - **Venda no Mercado Livre:** 3. NF-e emitida · Notas fiscais; 7. Dinheiro liberado · Contas a pagar e receber; 8. Conciliado no banco · Bancos e conciliação
@@ -293,80 +213,33 @@ Nos esquemas, este perfil é **Financeiro** e **Fiscal**. Os passos dele em cada
 - **Fechamento do mês:** 1. Bancos conciliados · Bancos e conciliação; 2. Notas conferidas · Notas fiscais; 3. Pendências zeradas · Auditoria financeira
 - **Como a nota pega o imposto:** 5. SEFAZ autoriza · Notas fiscais
 - **Nota do fornecedor:** 4. Conta a pagar · Contas a pagar e receber
-- **Transferência SC → SP:** 2. NF de transferência · Transferências SC ↔ SP
-- **Comissão do vendedor:** 4. Gerar a conta · Comissões; 6. Comissão paga · Contas a pagar e receber
-- **Frete do CT-e à conta paga:** 4. Montar a fatura · Fretes e envios; 5. Conta a pagar · Contas a pagar e receber; 7. Conciliado no banco · Bancos e conciliação
+- **Comissão do vendedor:** 6. Comissão paga · Contas a pagar e receber
+- **Frete do CT-e à conta paga:** 5. Conta a pagar · Contas a pagar e receber; 7. Conciliado no banco · Bancos e conciliação
 - **De onde veio a entrada:** 3. Ligar à venda · Bancos e conciliação
-- **Gasto no cartão da empresa:** 2. Pedir a nota · Início; 4. Sem nota? Motivo · Início; 6. Conciliado no banco · Bancos e conciliação
+- **Gasto no cartão da empresa:** 6. Conciliado no banco · Bancos e conciliação
 - **Devolução de venda:** 2. NF de devolução · Notas fiscais; 4. Reembolso a pagar · Notas fiscais
-- **Nota de serviço (NFS-e):** 3. Emitir a NFS-e · Ordens de serviço; 5. Mandar ao cliente · Ordens de serviço
-- **Parcelamento de imposto:** 2. Cadastrar · Parcelamentos de impostos; 4. Pagar a guia · Parcelamentos de impostos
-- **Máquina que vem para conserto:** 3. Sem IE: entrada · Ordens de serviço; 5. Cobrar o conserto · Ordens de serviço; 6. Nota de volta · Ordens de serviço
 
 ## Técnico
 
-_Assistência técnica, garantias, produção e compras de peças._
+_Técnico da equipe: só as OS dele e o próprio cadastro._
 
 - **Atalhos na barra do celular:** Início · Ordens de serviço · Garantias e preventivas · Produção
 - **O que pode criar ou alterar:**
   - Abrir e editar ordens de serviço
-  - Cadastrar e editar clientes
   - Cadastrar equipamentos dos clientes
-  - Produção, compras de peças e cotações
-  - Lançar e anular testes do giga (REG-006)
 
-### Telas que abre (25)
-
-**Início**
-
-- [Início](modulos.md#início-1): O dia da empresa num olhar, com o que pede atenção primeiro.
-
-**Vendas**
-
-- [Gestão de preços](modulos.md#gestão-de-preços): Os preços num lugar só: o que revisar, as regras e as tabelas.
-
-**Cadastros**
-
-- [Painel dos clientes](modulos.md#painel-dos-clientes): Quem são os clientes, quem sumiu e o que falta nos cadastros.
-- [Clientes](modulos.md#clientes): Cada cliente completo, conferido e com todo o histórico à mão.
-- [Tudo do cliente](modulos.md#tudo-do-cliente): Tudo de um cliente numa página só, a partir do CNPJ, CPF ou nome.
-- [Técnicos](modulos.md#técnicos): Saber na hora quem atende o cliente em cada cidade.
-- [Serviços](modulos.md#serviços): Preço de cada serviço padronizado para a OS e para a venda.
+### Telas que abre (1)
 
 **Assistência**
 
-- [Painel da assistência](modulos.md#painel-da-assistência): Saiba na hora o que está parado na oficina e por quê.
 - [Ordens de serviço](modulos.md#ordens-de-serviço): Da recepção à entrega, cada conserto registrado e cobrado.
-- [Garantias e preventivas](modulos.md#garantias-e-preventivas): Nenhuma garantia ou preventiva esquecida: o cliente é lembrado.
-- [Máquinas](modulos.md#máquinas): Cada modelo de máquina completo: peças, custo, manuais e clientes.
-- [Teste do giga (REG-006)](modulos.md#teste-do-giga-reg-006): Toda máquina testada e registrada antes de sair da fábrica.
-
-**Fábrica e estoque**
-
-- [Painel da fábrica](modulos.md#painel-da-fábrica): Veja a fábrica de relance: o que monta, o que falta e o que comprar.
-- [Produtos e estoque](modulos.md#produtos-e-estoque): Cadastro limpo, estoque certo em SC e SP e preço com margem.
-- [Produção](modulos.md#produção): Monte as máquinas no prazo, sem parar por falta de peça.
-- [Compras e cotações](modulos.md#compras-e-cotações): Compre certo, no preço certo, para SC ou SP.
-- [Acompanhamento de compras](modulos.md#acompanhamento-de-compras): Cada peça pedida: ordem de compra, nota, transporte e chegada.
-- [Transferências SC ↔ SP](modulos.md#transferências-sc--sp): Mande máquinas e peças entre SC e SP com nota e estoque certos.
-- [Painel das máquinas](modulos.md#painel-das-máquinas): Saiba quais máquinas produzir antes de faltar para vender.
-- [Painel dos produtos](modulos.md#painel-dos-produtos): Descubra o que vende, o que dá lucro e o que vai faltar.
-- [Peças à venda](modulos.md#peças-à-venda): As peças que o cliente compra, prontas para vender em todo canal.
-- [Tornearia (usinadas)](modulos.md#tornearia-usinadas): As peças usinadas na tornearia, numa lista só.
-- [Insumos](modulos.md#insumos): O que vai dentro das máquinas, separado do que se vende.
-
-**Configurações**
-
-- [Documentos](modulos.md#documentos): Todo arquivo da empresa achado em segundos, num lugar só.
-- [Scrum das equipes](modulos.md#scrum-das-equipes): Cada equipe entrega um pouco toda semana, sem perder o foco.
 
 ### Processos em que entra
 
 Nos esquemas, este perfil é **Técnico** e **Assistência**. Os passos dele em cada processo (só os que acontecem numa tela que ele abre):
 
-- **Máquina na assistência:** 2. Abrir a OS · Ordens de serviço; 3. Diagnóstico · Ordens de serviço; 5. Conserto e peças · Ordens de serviço; 8. Próxima preventiva · Garantias e preventivas
-- **Venda de máquina:** 4. Montagem · Produção; 5. Teste do giga · Teste do giga (REG-006); 9. Página da máquina
-- **Produção de uma máquina:** 5. Montagem por etapas · Produção; 6. Teste do giga · Teste do giga (REG-006)
+- **Máquina na assistência:** 2. Abrir a OS · Ordens de serviço; 3. Diagnóstico · Ordens de serviço; 5. Conserto e peças · Ordens de serviço
+- **Venda de máquina:** 9. Página da máquina
 - **Garantia e preventiva:** 4. Agendar o técnico · Ordens de serviço; 5. OS da preventiva · Ordens de serviço
 - **Nota de serviço (NFS-e):** 1. OS concluída · Ordens de serviço
 - **Máquina que vem para conserto:** 1. Abrir a OS · Ordens de serviço; 4. Conserto · Ordens de serviço
@@ -427,17 +300,12 @@ _Separar, conferir, embalar e despachar os pedidos; etiquetas e DANFE._
 - **O que pode criar ou alterar:**
   - Separar, conferir, embalar e despachar pedidos
 
-### Telas que abre (4)
+### Telas que abre (2)
 
 **Logística**
 
 - [Fluxo de pedidos](modulos.md#fluxo-de-pedidos): Veja cada venda do orçamento à entrega, com o próximo passo.
 - [Separação e embalagem](modulos.md#separação-e-embalagem): Separe, confira e despache sem erro, direto no tablet do galpão.
-
-**Configurações**
-
-- [Documentos](modulos.md#documentos): Todo arquivo da empresa achado em segundos, num lugar só.
-- [Scrum das equipes](modulos.md#scrum-das-equipes): Cada equipe entrega um pouco toda semana, sem perder o foco.
 
 ### Processos em que entra
 
@@ -465,9 +333,6 @@ _Ajusta os cadastros dos produtos para os anúncios: título, descrição, fotos
 **Cadastros**
 
 - [Serviços](modulos.md#serviços): Preço de cada serviço padronizado para a OS e para a venda.
-
-**Assistência**
-
 - [Máquinas](modulos.md#máquinas): Cada modelo de máquina completo: peças, custo, manuais e clientes.
 
 **Fábrica e estoque**
@@ -509,14 +374,11 @@ _Ordens de compra, cotações, necessidades, notas de fornecedor (custo, preço 
 
 - [Fornecedores](modulos.md#fornecedores): Fornecedores conferidos e protegidos contra pagamento a golpista.
 - [Serviços](modulos.md#serviços): Preço de cada serviço padronizado para a OS e para a venda.
+- [Máquinas](modulos.md#máquinas): Cada modelo de máquina completo: peças, custo, manuais e clientes.
 
 **Logística**
 
 - [Transportadoras](modulos.md#transportadoras): Transportadoras e contatos num lugar só, prontos para cotar.
-
-**Assistência**
-
-- [Máquinas](modulos.md#máquinas): Cada modelo de máquina completo: peças, custo, manuais e clientes.
 
 **Fábrica e estoque**
 

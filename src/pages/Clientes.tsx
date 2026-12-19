@@ -1,8 +1,9 @@
 import { dddDe } from "@/lib/buscaCliente";
+import { AcoesClienteLista, SeloAssinatura } from "@/components/clientes/AcoesClienteLista";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Archive, BadgeCheck, Clock, EyeOff, FileX, Recycle, FileSpreadsheet, IdCard, Wrench, LayoutDashboard, UserPlus } from "lucide-react";
+import { Archive, EyeOff, Recycle, FileSpreadsheet, IdCard, Wrench, LayoutDashboard, UserPlus } from "lucide-react";
 import { CrudPage, type CampoForm, type FiltroCrud } from "@/components/CrudPage";
 import { filtroCadastradoEm, filtroCompletude, filtrosLocal, ordensCadastro } from "@/lib/filtrosCadastro";
 import { ImportarContatos } from "@/components/ImportarContatos";
@@ -130,7 +131,7 @@ function BotaoConferido({ id }: { id: string }) {
 }
 
 export default function Clientes() {
-  const { papel, tem, pode } = usePerfil();
+  const { papel, tem, pode, master } = usePerfil();
   const [importar, setImportar] = useState(false);
   const [myFrost, setMyFrost] = useState(false);
   const [ficha, setFicha] = useState<Cliente | null>(null);
@@ -156,7 +157,8 @@ export default function Clientes() {
     staleTime: 60_000,
   });
   // a importação em lote é do financeiro (e admin), como a de produtos
-  const podeImportar = tem("financeiro");
+  // planilha de contatos do Tiny: só a conta master, para implantar o ERP em outras empresas (pedido de 02/12)
+  const podeImportar = !!master;
   const podeArrumar = tem("financeiro", "vendas");
   const selecionados = unificar ? todos.filter((c) => unificar.includes(c.id)) : [];
   // ficha assinada / link enviado, por cliente
@@ -312,7 +314,8 @@ export default function Clientes() {
       fields={FIELDS}
       rowActions={(r) => {
         const temHistorico = comHistorico?.has(r.id);
-        return (
+        return (<>
+          <AcoesClienteLista c={r} ficha={situacaoFicha.get(r.id)} />
           <button type="button" onClick={() => setFicha(r)}
             title={temHistorico ? "Ficha 360: compras, financeiro, assistência e atendimentos deste cliente" : "Ficha 360: este cliente ainda não tem compras, contas nem atendimentos"}
             className={`inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 text-xs font-semibold transition ${temHistorico
@@ -320,7 +323,7 @@ export default function Clientes() {
               : "border border-dashed border-slate-300 text-slate-500 hover:bg-slate-50"}`}>
             <IdCard size={15} /> Ficha 360
           </button>
-        );
+        </>);
       }}
       columns={[
         {
@@ -389,12 +392,6 @@ export default function Clientes() {
 }
 
 /** Ficha cadastral do cliente na lista: sempre um selo, assinada (verde), aguardando (azul) ou não assinada (cinza). */
-function SeloAssinatura({ f }: { f?: string }) {
-  if (f === "assinado") return <span title="Ficha cadastral assinada" className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-100 px-1.5 py-0.5 text-2xs font-semibold text-emerald-800"><BadgeCheck size={12} aria-hidden /> assinada</span>;
-  if (f === "pendente") return <span title="Link da ficha enviado, aguardando a assinatura" className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-sky-100 px-1.5 py-0.5 text-2xs font-semibold text-sky-800"><Clock size={12} aria-hidden /> aguardando assinatura</span>;
-  return <span title="Ficha cadastral ainda não assinada" className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-slate-100 px-1.5 py-0.5 text-2xs font-semibold text-slate-600"><FileX size={12} aria-hidden /> não assinada</span>;
-}
-
 /** Comprou máquina usada (etiqueta, marcador do Tiny ou máquina usada registrada): selo forte, para ver de longe. Inativo: selo cinza. */
 function SeloUsada({ r, maquinas }: { r: Cliente; maquinas: { usada?: boolean | null }[] }) {
   const usada = tag(r, "compra_usada") || maquinas.some((m) => m.usada);

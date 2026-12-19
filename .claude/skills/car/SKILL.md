@@ -63,3 +63,4 @@ Cuido da carteira pessoal da usuária, separada da empresa. Dados pessoais não 
   em pessoal_lancamentos; ao auditar, comece por `abs(valor) > 100000`.
 - Tabela nova do painel: regra de acesso com `dono = (select auth.uid())` (não `auth.uid()` direto) e índice em
   `dono` e em cada chave estrangeira (auditoria REV 27/10).
+- Antes de gravar no banco, perguntar com o botão "Pode gravar agora" / "Depois" (teste dos chats, 01/12: o CAR parava sem chegar ao botão de gravar).

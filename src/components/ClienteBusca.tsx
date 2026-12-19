@@ -3,6 +3,7 @@ import { Search, UserPlus, X } from "lucide-react";
 import { useIsFetching } from "@tanstack/react-query";
 import { docFormat, rotuloCliente } from "@/lib/format";
 import { buscarClientes, notaCliente, type ClienteBuscavel } from "@/lib/buscaCliente";
+import { useUnidadesOpcional } from "@/lib/unidade";
 
 const LIMITE = 30;
 
@@ -38,13 +39,16 @@ export function ClienteBusca<T extends ClienteBuscavel>({ clientes, carregando: 
 
   useEffect(() => { setAtivo(0); }, [consulta]);
   // CPF (11) ou CNPJ (14) completo e nenhum cliente com ele: vai direto para o cadastro rápido, já com o número
+  // CNPJ de uma empresa da própria MF (matriz ou filial): não é cliente, é transferência
+  const unidades = useUnidadesOpcional();
+  const daMf = consulta && consulta.replace(/\D/g, "").length === 14 ? unidades.find((u) => (u.cnpj ?? "").replace(/\D/g, "") === consulta.replace(/\D/g, "")) : undefined;
   const docCompleto = !!consulta && /^[\d.\-/\s]+$/.test(consulta) && [11, 14].includes(consulta.replace(/\D/g, "").length);
   useEffect(() => {
-    if (!onNovo || carregando || !aberto || !docCompleto || achados.length) return;
+    if (!onNovo || carregando || !aberto || !docCompleto || achados.length || daMf) return;
     const t = setTimeout(() => { const v = (consulta ?? "").trim(); setConsulta(null); campo.current?.blur(); onNovo(v); }, 600);
     return () => clearTimeout(t);
-  }, [onNovo, carregando, aberto, docCompleto, achados.length, consulta]);
-  useEffect(() => { lista.current?.querySelector<HTMLElement>(`[data-i="${ativo}"]`)?.scrollIntoView({ block: "nearest" }); }, [ativo]);
+  }, [onNovo, carregando, aberto, docCompleto, achados.length, consulta, daMf]);
+  useEffect(() => { lista.current?.querySelector<HTMLElement>(`[data-i="${ativo}"]`)?.scrollIntoView({ block: "nearest", behavior: "instant" }); }, [ativo]);
 
   const rotulo = escolhido ? `${rotuloCliente(escolhido)}${escolhido.cpf_cnpj ? ` · ${docFormat(escolhido.cpf_cnpj)}` : ""}` : "";
   const escolher = (c: T | null) => { onChange(c?.id ?? "", c); setConsulta(null); campo.current?.blur(); };
@@ -89,6 +93,11 @@ export function ClienteBusca<T extends ClienteBuscavel>({ clientes, carregando: 
           onMouseDown={(e) => e.preventDefault()} onClick={(e) => e.preventDefault()}>
           {achados.length === 0 && carregando ? (
             <p className="px-3 py-3 text-sm text-slate-500">Carregando os clientes… a busca aparece em instantes.</p>
+          ) : achados.length === 0 && daMf ? (
+            <p className="px-3 py-3 text-sm text-slate-600">
+              Este CNPJ é da <b>{daMf.nome}</b>, uma empresa da própria MF, não um cliente. Para mandar mercadoria a ela, escolha o
+              tipo de operação <b>Transferência entre filiais</b> ou abra o menu <b>Transferências SC ↔ SP</b>.
+            </p>
           ) : achados.length === 0 ? (
             <p className="px-3 py-3 text-sm text-slate-500">
               Nenhum cliente com “{consulta}”.{" "}

@@ -12,11 +12,14 @@ import { ExpedicaoModal, useAcoesExpedicao } from "@/components/fluxo/Expedicao"
 import { RiscosParaDespachar } from "@/components/fluxo/ConferenciaRisco";
 import { useInvalidate, useRows } from "@/lib/data";
 import { useUnidade } from "@/lib/unidade";
-import { brl, hoje } from "@/lib/format";
+import { brl, hoje, pl } from "@/lib/format";
 import { bancoDaVenda, contasDaVenda, meioDaVenda, pagamentoDaVenda } from "@/lib/vendasLista";
 import { useConfig } from "@/lib/useConfig";
 import { useEtiquetas } from "@/components/etiquetas/EditorEtiquetas";
 import { CANAIS } from "@/lib/margem";
+
+/** Origens do histórico do Tiny: ficam fora do fluxo (as vendas de lá já foram entregues ou resolvidas no Tiny). */
+const ORIGENS_TINY = ["tiny", "nfe"];
 import { usePerfil } from "@/lib/auth";
 import { COLUNAS, situacao, type Acao, type ColunaId, type EnvioFluxo, type Exp, type Nivel, type PedidoFluxo as P, type Situacao, type TipoAlerta } from "@/lib/fluxo";
 import { confirmar } from "@/components/Dialogos";
@@ -50,7 +53,9 @@ export default function Fluxo() {
   const { filtrar } = useUnidade();
   const { papel, user_id, nome: nomeUsuario, pode, podeVer, tem } = usePerfil();
   // as contas a receber da venda (pelo pedido e pelas notas) dão o selo Pago / Não pago, a forma e o banco no cartão
-  const { data: todos = [], isLoading } = useRows<P>("pedidos", { select: `*, cliente:clientes(*), itens:pedido_itens(*), contas:contas_receber(${CONTA_FLUXO}), notas:notas_fiscais(id, status, numero, serie, chave, mensagem, ambiente, created_at, contas:contas_receber(${CONTA_FLUXO}))` });
+  const { data: todos = [], isLoading } = useRows<P>("pedidos", { select: `*, cliente:clientes(*), itens:pedido_itens(*), contas:contas_receber(${CONTA_FLUXO}), notas:notas_fiscais(id, status, numero, serie, chave, mensagem, ambiente, created_at, contas:contas_receber(${CONTA_FLUXO}))`,
+    // só o que foi feito no ERP: o histórico que veio do Tiny (pedidos e notas sem pedido) já foi resolvido lá (pedido de 27/10)
+    key: ["fluxo"], filtro: (q) => q.not("origem", "in", `(${ORIGENS_TINY.join(",")})`) });
   const { data: bancos = [] } = useRows<{ id: string; nome: string }>("contas_bancarias", { select: "id, nome", order: "nome", ascending: true, key: ["fluxo"] });
   const nomesBancos = useMemo(() => new Map(bancos.map((b) => [b.id, b.nome])), [bancos]);
   const { data: exps = [] } = useRows<Exp>("expedicoes", {});
@@ -220,6 +225,16 @@ export default function Fluxo() {
           ) : undefined}
           nFiltros={(vendedorSel ? 1 : 0) + (canal ? 1 : 0)}
           onLimpar={() => { setBusca(""); setVendedorSel(""); setCanal(""); }}
+          // barra nova (31/10): vendedor e canal em pílulas, sugeridos na busca, e quantos pedidos ficaram (os canais seguem em chips abaixo)
+          ligados={[
+            ...(vendedorSel ? [{ rotulo: "Vendedor", valor: vendedorSel === "sem" ? "Sem vendedor" : vendedorSel === meuVendedor?.id ? "Minhas vendas" : vendedores.find((v) => v.id === vendedorSel)?.nome ?? "vendedor", tirar: () => setVendedorSel("") }] : []),
+            ...(canal ? [{ rotulo: "Canal", valor: CANAIS[canal] ?? canal, tirar: () => setCanal("") }] : []),
+          ]}
+          sugestoes={[
+            ...Object.entries(CANAIS).filter(([v]) => !ORIGENS_TINY.includes(v)).map(([v, l]) => ({ tipo: "Canal", rotulo: l, aplicar: () => setCanal(v) })),
+            ...(escolheVendedor ? vendedores.filter((v) => v.ativo !== false).map((v) => ({ tipo: "Vendedor", rotulo: v.nome, aplicar: () => setVendedorSel(v.id) })) : []),
+          ]}
+          resultado={<><b className="num text-fg">{linhas.length}</b> {pl(linhas.length, "pedido", "pedidos")}</>}
           direita={!escolheVendedor && meuVendedor ? (
             <div className="flex gap-1.5">
               {chip("todas", !minhas, () => setMinhas(false), "Todas as vendas")}
@@ -227,7 +242,7 @@ export default function Fluxo() {
             </div>
           ) : undefined} />
         <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" role="group" aria-label="Canal de venda">
-          {[["", "Todos os canais"], ...Object.entries(CANAIS)].map(([v, l]) => (
+          {[["", "Todos os canais"], ...Object.entries(CANAIS).filter(([v]) => !ORIGENS_TINY.includes(v))].map(([v, l]) => (
             <button key={v || "todos"} type="button" onClick={() => setCanal(v)} aria-pressed={canal === v}
               className={`${classeChip(canal === v)} whitespace-nowrap`}>
               {l}

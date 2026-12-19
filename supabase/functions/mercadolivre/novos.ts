@@ -8,7 +8,7 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2.86.0";
 import { chamarML, ErroML } from "../_shared/mercadolivre.ts";
 import { anunciosDoItem, estoqueDisponivel } from "../_shared/ml-anuncios.ts";
 import { fotosDoAnuncio, galerias } from "./fotos.ts";
-import { atributosDoProduto, FRETE_GRATIS_DESDE, medidasFrete, precoParaReceber, semMyFrost, tituloML, type AtributoCategoria, type ProdutoNovo } from "../_shared/ml-novos.ts";
+import { atributosDoProduto, ehCategoriaVeiculo, FRETE_GRATIS_DESDE, medidasFrete, precoParaReceber, semMyFrost, tituloML, type AtributoCategoria, type ProdutoNovo } from "../_shared/ml-novos.ts";
 
 type Conta = { id: string; ml_user_id: number; estoque_seguranca?: unknown; estoque_maximo?: unknown; estoque_minimo?: unknown };
 type Produto = ProdutoNovo & {
@@ -24,7 +24,7 @@ const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const pausa = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Repete quando o Mercado Livre pede calma (429): 1, 2, 4 e 8 segundos. */
-async function ml<T = any>(caminho: string, token: string, init: Parameters<typeof chamarML>[2] = {}): Promise<T> {
+export async function ml<T = any>(caminho: string, token: string, init: Parameters<typeof chamarML>[2] = {}): Promise<T> {
   for (let i = 0; ; i++) {
     try { return await chamarML<T>(caminho, token, init); } catch (e) {
       if (e instanceof ErroML && (e.status === 429 || /rate_limit/i.test(e.message)) && i < 4) { await pausa(1000 * 2 ** i); continue; }
@@ -34,14 +34,26 @@ async function ml<T = any>(caminho: string, token: string, init: Parameters<type
 }
 
 /** Categoria sugerida pelo Mercado Livre: primeiro pelo nome da peça + "máquina de sorvete", depois pelo título. */
-async function categoria(token: string, p: Produto, titulo: string) {
+export async function categoria(token: string, p: Pick<Produto, "descricao">, titulo: string) {
   const nome = String(p.descricao ?? "").split(/\s+[-–]\s+|\(|,/)[0].trim();
-  const tentativas = [...new Set([/sorvete/i.test(nome) ? nome : `${nome} máquina de sorvete`, titulo, nome].filter((q) => q.length >= 3))];
+  // as últimas tentativas tiram a peça de categorias de carro (ex.: condensadora → refrigeração comercial)
+  const tentativas = [...new Set([/sorvete/i.test(nome) ? nome : `${nome} máquina de sorvete`, titulo, nome, `${nome} refrigeração comercial`, "peça para máquina de sorvete expresso"].filter((q) => q.length >= 3))];
+  // a primeira sugestão que não é de veículo (peça de máquina às vezes cai em "Acessórios para Veículos")
+  let reserva: any = null;
   for (const q of tentativas) {
-    const r = await ml<any[]>(`/sites/MLB/domain_discovery/search?limit=1&q=${encodeURIComponent(q)}`, token).catch(() => []);
-    if (Array.isArray(r) && r[0]?.category_id) return r[0];
+    const r = await ml<any[]>(`/sites/MLB/domain_discovery/search?limit=5&q=${encodeURIComponent(q)}`, token).catch(() => []);
+    for (const c of Array.isArray(r) ? r : []) {
+      if (!c?.category_id) continue;
+      const cat = await ml<any>(`/categories/${c.category_id}`, token).catch(() => null);
+      const caminho = (cat?.path_from_root ?? []).map((x: any) => x?.name).join(" > ");
+      // categoria de peça de carro também pode ficar fora de "Veículos": a que pede "Tipo de veículo" fica de reserva
+      const attrs = ehCategoriaVeiculo(caminho) ? [] : await ml<any[]>(`/categories/${c.category_id}/attributes`, token).catch(() => []);
+      const pedeVeiculo = (Array.isArray(attrs) ? attrs : []).some((x: any) => /VEHICLE/i.test(String(x?.id ?? "")) && (x?.tags?.required || x?.tags?.catalog_required));
+      if (!ehCategoriaVeiculo(caminho) && !pedeVeiculo) return c;
+      reserva ??= c;
+    }
   }
-  return null;
+  return reserva;
 }
 
 

@@ -7,7 +7,7 @@ import { Badge, BotaoAtalho, Button, COR_ATALHO, Field, Modal, PageHeader, Table
 import { CartaoConta, ListaContas } from "@/components/financeiro/CartaoConta";
 import { limpar, useInvalidate, useRows, useSave, semUnificados } from "@/lib/data";
 import { useUnidade, EtiquetaUnidade, CampoUnidade } from "@/lib/unidade";
-import { brl, dataBR, hoje, situacaoConta, somarDias, whatsappLink } from "@/lib/format";
+import { brl, dataBR, hoje, pl, situacaoConta, somarDias, whatsappLink } from "@/lib/format";
 import { notify, notifyError } from "@/lib/notify";
 import { supabase } from "@/lib/supabase";
 import { useQuery } from "@tanstack/react-query";
@@ -38,10 +38,11 @@ import { useAprovarPagar } from "@/components/financeiro/AprovarPagar";
 import { ChipTipo } from "@/components/financeiro/ResumoPagar";
 import { ORDEM_TIPOS, raizCnpj, TIPOS_PAGAR, tipoPagar, type TipoPagar } from "@/lib/tiposPagar";
 import { noCartao, noEstado, resumoAgora, type CartaoAgora, type EstadoLista, type RegrasAgora } from "@/lib/agoraContas";
-import { CartoesAgora, EscolhaEstado, FaixaCartao } from "@/components/financeiro/AgoraContas";
+import { CartoesAgora, FaixaCartao } from "@/components/financeiro/AgoraContas";
+import { RecebidoPorConta, recebidoPorConta } from "@/components/financeiro/RecebidoPorConta";
 import type { ContaRevisao } from "@/lib/aprovacao";
 import { aguardaAprovacao, contaParada, COR_TOM, diaDoPagamento, naVisaoPagar, paraPagarHoje, passoPagar, situacaoPagar, type Decisao, type VisaoPagar } from "@/lib/programacao";
-import { BarraFiltros, ChipsSituacao, RodapeLista } from "@/components/filtros/BarraFiltros";
+import { BarraFiltros, ChipsSituacao, RodapeLista, type FiltroLigado, type SugestaoFiltro } from "@/components/filtros/BarraFiltros";
 import { noPeriodo, noPeriodoOuPendente, rotuloPeriodo, SEM_PERIODO, semanaAtual, temPeriodo, type Periodo } from "@/lib/filtroLista";
 import { MenuAcoes } from "@/components/MenuAcoes";
 import { AvisoGolpe } from "@/components/fornecedores/Golpe";
@@ -253,6 +254,8 @@ function ContasReceber({ contas, carregando = false }: { contas: Receber[]; carr
   const [estado, setEstado] = useState<EstadoLista>("aberto");
   const [busca, setBusca] = useState("");
   const [periodo, setPeriodo] = useState<Periodo>(() => semanaAtual(hoje()));
+  // Recebidas: tocar numa conta do cartão "Recebido" mostra só o que entrou nela ("" = sem conta informada)
+  const [contaRecebida, setContaRecebida] = useState<string | null>(null);
   const [nova, setNova] = useState<Partial<Receber> | null>(null);
   const [baixa, setBaixa] = useState<{ conta: Receber; tabela: "contas_receber" } | null>(null);
   const [motivo, setMotivo] = useState<{ conta: Receber; acao: "cancelar" | "estornar" } | null>(null);
@@ -293,12 +296,18 @@ function ContasReceber({ contas, carregando = false }: { contas: Receber[]; carr
     || [c.descricao, c.cliente?.nome, c.cliente?.nome_fantasia, c.forma_pagamento, c.categoria].some((t) => (t ?? "").toLowerCase().includes(termo))), [contas, termo]);
   const regras: RegrasAgora<Receber> = { decidir: (c) => (c as any).revisao === "em_revisao" };
   const resumo = useMemo(() => resumoAgora(semPeriodo, dia, regras), [semPeriodo, dia]); // eslint-disable-line react-hooks/exhaustive-deps
-  const lista = useMemo(() => (cartao ? semPeriodo.filter((c) => noCartao(c, cartao, dia, regras))
-    : semPeriodo.filter((c) => noEstado(c, estado) && noPeriodoOuPendente(c.vencimento, periodo, c.status === "aberto")))
-    .sort((a, b) => !cartao && estado === "pagas" ? (b.data_pagamento ?? "").localeCompare(a.data_pagamento ?? "") : a.vencimento.localeCompare(b.vencimento)),
+  // nas Recebidas o período é o do dia em que o dinheiro entrou (31/10); em aberto e todas, o do vencimento
+  const porRecebimento = !cartao && estado === "pagas";
+  const semConta = useMemo(() => (cartao ? semPeriodo.filter((c) => noCartao(c, cartao, dia, regras))
+    : semPeriodo.filter((c) => noEstado(c, estado) && (porRecebimento ? noPeriodo(c.data_pagamento, periodo) : noPeriodoOuPendente(c.vencimento, periodo, c.status === "aberto"))))
+    .sort((a, b) => porRecebimento ? (b.data_pagamento ?? "").localeCompare(a.data_pagamento ?? "") : a.vencimento.localeCompare(b.vencimento)),
   [semPeriodo, cartao, estado, periodo, dia]); // eslint-disable-line react-hooks/exhaustive-deps
+  const recebido = useMemo(() => recebidoPorConta(porRecebimento ? semConta : [], contaBanco), [semConta, porRecebimento]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lista = useMemo(() => (porRecebimento && contaRecebida !== null ? semConta.filter((c) => (c.conta_bancaria_id ?? "") === contaRecebida) : semConta),
+    [semConta, porRecebimento, contaRecebida]);
   const rotuloLista = cartao ? { vencidas: "Vencidas", hoje: "Hoje", semana: "Esta semana", decidir: "Para decidir" }[cartao]
-    : [{ aberto: "Em aberto", pagas: "Recebidas", todas: "Todas" }[estado], temPeriodo(periodo) ? `vencimento ${rotuloPeriodo(periodo, dia).toLowerCase()}` : ""].filter(Boolean).join(" · ");
+    : [{ aberto: "Em aberto", pagas: "Recebidas", todas: "Todas" }[estado], temPeriodo(periodo) ? `${porRecebimento ? "recebidas" : "vencimento"} ${rotuloPeriodo(periodo, dia).toLowerCase()}` : "",
+      porRecebimento && contaRecebida !== null ? recebido.contas.find((x) => x.id === contaRecebida)?.nome : ""].filter(Boolean).join(" · ");
   const rel = useRelatorio("receber", "todos", "", [rotuloLista, termo && `busca "${busca.trim()}"`].filter(Boolean).join(" · "));
   const paraRel = () => lista.map((c) => ({ ...c, terceiro: c.cliente?.nome ?? "" }));
 
@@ -338,11 +347,19 @@ function ContasReceber({ contas, carregando = false }: { contas: Receber[]; carr
     <>
       {rel.visor}
       <CartoesAgora resumo={resumo} ativo={cartao} onEscolher={setCartao} />
+      {porRecebimento && <RecebidoPorConta dados={recebido} periodo={temPeriodo(periodo) ? rotuloPeriodo(periodo, dia) : "Qualquer data"} ativa={contaRecebida} onConta={setContaRecebida} />}
       <BarraFiltros busca={busca} onBusca={setBusca} placeholder="Buscar cliente, descrição ou forma de pagamento…"
-        periodo={cartao ? undefined : periodo} onPeriodo={cartao ? undefined : setPeriodo} rotuloData="Vencimento"
+        periodo={cartao ? undefined : periodo} onPeriodo={cartao ? undefined : setPeriodo} rotuloData={porRecebimento ? "Recebido em" : "Vencimento"}
         onLimpar={() => { setBusca(""); setPeriodo(SEM_PERIODO); }}
+        // barra nova (31/10): "Em aberto / Recebidas / Todas" vira a Visão (com um cartão escolhido, a faixa do cartão manda)
+        visoes={cartao ? undefined : {
+          lista: [{ id: "aberto", nome: "Em aberto", cor: "bg-amber-500" }, { id: "pagas", nome: "Recebidas", cor: "bg-emerald-500" }, { id: "todas", nome: "Todas", cor: "bg-slate-400" }],
+          ativa: estado, escolher: (v) => setEstado(v as EstadoLista),
+          pagina: "financeiro-receber", estado: { estado },
+          aplicar: (e) => setEstado((["aberto", "pagas", "todas"].includes(String(e.estado)) ? e.estado : "aberto") as EstadoLista),
+        }}
+        resultado={<><b className="num text-fg">{lista.length}</b> {pl(lista.length, "conta", "contas")} · <b className="num text-fg">{brl(lista.reduce((s, c) => s + Number(c.valor), 0))}</b></>}
         direita={<>
-          {!cartao && <EscolhaEstado valor={estado} onMudar={setEstado} rotuloPagas="Recebidas" />}
           <span className="flex flex-1 justify-end gap-2 sm:flex-none">
           <MenuAcoes texto="Mais" rotulo="Mais opções" itens={[
             { rotulo: "Imprimir a lista", icone: Printer, onClick: () => rel.imprimir(paraRel()) },
@@ -709,8 +726,33 @@ function ContasPagar({ contas, novaAoAbrir = false, contaInicial, onNovaAberta, 
           <SelectMarcador valor={marcador} onChange={setMarcador} todos={marcadores} className="h-9" />
         </>}
         onLimpar={() => { setBusca(""); setPeriodo(SEM_PERIODO); setCategoria(""); setMarcador(""); setTipo(""); setOrigemF(""); }}
+        // barra nova (31/10): "Em aberto / Pagas / Todas" vira a Visão (com cartão ou fixas/renegociadas, a faixa manda); filtros em pílulas
+        visoes={cartao || especial ? undefined : {
+          lista: [{ id: "aberto", nome: "Em aberto", cor: "bg-amber-500" }, { id: "pagas", nome: "Pagas", cor: "bg-emerald-500" }, { id: "todas", nome: "Todas", cor: "bg-slate-400" }],
+          ativa: estado, escolher: (v) => { setEstado(v as EstadoLista); setSel(new Set()); },
+          pagina: "financeiro-pagar", estado: { estado, tipo, origemF, categoria, marcador, campoData },
+          aplicar: (e) => {
+            setEstado((["aberto", "pagas", "todas"].includes(String(e.estado)) ? e.estado : "aberto") as EstadoLista);
+            setTipo(String(e.tipo ?? "") as TipoPagar | ""); setOrigemF(String(e.origemF ?? "") as CodigoOrigem | "");
+            setCategoria(String(e.categoria ?? "")); setMarcador(String(e.marcador ?? ""));
+            if (CAMPOS_DATA.some((x) => x.v === e.campoData)) setCampoData(e.campoData as CampoData);
+            setSel(new Set());
+          },
+        }}
+        ligados={[
+          ...(tipo ? [{ rotulo: "Tipo", valor: TIPOS_PAGAR[tipo]?.rotulo ?? tipo, tirar: () => { setTipo(""); setSel(new Set()); } }] : []),
+          ...(origemF ? [{ rotulo: "Origem", valor: ORIGENS[origemF]?.rotulo ?? origemF, tirar: () => setOrigemF("") }] : []),
+          ...(categoria ? [{ rotulo: "Categoria", valor: categoria, tirar: () => setCategoria("") }] : []),
+          ...(marcador ? [{ rotulo: "Marcador", valor: marcadores.find((m) => m.id === marcador)?.nome ?? "marcador", tirar: () => setMarcador("") }] : []),
+        ] satisfies FiltroLigado[]}
+        sugestoes={[
+          ...ORDEM_TIPOS.map((t) => ({ tipo: "Tipo", rotulo: TIPOS_PAGAR[t].rotulo, aplicar: () => { setTipo(t); setSel(new Set()); } })),
+          ...origensUsadas.map(({ k }) => ({ tipo: "Origem", rotulo: ORIGENS[k].rotulo, aplicar: () => setOrigemF(k) })),
+          ...categorias.map((c) => ({ tipo: "Categoria", rotulo: c, aplicar: () => setCategoria(c) })),
+          ...marcadores.filter((m) => m.ativo).map((m) => ({ tipo: "Marcador", rotulo: m.nome, aplicar: () => setMarcador(m.id) })),
+        ] satisfies SugestaoFiltro[]}
+        resultado={<><b className="num text-fg">{lista.length}</b> {pl(lista.length, "conta", "contas")} · <b className="num text-fg">{brl(somaDe(lista))}</b></>}
         direita={<>
-          {!cartao && !especial && <EscolhaEstado valor={estado} onMudar={(e) => { setEstado(e); setSel(new Set()); }} />}
           <span className="flex flex-1 justify-end gap-2 sm:flex-none">
           <MenuAcoes texto="Mais" rotulo="Mais opções" itens={[
             { rotulo: "Imprimir a lista", icone: Printer, onClick: () => rel.imprimir(paraRel()) },

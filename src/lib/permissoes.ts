@@ -3,8 +3,8 @@ export type Papel = "admin" | "vendas" | "financeiro" | "tecnico" | "contador" |
 export const PAPEIS: { value: Papel; label: string; descricao: string }[] = [
   { value: "admin", label: "Administrador", descricao: "Acesso total, usuários e configurações" },
   { value: "vendas", label: "Vendas", descricao: "Pedidos, PDV, clientes, cobranças e NF-e das vendas" },
-  { value: "financeiro", label: "Financeiro", descricao: "Contas a pagar/receber, notas fiscais, estoque, compras e fornecedores" },
-  { value: "tecnico", label: "Técnico", descricao: "Assistência técnica, garantias, produção e compras de peças" },
+  { value: "financeiro", label: "Financeiro", descricao: "Contas a pagar/receber, bancos, notas fiscais, fornecedores, relatórios e salários" },
+  { value: "tecnico", label: "Técnico", descricao: "Técnico da equipe: só as OS dele e o próprio cadastro" },
   { value: "contador", label: "Contador", descricao: "Só consulta: notas fiscais, financeiro e o fechamento mensal (XML e planilhas)" },
   { value: "expedicao", label: "Expedição", descricao: "Separar, conferir, embalar e despachar os pedidos; etiquetas e DANFE" },
   { value: "marketplace", label: "Marketplaces", descricao: "Ajusta os cadastros dos produtos para os anúncios: título, descrição, fotos, EAN, categorias e medidas (sem preço, custo nem estoque)" },
@@ -36,12 +36,16 @@ export const TELAS_ROTULO: Record<Tela, string> = {
 /** Telas que cada papel vê (admin vê todas). O Scrum das equipes é de todos da empresa (não do contador nem do representante). */
 const TELAS: Record<Exclude<Papel, "admin">, Tela[]> = {
   // metas: o vendedor vê só a própria (o banco filtra); administrador e financeiro veem e cadastram todas
-  vendas: ["painel", "fluxo", "expedicao", "fretes", "email", "comissoes", "metas", "documentos", "pedidos", "mercadolivre", "assistencia", "garantias", "producao", "estoque", "financeiro", "notas", "clientes", "fornecedores", "scrum"],
-  // teste do giga (REG-006): o técnico lança; o financeiro só vê o painel e a lista
-  financeiro: ["painel", "implantacao", "importar", "contador", "conciliacao", "auditoria", "fluxo", "expedicao", "fretes", "margem", "email", "comissoes", "metas", "documentos", "pedidos", "mercadolivre", "assistencia", "garantias", "producao", "testegiga", "estoque", "financeiro", "notas", "relatorios", "clientes", "fornecedores", "funcionarios", "scrum"],
+  // cada papel só com o que é dele (revisão de 27/10): vendas sem produção e compras, fornecedores, assistência e financeiro
+  vendas: ["painel", "fluxo", "expedicao", "fretes", "email", "comissoes", "metas", "documentos", "pedidos", "mercadolivre", "estoque", "notas", "clientes", "scrum"],
+  // financeiro vê só o que é de financeiro (pedido de 27/10): a área Financeiro (contas, bancos e conciliação,
+  // aprovações, auditoria), as notas fiscais, os fornecedores, relatórios e margem, e os funcionários (salários)
+  financeiro: ["conciliacao", "auditoria", "margem", "financeiro", "notas", "relatorios", "fornecedores", "funcionarios"],
   contador: ["contador", "notas", "financeiro", "conciliacao", "auditoria", "documentos"],
-  tecnico: ["painel", "documentos", "assistencia", "garantias", "producao", "testegiga", "estoque", "clientes", "scrum"],
-  expedicao: ["expedicao", "fluxo", "documentos", "scrum"],
+  // técnico: visão simplificada (pedido de 27/10): só as OS dele (filtradas na tela) e o próprio cadastro, no app
+  tecnico: ["assistencia"],
+  // expedição: só separar e embalar e o fluxo dos pedidos
+  expedicao: ["expedicao", "fluxo"],
   // só os cadastros dos produtos (lista, qualidade, marketplace e anúncios, categorias, tabelas de preço para consulta)
   // e os anúncios do Mercado Livre (o que vai de estoque e preço, exceções e aprovar preço travado)
   marketplace: ["estoque", "documentos", "mercadolivre", "scrum"],
@@ -79,7 +83,7 @@ const ACOES: Record<Exclude<Papel, "admin">, Acao[]> = {
     "editar_financeiro", "contas_pagar", "emitir_nfe", "nfe_recebidas", "editar_producao", "receber_compras", "editar_transportadoras",
     "emitir_nfse", "cancelar_nfse", "configurar_nfse", "expedir",
   ],
-  tecnico: ["editar_os", "editar_clientes", "editar_equipamentos", "editar_producao", "lancar_teste_giga"],
+  tecnico: ["editar_os", "editar_equipamentos"],
   contador: [],
   expedicao: ["expedir"],
   // o banco segura preço, custo, estoque, fornecedor, tipo e ativar/desativar (perfil_marketplace)
@@ -110,14 +114,15 @@ export const telasDoPapel = (p: Papel): Tela[] => (p === "admin" ? (Object.keys(
 export const acoesDoPapel = (p: Papel): Acao[] => (p === "admin" ? (Object.keys(ACOES_ROTULO) as Acao[]) : ACOES[p]);
 
 /** Itens do menu escondidos por papel (Usuários → Perfis): { vendas: ["/comissoes", …] }. Só esconde: o que o papel não acessa continua fora. */
-export type MenuOculto = Partial<Record<Exclude<Papel, "admin">, string[]>>;
+/** Itens escondidos por papel (Usuários → Perfis). "admin" vale para o administrador que não é a conta master. */
+export type MenuOculto = Partial<Record<Papel, string[]>>;
 
 /**
- * A pessoa vê este item? Admin vê tudo. Para os demais, basta um dos papéis (principal ou adicional)
+ * A pessoa vê este item? Admin vê tudo o que a master não escondeu dele (a master vê tudo: menu.ts). Para os demais, basta um dos papéis (principal ou adicional)
  * ter a tela e não ter escondido o item (`to`).
  */
 export const itemVisivel = (papel: Papel | null | undefined, extras: readonly string[] | null | undefined, tela: Tela, to: string | undefined, oculto: MenuOculto) =>
-  papel === "admin" || papeisDe(papel, extras).some((p) => TELAS[p].includes(tela) && !(to && ((oculto[p] ?? []).includes(to) || (OCULTO_FIXO[p] ?? []).includes(to))));
+  papel === "admin" ? !(to && (oculto.admin ?? []).includes(to)) : papeisDe(papel, extras).some((p) => TELAS[p].includes(tela) && !(to && ((oculto[p] ?? []).includes(to) || (OCULTO_FIXO[p] ?? []).includes(to))));
 
 /** Representante externo: entra só no portal (/portal). */
 export const ehRepresentante = (papel: Papel | string | null | undefined) => papel === "representante";
@@ -133,4 +138,10 @@ const OCULTO_FIXO: MenuOculto = {
   compras: ["/producao", "/painel/notas", "/transferencias"],
   // a lista de entre contas e sócios é só do administrador, do financeiro e do contador (a própria tela bloqueia)
   vendas: ["/partes-relacionadas"],
+  // o técnico vê só a lista das OS (filtrada nas dele); o painel da assistência e o cadastro de todos os técnicos não
+  tecnico: ["/painel/posvenda", "/tecnicos"],
 };
+
+/** Só técnico (sem outro papel): vê só as OS dele e o próprio cadastro. */
+export const soTecnico = (papel: Papel | null | undefined, extras?: readonly string[] | null) =>
+  papel === "tecnico" && !(extras ?? []).some((p) => p !== "tecnico");

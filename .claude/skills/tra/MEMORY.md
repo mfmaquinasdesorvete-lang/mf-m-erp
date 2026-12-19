@@ -1,5 +1,5 @@
 # MEMORY — TRA (ERP Line – Transportadoras)
-Atualizado em 27/10/2026.
+Atualizado em 31/10/2026.
 
 ## Estado agora
 A cotação de frete (equipe e loja) está no ar e já cota pelo Mercado Envios (conta do Mercado Livre da MF).
@@ -15,18 +15,37 @@ As transportadoras com API (Rodonaves, Braspress, Melhor Envio) esperam o acesso
 - Regras de frete (grátis, acréscimo, retirar na fábrica, peso e medidas padrão) e Peso e medidas dos produtos.
 - Gastos com frete por mês e por transportadora, com envio de XML dos CT-e; CT-e de 2025/2026 vindos do e-mail.
 - Cadastro: 12 transportadoras novas; repetidos do Mercado Envios unificados (filial).
+- Olist Envios (28/10): 68 etiquetas da planilha do Olist (fev a ago/2026) viraram envios ligados à nota, ao cliente e
+  (44) ao pedido, com o custo real; rastreio_fonte = 'olist', código da etiqueta nas observações. Não somam no Gastos
+  com frete (as recargas "envios olist" já estão no contas a pagar).
 - Aba CT-e mais clara (26/10, b50d074): cartão do frete pago do mês, "O que fazer", faturas por transportadora, abas em 3 grupos.
 
 ## Em andamento
 - Rodada de fechamento (desde 27/10): nada novo sem pedido dela; só terminar, consertar e testar.
-- Pronto e não publicado: frete do pedido (FreteVenda) baixa só peso e medidas dos produtos do pedido (dabb127).
-  Vai ao ar na próxima publicação do site que ela autorizar.
+- Publicado em 31/10 (index-g--VbHes.js): frete do pedido (FreteVenda) baixa só peso e medidas dos produtos do pedido;
+  Gastos com frete conta também a categoria "correios" (a pedido do GER).
+  Envio mais curto (31/10, pedido via FAZ): cartão "O cliente retirou na fábrica?" com a data e o botão "Cliente
+  retirou" (fecha como entregue, retira, pagador cliente, sem cotação); seções 3 a 6 recolhidas em "Mais dados do
+  envio"; cotações escondidas quando é retira. Envios #25 e #26 já fechados como "Cliente retirou" no banco.
+
+- Auditoria do ENT (31/10), com o ok dela: envio #26 passou do pedido #616 (cancelado, repetido) para o #617; envio #1
+  (vazio, pedido #3 entregue) cancelado; envio #19 (Loggi, pedido #36) fechado como entregue sem data real. O pedido #36
+  segue "faturado" (status do pedido é do GER).
 
 ## Esperando a usuária
-- Mandar os 6 rascunhos do Gmail pedindo a tabela de frete atualizada (São Miguel, Rodonaves, Braspress, Aceville,
-  Norte Brasil e MIR; os dois últimos sem destinatário) e mandar aqui as tabelas que chegarem.
-- Rodonaves: o acesso cadastrado é recusado ("login ou senha inválidos"); pedir o usuário da API, não o do site.
-- Braspress: o acesso de API antigo é de outro CNPJ; pedir um para o CNPJ da MF e cadastrar nos secrets.
+- E-mails enviados por ela pela conta da MF (28/10): usuário de API da Rodonaves e tabelas de frete atualizadas
+  (São Miguel, Rodonaves, Braspress, Aceville, Norte Brasil, MIR). Esperando as respostas; as tabelas que chegarem
+  vêm para este chat (PDF vira a planilha modelo).
+- Rodonaves: o ERP já pede o token no endereço certo (28/10, cb565ea, no ar). Ela testou no portal com o login do
+  site: 400 invalid_grant. O usuário de API é pedido à unidade de vínculo (Cotação, Rastreio, Comprovante de entrega):
+  e-mail já enviado pela conta da MF; esperando a resposta. Quando chegar: RODONAVES_USUARIO e RODONAVES_SENHA nos
+  secrets e "Testar conexão". Ela precisa trocar a senha do site (apareceu num print).
+- Braspress: os secrets BRASPRESS_USUARIO e BRASPRESS_SENHA não existem (testado 28/10). O acesso de produção
+  vem da filial de atendimento (vendedor); o de 2022 é de outro CNPJ. Pedir para o CNPJ da MF e cadastrar.
+- São Miguel (pedido de 28/10 via GER: compra entra no estoque quando a transportadora entrega): sem API pública e o
+  portal de rastreio pede captcha. Hoje: baixar no portal da São Miguel o CSV de CT-e (Ocorrência, Data) e importar
+  em Fretes → CT-e → Importar → Planilha; a entrega dispara a entrada no estoque. Automático só com EDI OCOREN ou API
+  dela: pedir à São Miguel.
 - Melhor Envio: cadastrar o token nos secrets, se for usar.
 - Depois de cada acesso cadastrado: clicar em "Testar conexão" no cadastro da transportadora; aí eu testo uma cotação real.
 

@@ -340,14 +340,12 @@ export async function pdfOrcamento(p: {
     ? `Proposta válida até ${dataBR(p.validade)}. Preços sujeitos a disponibilidade de estoque.`
     : `Esta proposta é válida por ${cfg.validade_orcamento_dias} dias a partir da data de emissão. Preços sujeitos a disponibilidade de estoque.`, y);
   if (ehOrcamento && cfg.orcamento_prazo_entrega) y = paragrafo(doc, "Prazo de entrega", cfg.orcamento_prazo_entrega, y);
-  if (ehOrcamento && cfg.proposta_condicoes) y = paragrafo(doc, "Condições", cfg.proposta_condicoes, y);
   if (Object.keys(p.garantias).length) y = paragrafo(doc, "Garantia", cfg.termo_garantia, y);
   // máquina usada/seminova: as condições próprias (Configurações → Textos dos documentos)
   if (p.itens.some((i) => ehUsada(i.descricao))) y = paragrafo(doc, "Máquina usada", textoPadrao(cfg, "usada_termo"), y);
   if (!ehOrcamento && textoPadrao(cfg, "pedido_condicoes")) y = paragrafo(doc, "Condições do pedido", textoPadrao(cfg, "pedido_condicoes"), y);
   if (p.observacoes) y = paragrafo(doc, "Observações", p.observacoes, y);
   if (p.vendedor) y = paragrafo(doc, "Atendimento", `${p.vendedor}${cfg.whatsapp ? ` - WhatsApp ${cfg.whatsapp}` : ""}`, y);
-  if (ehOrcamento && cfg.proposta_rodape) paragrafo(doc, "", cfg.proposta_rodape, y);
 
   rodape(doc);
   return doc.output("blob");
@@ -467,11 +465,13 @@ function propostaComercial(doc: Doc, autoTable: Awaited<ReturnType<typeof novoDo
   if (ehOrcamento) y = paragrafo(doc, "Validade da proposta", p.validade
     ? `Até ${dataBR(p.validade)}.` : `${cfg.validade_orcamento_dias} dias a partir da data de emissão.`, y);
   if (cfg.orcamento_prazo_entrega) y = paragrafo(doc, "Prazo de entrega", cfg.orcamento_prazo_entrega, y);
-  if (cfg.proposta_condicoes) y = paragrafo(doc, "", cfg.proposta_condicoes, y);
+  // condições gerais e rodapé (Configurações → Proposta comercial): só na proposta de máquina; o pedido de venda e o
+  // orçamento de peças saem sem eles (decisão da usuária, 07/12)
+  if (ehOrcamento && cfg.proposta_condicoes) y = paragrafo(doc, "", cfg.proposta_condicoes, y);
   if (Object.keys(p.garantias).length) y = paragrafo(doc, "Garantia", cfg.termo_garantia, y);
   if (p.itens.some((i) => ehUsada(i.descricao))) y = paragrafo(doc, "Máquina usada", textoPadrao(cfg, "usada_termo"), y);
   if (!ehOrcamento && textoPadrao(cfg, "pedido_condicoes")) y = paragrafo(doc, "Condições do pedido", textoPadrao(cfg, "pedido_condicoes"), y);
-  if (cfg.proposta_rodape) y = paragrafo(doc, "", cfg.proposta_rodape, y);
+  if (ehOrcamento && cfg.proposta_rodape) y = paragrafo(doc, "", cfg.proposta_rodape, y);
 
   // assinatura de quem vendeu
   if (y > 262) { doc.addPage(); y = 20; }

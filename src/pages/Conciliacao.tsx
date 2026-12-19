@@ -3,16 +3,16 @@ import { ArrowDownCircle, ArrowLeftRight, ArrowUpCircle, Ban, Check, FileUp, Lan
 import { useNavigate } from "react-router-dom";
 import { CartaoPainel, variacao } from "@/components/painel/Painel";
 import { Badge, Button, CampoMes, Card, chip, Field, Modal, PageHeader, Section, Table } from "@/components/ui";
-import { BarraFiltros, ChipsSituacao } from "@/components/filtros/BarraFiltros";
+import { BarraFiltros, type FiltroLigado, type SugestaoFiltro } from "@/components/filtros/BarraFiltros";
 import { Colunas, Ranking } from "@/components/Charts";
 import { limpar, useInvalidate, useRows, useSave } from "@/lib/data";
 import { CampoUnidade, EtiquetaUnidade, useUnidade } from "@/lib/unidade";
-import { brl, dataBR, digitos, hoje, pl } from "@/lib/format";
+import { brl, dataBR, hoje, pl } from "@/lib/format";
 import { notify, notifyError } from "@/lib/notify";
 import { CampoCategoria } from "@/components/financeiro/CategoriaRateio";
 import { supabase } from "@/lib/supabase";
 import { usePerfil } from "@/lib/auth";
-import { lerExtrato, linhasCsv, type LinhaExtrato, type MapaCsv, type ResultadoExtrato } from "@/lib/extrato";
+import { conferirContaDoExtrato, contaDoArquivo, lerExtrato, linhasCsv, type LinhaExtrato, type MapaCsv, type ResultadoExtrato } from "@/lib/extrato";
 import { sugerir, type Sugestao } from "@/lib/conciliacao";
 import { direcaoDe, emPedacos, regrasDasLinhas, textoRegra, type RegraConciliacao } from "@/lib/conciliacaoLote";
 import { PorFavorecido } from "@/components/financeiro/ConciliacaoLote";
@@ -20,7 +20,7 @@ import { PagamentosAnotados } from "@/components/voz/PagamentosAnotados";
 import type { ConexaoOF } from "@/components/financeiro/OpenFinance";
 import type { ConexaoInter } from "@/components/financeiro/Inter";
 import { AvisoContasRepetidas, ResumoExtrato } from "@/components/financeiro/ResumoExtrato";
-import { contasRepetidas, semRepetidos, TIPOS_LANC, tipoLancamento, transferenciasInternas, type TipoLanc } from "@/lib/extratoTipos";
+import { contasRepetidas, semRepetidos, textoAbertura, TIPOS_LANC, tipoLancamento, transferenciasInternas, type TipoLanc } from "@/lib/extratoTipos";
 
 export type ContaBancaria = {
   id: string; unidade_id: string; nome: string; banco: string; agencia: string | null; numero: string | null; tipo: string;
@@ -29,6 +29,9 @@ export type ContaBancaria = {
   extrato_remetentes?: string[];
   /** selo no cartão da conta (ex.: de quem é a conta) */
   etiqueta?: string | null;
+  /** quando a conta foi aberta (desde quando deve haver extrato); só o ano se aberta_em_so_ano */
+  aberta_em?: string | null;
+  aberta_em_so_ano?: boolean;
 };
 type Lancamento = {
   id: string; conta_bancaria_id: string; data: string; valor: number; descricao: string | null; documento: string | null;
@@ -53,6 +56,11 @@ const somarMesIso = (ym: string, n: number) => { const [a, m] = ym.split("-").ma
 
 // limpeza dos extratos antigos concluída em 22/10/2026: daqui para trás já foi revisto
 const INICIO_CONCILIACAO = "2026-10-01";
+// situações da lista linha a linha (Visão da barra): id, nome e a cor da bolinha
+const SITUACOES_LANC: [string, string, string | undefined][] = [
+  ["pendente", "Pendentes", "bg-amber-500"], ["sugestao", "Com sugestão", "bg-sky-500"], ["divergente", "Divergentes", "bg-red-500"], ["conciliado", "Conciliados", "bg-emerald-500"],
+  ["transferencia", "Transferências", "bg-slate-400"], ["ignorado", "Ignorados", "bg-slate-400"], ["todos", "Todos", undefined],
+];
 export const BANCOS: Record<string, string> = { unicred: "Unicred", nubank: "Nubank", inter: "Banco Inter", infinitepay: "InfinitePay", outro: "Outro banco", caixa: "Caixa (dinheiro)" };
 
 export default function Conciliacao() {
@@ -268,6 +276,7 @@ export default function Conciliacao() {
                         <dt>Banco em {dataBR(s.informadoData)}</dt><dd>{brl(s.informado)}{difBanco ? " ≠" : " ✓"}</dd>
                       </div>
                     )}
+                    {b.aberta_em && <div className="flex justify-between gap-2 text-slate-500"><dt>Aberta em</dt><dd>{textoAbertura(b.aberta_em, b.aberta_em_so_ano)}</dd></div>}
                     <div className="flex justify-between gap-2 text-slate-500"><dt>Pendentes</dt><dd className={s.pendentes ? "font-semibold text-amber-700" : ""}>{s.pendentes}</dd></div>
                   </dl>
                 </button>
@@ -302,6 +311,23 @@ export default function Conciliacao() {
         </>}
         nFiltros={(contaSel ? 1 : 0) + (tipo ? 1 : 0) + (verAntigos ? 1 : 0)}
         onLimpar={() => { setBusca(""); setContaSel(""); setTipo(""); setVerAntigos(false); }}
+        // barra nova (31/10): a situação (linha a linha) vira a Visão, com a contagem; conta, tipo e antigos em pílulas
+        visoes={visao === "linhas" ? {
+          lista: SITUACOES_LANC.map(([v, l, cor]) => ({ id: v, nome: l, cor, n: semSituacao.filter((x) => naSituacao(x, v)).length })),
+          ativa: situacao, escolher: setSituacao,
+          pagina: "conciliacao", estado: { situacao, contaSel, tipo, verAntigos },
+          aplicar: (e) => { setSituacao(String(e.situacao ?? "pendente")); setContaSel(String(e.contaSel ?? "")); setTipo(String(e.tipo ?? "") as TipoLanc | ""); setVerAntigos(!!e.verAntigos); },
+        } : undefined}
+        ligados={[
+          ...(contaSel ? [{ rotulo: "Conta", valor: nomeConta(contaSel), tirar: () => setContaSel("") }] : []),
+          ...(tipo ? [{ rotulo: "Tipo", valor: TIPOS_LANC.find((t) => t.id === tipo)?.rotulo ?? tipo, tirar: () => setTipo("") }] : []),
+          ...(verAntigos ? [{ rotulo: "Antigos", valor: `antes de ${dataBR(INICIO_CONCILIACAO)}`, tirar: () => setVerAntigos(false) }] : []),
+        ] satisfies FiltroLigado[]}
+        sugestoes={[
+          ...(visao === "linhas" ? SITUACOES_LANC.filter(([v]) => v !== "todos").map(([v, l]) => ({ tipo: "Situação", rotulo: l, aplicar: () => setSituacao(v) })) : []),
+          ...bancos.map((b) => ({ tipo: "Conta", rotulo: b.nome, aplicar: () => setContaSel(b.id) })),
+          ...TIPOS_LANC.map((t) => ({ tipo: "Tipo", rotulo: t.rotulo, aplicar: () => setTipo(t.id) })),
+        ] satisfies SugestaoFiltro[]}
         direita={<>
           <div className="flex rounded-xl bg-slate-100 p-1" role="group" aria-label="Como ver o extrato">
             {([["linhas", "Linha a linha", List], ["favorecido", "Por favorecido", Users]] as const).map(([v, l, I]) => (
@@ -311,12 +337,6 @@ export default function Conciliacao() {
           </div>
           <div className="flex items-center gap-2 text-sm text-slate-600">Mês <CampoMes value={mes} onChange={setMes} vazio="Todos os meses" rotulo="Mês do extrato" /></div>
         </>} />
-      {visao === "linhas" && (
-        <ChipsSituacao valor={situacao} onChange={setSituacao} rotulo="Situação" opcoes={([
-          ["pendente", "Pendentes"], ["sugestao", "Com sugestão"], ["divergente", "Divergentes"], ["conciliado", "Conciliados"],
-          ["transferencia", "Transferências"], ["ignorado", "Ignorados"], ["todos", "Todos"],
-        ] as const).map(([v, l]) => ({ value: v as string, label: l, n: semSituacao.filter((x) => naSituacao(x, v)).length }))} />
-      )}
       {visao === "linhas" && (
         <div className="mb-3 flex flex-wrap items-center gap-2">
           {podeEditar && sugeridasNaLista.length > 0 && (
@@ -353,7 +373,8 @@ export default function Conciliacao() {
       </Table>}
 
       {editConta && <ContaBancariaModal conta={editConta} onClose={() => setEditConta(null)} />}
-      {importar && <ImportarModal bancos={bancos.filter((b) => b.ativo)} contaInicial={contaSel} onClose={() => setImportar(false)} />}
+      {/* todas as contas, não só as da unidade escolhida: o extrato de SP aberto na tela de SC achava a conta certa (31/10) */}
+      {importar && <ImportarModal bancos={contasTodas.filter((b) => b.ativo)} contaInicial={contaSel} onClose={() => setImportar(false)} />}
       {tratar && <TratarModal lanc={tratar} bancos={contasTodas} receber={receber} pagar={pagar} lancamentos={lancamentos} onClose={() => setTratar(null)} />}
       {desfazer && <DesfazerModal lanc={desfazer} onClose={() => setDesfazer(null)} />}
     </div>
@@ -443,6 +464,12 @@ export function ContaBancariaModal({ conta, onClose }: { conta: Partial<ContaBan
         <Field label="Conta"><input className="input" value={c.numero ?? ""} onChange={(e) => setC({ ...c, numero: e.target.value })} placeholder="ajuda a reconhecer o arquivo OFX" /></Field>
         <Field label="Saldo inicial"><input className="input" type="number" step="0.01" value={c.saldo_inicial ?? 0} onChange={(e) => setC({ ...c, saldo_inicial: Number(e.target.value) })} /></Field>
         <Field label="Saldo em (data)"><input className="input" type="date" value={c.saldo_inicial_data ?? ""} onChange={(e) => setC({ ...c, saldo_inicial_data: e.target.value })} required /></Field>
+        <Field label={c.aberta_em_so_ano ? "Aberta em (ano)" : "Aberta em"}>
+          {c.aberta_em_so_ano
+            ? <input className="input" type="number" min={1990} max={2100} value={c.aberta_em?.slice(0, 4) ?? ""} onChange={(e) => setC({ ...c, aberta_em: e.target.value ? `${e.target.value}-01-01` : null })} placeholder="ex.: 2023" />
+            : <input className="input" type="date" value={c.aberta_em ?? ""} onChange={(e) => setC({ ...c, aberta_em: e.target.value || null })} />}
+        </Field>
+        <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={c.aberta_em_so_ano ?? false} onChange={(e) => setC({ ...c, aberta_em_so_ano: e.target.checked })} /> Só sei o ano</label>
         <p className="text-xs text-slate-500 sm:col-span-2">O saldo inicial é o saldo do banco no fim do dia anterior ao primeiro lançamento que você vai importar.</p>
         <Field label="Extrato por e-mail: remetentes autorizados" className="sm:col-span-2">
           <input className="input" value={remetentes} onChange={(e) => setRemetentes(e.target.value)} placeholder="ex.: nubank.com.br, seu-email@gmail.com" autoComplete="off" />
@@ -509,7 +536,10 @@ export function ImportarModal({ bancos, contaInicial, arquivoInicial, onImportad
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [res, setRes] = useState<ResultadoExtrato | null>(null);
   const [mapa, setMapa] = useState<MapaCsv | null>(null);
-  const [conta, setConta] = useState(contaInicial || bancos[0]?.id || "");
+  // nunca a primeira da lista em silêncio: a conta vem do arquivo, da tela de onde veio ou da escolha dela
+  const [conta, setConta] = useState(contaInicial || "");
+  const [reconhecida, setReconhecida] = useState(true);
+  const [confirmado, setConfirmado] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const invalidate = useInvalidate();
   const linhas: LinhaExtrato[] = res?.csv && mapa ? linhasCsv(res.csv.registros, mapa) : res?.linhas ?? [];
@@ -534,28 +564,40 @@ export function ImportarModal({ bancos, contaInicial, arquivoInicial, onImportad
   async function escolher(f: File | null) {
     setArquivo(f); setRes(null); setMapa(null);
     if (!f) return;
+    // o campo aceita qualquer arquivo: com "accept" o iPhone apaga o .ofx (não conhece o tipo) e não deixa escolher
+    if (!/\.(ofx|csv|txt)$/i.test(f.name)) { setArquivo(null); return notifyError(new Error("Escolha o extrato em .ofx ou .csv (o arquivo que o banco gera para importar).")); }
     try {
       const r = await lerExtrato(f);
       setRes(r);
       if (r.csv) setMapa(r.csv.mapa);
-      // reconhece a conta pelo número que vem no OFX
-      const n = digitos(r.conta);
-      const achou = n && bancos.find((b) => digitos(b.numero) && (n.endsWith(digitos(b.numero)) || digitos(b.numero).endsWith(n)));
-      if (achou) setConta(achou.id);
-      else if (bancos.some((b) => b.nome.trim().length >= 3 && f.name.toLowerCase().includes(b.nome.trim().toLowerCase()))) setConta(bancos.find((b) => b.nome.trim().length >= 3 && f.name.toLowerCase().includes(b.nome.trim().toLowerCase()))!.id); // ex.: "extrato-olist.ofx" → conta OLIST
-      else if (/infinite/i.test(f.name)) setConta(bancos.find((b) => b.banco === "infinitepay")?.id ?? conta);
-      else if (/nu(bank)?[_-]/i.test(f.name)) setConta(bancos.find((b) => b.banco === "nubank")?.id ?? conta);
+      // reconhece a conta pelo número do OFX ou pelo nome do arquivo; sem certeza, fica em branco e ela escolhe
+      // (28/10: "Infinit fa.ofx" caiu na primeira conta da lista, a do Inter)
+      const achou = contaDoArquivo(f.name, r.conta, bancos);
+      setReconhecida(!!achou);
+      setConfirmado(false);
+      setConta(achou ?? ""); // sem certeza fica em branco: ela escolhe (nem a conta da tela de onde veio)
     } catch (e) { notifyError(e); }
   }
 
+  // OFX sem lançamento também entra (pedido de 28/10): ele prova que o banco não teve movimento no período
+  const semMovimento = !linhas.length && res?.formato === "ofx" && !!res.periodoInicio && !!res.periodoFim;
+  const contaEscolhida = bancos.find((b) => b.id === conta);
+  const trava = res ? conferirContaDoExtrato({ conta: res.conta, linhas }, contaEscolhida) : { bloqueio: null, avisos: [] };
+  // conta errada: diz qual é a certa pelo número do arquivo (só quando uma conta bate sozinha)
+  const idCerta = trava.bloqueio && res ? contaDoArquivo("", res.conta, bancos) : null;
+  const contaCerta = idCerta && idCerta !== conta ? bancos.find((b) => b.id === idCerta) : undefined;
+  const podeImportar = !!res && (!!linhas.length || semMovimento) && !trava.bloqueio && (!trava.avisos.length || confirmado);
   async function enviar() {
-    if (!res || !linhas.length) return;
+    if (!res || !podeImportar) return;
     setOcupado(true);
     try {
-      const { data, error } = await supabase.rpc("importar_extrato", {
+      const base = {
         p_conta: conta, p_arquivo: arquivo?.name ?? null, p_formato: res.formato, p_linhas: linhas,
         p_saldo_final: res.saldoFinal ?? null, p_saldo_data: res.saldoData ?? null,
-      });
+      };
+      let { data, error } = await supabase.rpc("importar_extrato", { ...base, p_periodo_inicio: res.periodoInicio ?? null, p_periodo_fim: res.periodoFim ?? null });
+      // banco ainda sem a função nova (migração 182): importa como antes, com o período das linhas
+      if (error?.code === "PGRST202" && linhas.length) ({ data, error } = await supabase.rpc("importar_extrato", base));
       if (error) throw error;
       notify(`${data.novas} ${pl(data.novas, "lançamento", "lançamentos")} novos${data.repetidas ? `, ${data.repetidas} já importados antes` : ""}; ${data.conciliadas} ${pl(data.conciliadas, "conciliado", "conciliados")} automaticamente`);
       invalidate("extrato_lancamentos", "extrato_importacoes", "contas_receber", "contas_pagar", "auditoria", "saldos_bancarios", "movimentos_realizados");
@@ -583,14 +625,50 @@ export function ImportarModal({ bancos, contaInicial, arquivoInicial, onImportad
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Arquivo do banco (.ofx ou .csv)">
             {arquivoInicial ? <div className="input truncate bg-slate-50">{arquivoInicial.name}</div>
-              : <input className="input" type="file" accept=".ofx,.OFX,.csv,.CSV,.txt" onChange={(e) => escolher(e.target.files?.[0] ?? null)} />}
+              : <input className="input" type="file" onChange={(e) => escolher(e.target.files?.[0] ?? null)} />}
           </Field>
           <Field label="Conta">
-            <select className="input" value={conta} onChange={(e) => setConta(e.target.value)}>
+            <select className={`input ${!conta ? "border-amber-400" : ""}`} value={conta} onChange={(e) => { setConta(e.target.value); setConfirmado(false); }} aria-invalid={!conta}>
+              <option value="" disabled>Escolha a conta deste extrato…</option>
               {bancos.map((b) => <option key={b.id} value={b.id}>{b.nome} ({BANCOS[b.banco] ?? b.banco})</option>)}
             </select>
           </Field>
         </div>
+        {res && contaEscolhida && !trava.bloqueio && (
+          <div className="rounded-xl border-2 border-brand bg-brand-light p-3">
+            <div className="text-xs font-semibold uppercase tracking-wide text-slate-600">Vai entrar na conta</div>
+            <div className="text-xl font-bold text-fg">{contaEscolhida.nome}</div>
+            {linhas.length > 0 && (
+              <ul className="mt-1 space-y-0.5 text-sm text-slate-700">
+                {linhas.slice(0, 3).map((l) => <li key={l.identificador}>{dataBR(l.data)} · {l.descricao} · <b>{brl(l.valor)}</b></li>)}
+              </ul>
+            )}
+          </div>
+        )}
+        {res && trava.bloqueio && conta && (
+          <div role="alert" className="rounded-xl border-2 border-red-400 bg-red-50 p-3 text-sm font-semibold text-red-800">
+            {trava.bloqueio}
+            {contaCerta && (
+              <div className="mt-2 flex flex-wrap items-center gap-2 font-normal">
+                <span>Pelo número, ele é da “<b>{contaCerta.nome}</b>”.</span>
+                <Button tamanho="mini" onClick={() => { setConta(contaCerta.id); setConfirmado(false); }}>Usar a {contaCerta.nome}</Button>
+              </div>
+            )}
+          </div>
+        )}
+        {res && !trava.bloqueio && trava.avisos.length > 0 && (
+          <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <ul className="list-disc space-y-1 pl-4">{trava.avisos.map((a) => <li key={a}>{a}</li>)}</ul>
+            <label className="mt-2 flex items-center gap-2 font-semibold">
+              <input type="checkbox" checked={confirmado} onChange={(e) => setConfirmado(e.target.checked)} /> Conferi: este extrato é mesmo desta conta
+            </label>
+          </div>
+        )}
+        {res && !reconhecida && (
+          <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <b>Não reconheci a conta pelo arquivo.</b> {conta ? `Confira se o extrato é mesmo da conta “${bancos.find((b) => b.id === conta)?.nome}”.` : "Escolha a conta deste extrato acima antes de importar."}
+          </div>
+        )}
         <p className="text-xs text-slate-500">
           <b>Unicred:</b> extrato → exportar → OFX (Money). <b>Nubank:</b> extrato → exportar → OFX. <b>InfinitePay:</b> extrato → baixar planilha (CSV).
           Pode importar o mesmo período de novo: o que já entrou é ignorado.
@@ -642,12 +720,16 @@ export function ImportarModal({ bancos, contaInicial, arquivoInicial, onImportad
                 </table>
               </div>
             </>
+          ) : semMovimento ? (
+            <p className="text-sm text-slate-700">Sem movimento de <b>{dataBR(res.periodoInicio)}</b> a <b>{dataBR(res.periodoFim)}</b>
+              {res.saldoFinal != null && <> · saldo do banco em {dataBR(res.saldoData)}: <b>{brl(res.saldoFinal)}</b></>}.
+              Importe assim mesmo: o ERP guarda que esse período foi conferido com o banco.</p>
           ) : <p className="text-sm text-red-600">Não encontrei lançamentos neste arquivo. {res.csv ? "Confira as colunas de data e valor acima." : "Confira se é o extrato em OFX."}</p>
         )}
 
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>Cancelar</Button>
-          <Button onClick={enviar} variant={jaEm.length ? "secondary" : "primary"} disabled={!linhas.length || !conta || ocupado}><FileUp size={16} /> {ocupado ? "Importando…" : `${jaEm.length ? "Importar mesmo assim" : "Importar"} ${linhas.length || ""} ${pl(linhas.length || "", "lançamento", "lançamentos")}`}</Button>
+          <Button onClick={enviar} variant={jaEm.length ? "secondary" : "primary"} disabled={!podeImportar || ocupado}><FileUp size={16} /> {ocupado ? "Importando…" : semMovimento ? "Importar o período sem movimento" : `${jaEm.length ? "Importar mesmo assim" : "Importar"} ${linhas.length || ""} ${pl(linhas.length || "", "lançamento", "lançamentos")}`}</Button>
         </div>
       </div>
     </Modal>

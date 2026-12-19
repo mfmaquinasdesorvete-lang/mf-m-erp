@@ -157,9 +157,9 @@ export default function AppVendas() {
                     <p className="font-semibold">{nomeCliente(c)}</p>
                     <p className="text-xs text-noite-fraco">{[c.municipio && `${c.municipio}${c.uf ? `/${c.uf}` : ""}`, c.nome_fantasia?.trim() && c.nome].filter(Boolean).join(" · ") || "—"}</p>
                     <div className="mt-2.5 grid grid-cols-3 gap-2 text-sm font-semibold">
-                      {wa ? <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-1 rounded-xl bg-fixo-emerald-500/15 py-2.5 text-fixo-emerald-300"><MessageCircle size={16} /> WhatsApp</a>
+                      {wa ? <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-1 rounded-xl border border-white/15 py-2.5"><MessageCircle size={16} className="text-fixo-emerald-300" aria-hidden /> WhatsApp</a>
                         : <span className="flex items-center justify-center rounded-xl border border-white/10 py-2.5 text-xs text-noite-apagado">sem WhatsApp</span>}
-                      {fone.length >= 10 ? <a href={`tel:${fone}`} className="flex items-center justify-center gap-1 rounded-xl border border-white/15 py-2.5"><Phone size={16} /> Ligar</a>
+                      {fone.length >= 10 ? <a href={`tel:${fone}`} className="flex items-center justify-center gap-1 rounded-xl border border-white/15 py-2.5"><Phone size={16} className="text-fixo-sky-300" aria-hidden /> Ligar</a>
                         : <span className="flex items-center justify-center rounded-xl border border-white/10 py-2.5 text-xs text-noite-apagado">sem telefone</span>}
                       <button type="button" onClick={() => novoPedido(c.id)} className="flex items-center justify-center gap-1 rounded-xl bg-fixo-emerald-500 py-2.5 font-bold text-noite-tinta"><Plus size={16} /> Pedido</button>
                     </div>

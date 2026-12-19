@@ -1,16 +1,19 @@
 // Dúvidas de manutenção (Assistência → "Dúvida de manutenção", só a equipe): junta o que o ERP tem — dicas conferidas,
 // OS parecidas, peças cadastradas e a máquina escolhida — e o Claude responde (ver _shared/ia-manutencao.ts), sempre
 // com "confirme com o técnico". Confere o interruptor da IA e grava o uso. A chave fica no secret ANTHROPIC_API_KEY.
-// POST { duvida, produto_id? } -> { resposta, modelo }
-import Anthropic from "npm:@anthropic-ai/sdk@0.130.0";
+// POST { duvida, produto_id?, continuar_de? } -> { resposta, modelo, mensagem_id, continuou }
+// continuar_de: o mensagem_id da resposta anterior, para emendar a dúvida sem começar do zero (conversa em fio).
+import Anthropic from "npm:@anthropic-ai/sdk@1.9.0";
 import { corsHeaders, json } from "../_shared/cors.ts";
 import { adminClient, HttpError, requireErpUser } from "../_shared/supabase.ts";
-import { conferirIaLigada, mensagemPedidoRecusado, registrarIa } from "../_shared/ia-controle.ts";
+import { conferirIaLigada, registrarIa } from "../_shared/ia-controle.ts";
+import { erroDaIa, type Fio, idDeMensagem, MODELO_PADRAO, opcoesModelo, pedirEmFio } from "../_shared/ia-anthropic.ts";
+import { usoDaIa } from "../_shared/ia-custo.ts";
 import {
   ESQUEMA_MANUTENCAO, INSTRUCOES_MANUTENCAO, LIMITE_DUVIDA, montarPedidoManutencao, normalizarManutencao, palavrasChave, type ContextoManutencao,
 } from "../_shared/ia-manutencao.ts";
 
-const MODELO = "claude-opus-5-5";
+const MODELO = MODELO_PADRAO;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Db = ReturnType<typeof adminClient>;
 const ou = (campos: string[], termos: string[]) => termos.flatMap((t) => campos.map((c) => `${c}.ilike.%${t}%`)).join(",");
@@ -59,24 +62,19 @@ Deno.serve(async (req) => {
     uso = { acao: "duvida", resumo: duvida };
 
     const ctx = await contexto(db, duvida, produtoId);
+    // conversa em fio: a dúvida seguinte ("e se o compressor não liga?") continua da resposta anterior
+    const continuarDe = idDeMensagem(body.continuar_de);
     const client = new Anthropic({ apiKey: chave });
-    let resposta: Anthropic.Beta.BetaMessage;
+    let resposta: Anthropic.Beta.BetaMessage, fio: Fio;
     try {
-      resposta = await client.beta.messages.create({
-        model: MODELO,
+      ({ resposta, ...fio } = await pedirEmFio(client, {
+        ...opcoesModelo(MODELO),
         max_tokens: 8000,
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
         output_config: { effort: "medium", format: { type: "json_schema", schema: ESQUEMA_MANUTENCAO as unknown as Record<string, unknown> } },
-        system: [{ type: "text", text: INSTRUCOES_MANUTENCAO, cache_control: { type: "ephemeral" } }],
         messages: [{ role: "user", content: montarPedidoManutencao(duvida, ctx) }],
-      });
+      }, [{ type: "text", text: INSTRUCOES_MANUTENCAO, cache_control: { type: "ephemeral" } }], continuarDe));
     } catch (e) {
-      if (e instanceof Anthropic.AuthenticationError) throw new HttpError(503, "A chave da IA (ANTHROPIC_API_KEY) foi recusada: confira o secret no Supabase.");
-      if (e instanceof Anthropic.RateLimitError) throw new HttpError(429, "A IA está ocupada agora: tente de novo em um minuto.");
-      if (e instanceof Anthropic.BadRequestError) throw new HttpError(400, mensagemPedidoRecusado(e.message));
-      if (e instanceof Anthropic.APIError) throw new HttpError(502, `A IA não respondeu (erro ${e.status}): tente de novo.`);
-      throw e;
+      throw erroDaIa(e);
     }
     if (resposta.stop_reason === "refusal") throw new HttpError(422, "A IA não quis responder essa dúvida: fale com o técnico.");
     if (resposta.stop_reason === "max_tokens") throw new HttpError(502, "A resposta da IA ficou incompleta: tente de novo.");
@@ -84,8 +82,8 @@ Deno.serve(async (req) => {
     let bruta: Record<string, unknown>;
     try { bruta = JSON.parse(texto); } catch { throw new HttpError(502, "A resposta da IA veio num formato inesperado: tente de novo."); }
     const r = normalizarManutencao(bruta, ctx.pecas.map((p) => p.sku ?? ""));
-    await registrarIa(db, userId, { funcao: "ia-manutencao", ...uso, modelo: resposta.model, ok: true });
-    return json({ resposta: r, usados: { dicas: ctx.dicas.length, os: ctx.os.length, pecas: ctx.pecas.length }, modelo: resposta.model });
+    await registrarIa(db, userId, { funcao: "ia-manutencao", ...uso, modelo: resposta.model, ...usoDaIa(resposta), ok: true });
+    return json({ resposta: r, usados: { dicas: ctx.dicas.length, os: ctx.os.length, pecas: ctx.pecas.length }, modelo: resposta.model, mensagem_id: fio.emFio ? resposta.id : null, continuou: fio.continuou });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     if (uso) await registrarIa(db, userId, { funcao: "ia-manutencao", ...uso, ok: false, erro: msg });
