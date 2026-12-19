@@ -230,3 +230,4 @@ Todos os 22 chats têm MEMORY.md (conferido em 27/10).
 - 16/12 08:41 Conferência silenciosa: nada mudou (IA sem chamada nova desde 04/12; nfe_inutilizacoes = 0). Sem aviso. Próximo 17/12 08:40; segunda 21/12 lembrete semanal.
 - 17/12 08:41 Conferência silenciosa: nada mudou (IA sem chamada nova desde 04/12; nfe_inutilizacoes = 0). Sem aviso. Próximo 18/12 08:40; segunda 21/12 lembrete semanal.
 - 18/12 08:41 Conferência: 1 tentativa nova de IA em 17/12 10:47 BRT (ia-cliente, conversa), de novo "chave recusada" (mesma situação; avisei o IAD só para registro). nfe_inutilizacoes = 0. Sem aviso para ela (nada novo para ela fazer). Próximo 19/12 08:40; segunda 21/12 lembrete semanal.
+- 19/12 08:41 Conferência silenciosa: nada mudou (IA ainda recusa a chave, última tentativa 17/12; nfe_inutilizacoes = 0). Sem aviso. Próximo 20/12 08:40; segunda 21/12 lembrete semanal.
